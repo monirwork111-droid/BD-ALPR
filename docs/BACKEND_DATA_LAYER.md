@@ -70,6 +70,12 @@ Run 49194644589 passed the initial migration upgrade, table verification and dow
 
 Repository functions flush pending changes but never commit. The caller owns the SQLAlchemy transaction and must commit or roll back it. Asset paths reject absolute paths, traversal, NUL/control characters, Windows reserved device names and ambiguous trailing dots/spaces.
 
+## Transaction-owning service facade
+
+`bdalpr.backend.services.BackendService` wraps repository operations in a SQLAlchemy transaction. Successful calls commit; exceptions roll back. Construct it with `create_session_factory(engine)`, which sets `expire_on_commit=False` so returned ORM records remain readable after the transaction closes. The service rejects a default expiring session factory.
+
+The PostgreSQL 16 integration test now creates an asset, processing run, stage record, review decision and audit event through the service facade, verifies all five tables, then downgrades the disposable database. Run 49196268807 passed this end-to-end database service check.
+
 ## Safety and current limitations
 
 - The API starts only when explicitly launched; the desktop application does not auto-start it.
@@ -81,11 +87,12 @@ Repository functions flush pending changes but never commit. The caller owns the
 - PostgreSQL 16 CI verifies connectivity and the initial schema upgrade/downgrade. It does not verify full processing workflows, concurrency behavior, backups, recovery or production database provisioning.
 - Audit events are append-oriented by application design; database-level immutability enforcement is not implemented.
 - Media asset paths are stored as validated relative references, but actual filesystem path containment, symlink defense, atomic file writes and content verification are not implemented yet.
-- Repository functions are not yet exposed through production API routes or a transaction-owning service layer.
+- The transaction-owning service facade is implemented, but its operations are not yet exposed through production API routes.
+- Local API authentication/authorization for write operations is not implemented; the current health-only API remains loopback-only.
 
 ## Next data-layer work
 
-1. Add a transaction-owning service layer and loopback API routes around the repository operations.
-2. Add managed filesystem storage with path containment, symlink defense, content hashes, atomic writes and retention policy.
+1. Design local API authentication and expose service operations through validated loopback routes.
+2. Add managed filesystem storage with path containment, symlink defense, content hashes, atomic no-overwrite writes and retention policy.
 3. Implement encrypted backup/restore with preflight validation and explicit approval before overwrite.
 4. Decide and test the Windows local PostgreSQL provisioning and lifecycle model before packaging it in EXE/MSI.
