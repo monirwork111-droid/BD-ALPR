@@ -13,7 +13,7 @@ The active target is one integrated Windows application distributed as EXE and M
 - Safe automation with approval for privileged or destructive changes.
 
 ## Project status
-Latest standard Windows CI run 49192758915 passed on Windows Server 2022 and 2025: 55 tests, one expected optional-GUI skip and Ruff passed on each runner. The desktop includes user-scoped data folders, validated atomic JSON preferences, theme/log-level controls, bounded rotating logs and a non-blocking read-only Diagnostics tab. Dedicated PySide6 GUI smoke passed 1/1 on both runners. Native Windows 10/11 acceptance, production AI features and EXE/MSI installers remain incomplete.
+Latest CI run 49193741543 passed: Windows Server 2022/2025 each passed 68 tests, 2 expected optional skips and Ruff; PySide6 GUI smoke passed 1/1 on each runner; PostgreSQL 16 integration passed 1/1 using psycopg 3. The desktop includes user-scoped data folders, validated atomic JSON preferences, theme/log-level controls, bounded rotating logs and non-blocking read-only Diagnostics. The optional local FastAPI service uses a loopback-only bind and environment-provided PostgreSQL connection. Native Windows 10/11 acceptance, schema migrations, production AI features and EXE/MSI installers remain incomplete.
 
 ## Documentation
 - [Windows release plan](docs/WINDOWS_RELEASE_PLAN.md)
