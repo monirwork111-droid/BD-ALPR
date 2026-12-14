@@ -32,7 +32,7 @@ The final scope is the complete integrated product, not only the Windows install
 - [ ] Universal model/dataset package import/export with integrity and license checks.
 
 ## Phase 4 — Fourteen AI modules
-Implement and measure each module independently. A conservative rule-based Bangladesh format validator is now wired after OCR Fusion; it is not a trained OCR model and its official area/class catalogues and special-format profiles remain pending:
+Implement and measure each module independently. A conservative rule-based Bangladesh format validator is wired after OCR Fusion, backed by the 72 Schedule 6 area labels and 31 Schedule 7 class symbols from the 2022 Gazette; it is not a trained OCR model, and historical/special profiles remain pending:
 1. Vehicle Detection AI.
 2. Vehicle Tracking AI.
 3. Plate Detection AI.
