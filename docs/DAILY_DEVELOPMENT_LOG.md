@@ -51,6 +51,16 @@
 - Native Windows 10/11 client acceptance and non-blocking diagnostics UI integration remain outstanding.
 - Next: connect read-only prerequisite inventory to a background diagnostics worker, then proceed to backend/data and backup/recovery foundations.
 
+## 2026-12-14 — Non-blocking Windows diagnostics UI
+- Added a lazy PySide6 QThread worker for the existing bounded, read-only Windows prerequisite inventory.
+- Connected the Diagnostics tab to runtime/tool command discovery, selected service metadata and TCP listener display. The view shows up to 50 listeners and explicitly avoids claims of runtime compatibility or inferred port conflicts.
+- The UI starts diagnostics only after an explicit user click; the probe uses the existing fixed PowerShell command, shell=False and an 8-second timeout. No service, firewall or network configuration is changed.
+- Added controlled close handling: if diagnostics is active, window closure is deferred until the worker completes so a running QThread is not destroyed.
+- GitHub Actions run 49192758915 passed 55 tests, 1 expected optional-GUI skip and Ruff on both Windows Server 2022 and 2025.
+- The dedicated PySide6 smoke passed 1/1 on each runner, verifying settings persistence and background diagnostics results.
+- Native Windows 10/11 client acceptance remains outstanding.
+- Next: add explicit requirement-based diagnostic interpretation, then begin backend/data and backup/recovery foundations.
+
 ## Log template
 ### YYYY-MM-DD — Milestone
 - Scope:
