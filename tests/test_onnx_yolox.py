@@ -48,7 +48,7 @@ class FakeSession:
         return [FakeNode("images", shape=[1, 3, 64, 64])]
 
     def get_outputs(self):
-        return [FakeNode("predictions", shape=[1, 3, 9])]
+        return [FakeNode("predictions", shape=list(self.output.shape))]
 
     def run(self, output_names, feed):
         if self.fail_run:
