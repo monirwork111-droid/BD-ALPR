@@ -143,10 +143,14 @@ def create_app(
             )
         return {"status": "ready", "database": "connected"}
 
-    @app.post("/api/v1/assets", status_code=201, tags=["assets"])
+    @app.post(
+        "/api/v1/assets",
+        status_code=201,
+        tags=["assets"],
+        dependencies=[Depends(require_api_token)],
+    )
     def create_asset(
         payload: AssetCreate,
-        auth: Annotated[None, Depends(require_api_token)],
         service: Annotated[BackendService, Depends(get_backend_service)],
     ) -> dict[str, Any]:
         asset = service.register_asset(
@@ -171,7 +175,12 @@ def create_app(
             "created_at": _timestamp(asset.created_at),
         }
 
-    @app.post("/api/v1/runs", status_code=201, tags=["processing"])
+    @app.post(
+        "/api/v1/runs",
+        status_code=201,
+        tags=["processing"],
+        dependencies=[Depends(require_api_token)],
+    )
     def create_run(
         payload: ProcessingRunCreate,
         auth: Annotated[None, Depends(require_api_token)],
@@ -194,6 +203,7 @@ def create_app(
         "/api/v1/runs/{run_id}/stages",
         status_code=201,
         tags=["processing"],
+        dependencies=[Depends(require_api_token)],
     )
     def create_stage(
         run_id: UUID,
@@ -231,6 +241,7 @@ def create_app(
         "/api/v1/runs/{run_id}/reviews",
         status_code=201,
         tags=["review"],
+        dependencies=[Depends(require_api_token)],
     )
     def create_review(
         run_id: UUID,
@@ -255,7 +266,12 @@ def create_app(
             "created_at": _timestamp(review.created_at),
         }
 
-    @app.post("/api/v1/audit-events", status_code=201, tags=["audit"])
+    @app.post(
+        "/api/v1/audit-events",
+        status_code=201,
+        tags=["audit"],
+        dependencies=[Depends(require_api_token)],
+    )
     def create_audit_event(
         payload: AuditEventCreate,
         auth: Annotated[None, Depends(require_api_token)],
