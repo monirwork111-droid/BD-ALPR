@@ -2,8 +2,8 @@
 
 import multiprocessing
 
-multiprocessing.freeze_support()
+if __name__ == "__main__":
+    multiprocessing.freeze_support()
+    from bdalpr.desktop.app import main
 
-from bdalpr.desktop.app import main
-
-raise SystemExit(main())
+    raise SystemExit(main())
