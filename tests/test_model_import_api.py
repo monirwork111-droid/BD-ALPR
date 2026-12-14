@@ -314,3 +314,85 @@ def test_publisher_key_trust_rejects_fingerprint_mismatch(model_api) -> None:
     )
     assert response.status_code == 422
     assert not (models_root / "trusted_publishers" / f"{expected_key_id}.json").exists()
+
+
+
+def test_license_evidence_requires_independent_approval_before_activation(model_api, tmp_path: Path) -> None:
+    app, registry, _, private_key = model_api
+    imported = _request(app, _model_zip(tmp_path / "license-gated.zip", private_key))
+    assert imported.status_code == 201
+
+    blocked = _json_request(
+        app,
+        "/api/v1/models/vehicle-detector/activate",
+        {"version": "1.0.0"},
+    )
+    assert blocked.status_code == 409
+    assert "approved license evidence" in blocked.json()["detail"]
+
+    evidence = _json_request(
+        app,
+        "/api/v1/models/vehicle-detector/1.0.0/license-evidence",
+        {
+            "license_id": "unreviewed-test-license",
+            "license_name": "Test License",
+            "license_url": "https://licenses.example.test/model",
+            "rights_summary": "Allows commercial use and redistribution of this test model package.",
+            "commercial_use_allowed": True,
+            "redistribution_allowed": True,
+            "attribution_required": False,
+            "evidence_reference": "https://evidence.example.test/license-proof.pdf",
+            "evidence_sha256": "a" * 64,
+            "submitted_by": "submitter-01",
+        },
+    )
+    assert evidence.status_code == 201
+    assert evidence.json()["status"] == "pending"
+
+    self_review = _json_request(
+        app,
+        "/api/v1/models/vehicle-detector/1.0.0/license-review",
+        {"decision": "approved", "reviewer_id": "submitter-01", "comment": "I reviewed my own evidence."},
+    )
+    assert self_review.status_code == 409
+
+    approved = _json_request(
+        app,
+        "/api/v1/models/vehicle-detector/1.0.0/license-review",
+        {"decision": "approved", "reviewer_id": "independent-reviewer", "comment": "Rights evidence reviewed and accepted."},
+    )
+    assert approved.status_code == 200
+    assert approved.json()["license_approved"] is True
+    assert approved.json()["reviewed_by"] == "independent-reviewer"
+
+    activated = _json_request(
+        app,
+        "/api/v1/models/vehicle-detector/activate",
+        {"version": "1.0.0"},
+    )
+    assert activated.status_code == 200
+    assert activated.json()["active_version"] == "1.0.0"
+    assert activated.json()["inference_runtime_reloaded"] is False
+
+
+def test_license_evidence_must_match_signed_manifest_license_id(model_api, tmp_path: Path) -> None:
+    app, _, _, private_key = model_api
+    imported = _request(app, _model_zip(tmp_path / "license-mismatch.zip", private_key))
+    assert imported.status_code == 201
+    response = _json_request(
+        app,
+        "/api/v1/models/vehicle-detector/1.0.0/license-evidence",
+        {
+            "license_id": "different-license",
+            "license_name": "Different License",
+            "license_url": "https://licenses.example.test/other",
+            "rights_summary": "This declaration intentionally does not match the signed manifest license identifier.",
+            "commercial_use_allowed": True,
+            "redistribution_allowed": True,
+            "attribution_required": False,
+            "evidence_reference": "https://evidence.example.test/proof.pdf",
+            "evidence_sha256": "b" * 64,
+            "submitted_by": "submitter-02",
+        },
+    )
+    assert response.status_code == 409
