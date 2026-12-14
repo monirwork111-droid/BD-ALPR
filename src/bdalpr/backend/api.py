@@ -10,7 +10,7 @@ from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, status
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 
@@ -496,6 +496,47 @@ def create_app(
             "duration_ms": result.asset.duration_ms,
             "created_at": _timestamp(result.asset.created_at),
         }
+
+    @workflow_router.get(
+        "/assets/{asset_id}/content",
+        tags=["assets"],
+    )
+    def get_asset_content(
+        asset_id: UUID,
+        service: Annotated[BackendService, Depends(_get_backend_service)],
+    ) -> StreamingResponse:
+        """Stream a registered image asset for authenticated desktop evidence preview."""
+        matches = [
+            item for item in service.list_asset_metadata() if item.id == str(asset_id)
+        ]
+        if not matches:
+            raise HTTPException(status_code=404, detail="Asset was not found.")
+        asset = matches[0]
+        if not asset.media_type.startswith("image/"):
+            raise HTTPException(status_code=415, detail="Only registered image assets can be previewed.")
+
+        store = app.state.asset_store or AssetStore(get_app_paths().data / "assets")
+        try:
+            stored = store.inspect_asset(asset.relative_path)
+            if stored.sha256 != asset.sha256 or stored.size_bytes != asset.size_bytes:
+                raise HTTPException(status_code=409, detail="Stored asset does not match its registered metadata.")
+        except AssetStorageError as exc:
+            raise HTTPException(status_code=404, detail="Asset content is unavailable or unsafe.") from exc
+
+        def stream_content():
+            with store.open_asset(asset.relative_path) as source:
+                while chunk := source.read(1024 * 1024):
+                    yield chunk
+
+        return StreamingResponse(
+            stream_content(),
+            media_type=asset.media_type,
+            headers={
+                "Cache-Control": "no-store",
+                "X-Content-Type-Options": "nosniff",
+                "Content-Length": str(asset.size_bytes),
+            },
+        )
 
     @workflow_router.post(
         "/assets/{asset_id}/sample-frames",
