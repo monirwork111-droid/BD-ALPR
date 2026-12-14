@@ -929,7 +929,10 @@ def create_app(
             "publisher_id": payload.publisher_id,
             "key_id": key_id,
             "algorithm": "Ed25519",
-            "trusted": (get_app_paths().models / "trusted_publishers" / f"{key_id}.json").is_file(),
+            "trusted": (
+                (get_app_paths().models / "trusted_publishers" / f"{key_id}.json").is_file()
+                and not (get_app_paths().models / "trusted_publishers" / f"{key_id}.json").is_symlink()
+            ),
         }
 
     @workflow_router.post("/models/publishers/trust", status_code=201, tags=["models"])
