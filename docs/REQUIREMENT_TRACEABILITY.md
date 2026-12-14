@@ -62,3 +62,6 @@ A requirement may be marked TESTED only after its test has run successfully and 
 
 
 | DESKTOP-VIDEO-SAMPLE-001 | src/bdalpr/desktop/api_client.py; src/bdalpr/desktop/live_recognition.py | tests/test_desktop_api_client.py; tests/test_desktop_qt.py | Adds a bounded authenticated client method and AVI/MP4-only Live Recognition action; runs upload/sampling in the existing QThread and displays persisted frame metadata. Thumbnail rendering and stage overlays remain pending. Tests are committed but recent Actions jobs failed before runner allocation. | IN PROGRESS |
+
+
+| DESKTOP-VIDEO-PREVIEW-001 | src/bdalpr/backend/api.py; src/bdalpr/desktop/api_client.py; src/bdalpr/desktop/live_recognition.py | tests/test_backend_api.py; tests/test_desktop_api_client.py; tests/test_desktop_qt.py | Authenticated image-content streaming verifies registered SHA-256/size; Live Recognition retrieves selected sampled PNGs on a worker thread and renders a scaled preview. Stage overlays are not implemented. Tests are committed; runner-backed CI verification remains pending. | IN PROGRESS |
