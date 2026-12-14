@@ -6,6 +6,10 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from time import perf_counter
 
+from bdalpr.alpr.validation import (
+    BangladeshPlateValidator,
+    PlateValidationStatus,
+)
 from bdalpr.pipeline.contracts import (
     PipelineContext,
     PipelineReport,
@@ -104,8 +108,67 @@ class StageRegistry:
         return self._handlers.get(stage_key)
 
 
-def build_default_registry() -> StageRegistry:
-    return StageRegistry(DEFAULT_STAGES)
+def create_bangladesh_plate_validation_handler(
+    validator: BangladeshPlateValidator,
+) -> StageHandler:
+    """Create a rule-based validator handler consuming OCR Fusion structured output."""
+
+    def handle(
+        stage: StageDefinition,
+        context: PipelineContext,
+        previous: Mapping[str, StageResult],
+    ) -> StageResult:
+        fused = previous["ocr_fusion"]
+        line1 = fused.data.get("line1")
+        line2 = fused.data.get("line2")
+        if not isinstance(line1, str) or not isinstance(line2, str):
+            validation = validator.validate("", "")
+        else:
+            validation = validator.validate(line1, line2)
+
+        warnings = list(validation.warnings)
+        warnings.extend(f"validation_error:{item}" for item in validation.errors)
+        payload: dict[str, str | int | float | bool | None] = {
+            "normalized_plate": validation.normalized_plate,
+            "registration_area": validation.registration_area,
+            "vehicle_class": validation.vehicle_class,
+            "series_ascii": validation.series_ascii,
+            "serial_ascii": validation.serial_ascii,
+            "validation_status": validation.status.value,
+            "warnings": "; ".join(warnings),
+        }
+        return StageResult(
+            stage_key=stage.key,
+            status=(
+                StageStatus.COMPLETED
+                if validation.status is PlateValidationStatus.ACCEPTED
+                else StageStatus.REVIEW_REQUIRED
+            ),
+            input_ref=fused.output_ref or context.asset_ref,
+            output_ref=validation.normalized_plate,
+            metrics={
+                "validation_status": validation.status.value,
+                "warning_count": len(validation.warnings),
+                "error_count": len(validation.errors),
+            },
+            data=payload,
+            warnings=tuple(warnings),
+        )
+
+    return handle
+
+
+def build_default_registry(
+    plate_validator: BangladeshPlateValidator | None = None,
+) -> StageRegistry:
+    registry = StageRegistry(DEFAULT_STAGES)
+    registry.register(
+        "bangladesh_plate_validation",
+        create_bangladesh_plate_validation_handler(
+            plate_validator or BangladeshPlateValidator()
+        ),
+    )
+    return registry
 
 
 class PipelineRunner:
