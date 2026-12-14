@@ -71,7 +71,13 @@ class VehicleDetection:
 class VehiclePredictor(Protocol):
     """Adapter implemented by a concrete, separately licensed model backend."""
 
-    def load(self, weights_path: Path, *, manifest: ModelPackageManifest) -> None:
+    def load(
+        self,
+        weights_path: Path,
+        *,
+        manifest: ModelPackageManifest,
+        requested_device: str,
+    ) -> None:
         """Load exactly the verified artifact supplied by the service."""
 
     def predict(
@@ -164,9 +170,18 @@ class VehicleDetectionService:
             getattr(predictor, "predict", None)
         ):
             raise TypeError("predictor must implement load(weights_path, manifest=...) and predict(...).")
-        predictor.load(self.weights_path, manifest=manifest)
-        self.predictor = predictor
         self.device = resolve_inference_device(requested_device, available_devices)
+        predictor.load(
+            self.weights_path,
+            manifest=manifest,
+            requested_device=requested_device,
+        )
+        selected_device = getattr(predictor, "selected_device", self.device.selected)
+        fallback_reason = getattr(predictor, "fallback_reason", None) or self.device.fallback_reason
+        if selected_device not in {"cpu", "cuda"}:
+            raise VehicleDetectionError("Predictor selected an unsupported inference device.")
+        self.device = DeviceDecision(requested_device, selected_device, fallback_reason)
+        self.predictor = predictor
         self.confidence_threshold = confidence_threshold
         self.maximum_input_bytes = maximum_input_bytes
         self.maximum_detections = maximum_detections
