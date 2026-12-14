@@ -7,7 +7,6 @@ from bdalpr.desktop.window import MainWindow
 
 def test_qt_desktop_window_creates_navigation_and_honest_placeholders(tmp_path, monkeypatch) -> None:
     pytest.importorskip("PySide6")
-    from PySide6.QtTest import QSignalSpy
     from PySide6.QtWidgets import QApplication, QComboBox, QLabel, QPushButton, QTabWidget
 
     from bdalpr.desktop import diagnostics
@@ -91,11 +90,11 @@ def test_qt_desktop_window_creates_navigation_and_honest_placeholders(tmp_path, 
     diagnostics_button.click()
     worker = window._diagnostics_worker
     assert worker is not None
-    completed = QSignalSpy(worker.completed)
+    assert "background" in window._diagnostics_status.text().lower()
     release_probe.set()
-    assert completed.wait(3000)
     assert worker.wait(3000)
     application.processEvents()
+    assert "inventory completed" in window._diagnostics_status.text().lower()
     assert "python" in window._diagnostics_output.toPlainText().lower()
     assert "postgresql" in window._diagnostics_output.toPlainText().lower()
     assert "127.0.0.1:5432" in window._diagnostics_output.toPlainText()
