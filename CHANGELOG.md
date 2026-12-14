@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-14 — isolated upload-inspection CI attempt
+
+- Windows CI run 49318712619 for PR #4 completed with all five jobs marked failed, but no runner steps or downloadable logs were available; direct log retrieval returned BlobNotFound. Failed jobs were re-run; retry outcome is pending. No test pass is claimed.
+
+
 ## 2026-12-14 — isolated upload-time video inspection
 
 - Routed AVI/MP4 first-frame inspection during asset ingestion through the spawned decoder worker used by frame sampling. The worker uses a 512 MiB input snapshot ceiling, 20-second wall-clock deadline, terminate/kill cleanup and Windows Job Object 2 GiB per-process memory limit. Added API timeout/worker-failure responses and regression tests for isolated routing, input bounds, stream-position restoration and timeout propagation. Changes are on PR #4 branch; CI verification is pending.
