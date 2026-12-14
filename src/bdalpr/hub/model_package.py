@@ -54,10 +54,10 @@ def load_model_manifest(path: str | Path) -> ModelPackageManifest:
     if manifest_path.is_symlink() or not manifest_path.is_file():
         raise ModelPackageError("Model manifest must be a regular, non-symlink file.")
     try:
-        size = manifest_path.stat().st_size
-        if size > _MAX_MANIFEST_BYTES:
+        with manifest_path.open("rb") as stream:
+            raw = stream.read(_MAX_MANIFEST_BYTES + 1)
+        if len(raw) > _MAX_MANIFEST_BYTES:
             raise ModelPackageError("Model manifest exceeds the 1 MiB limit.")
-        raw = manifest_path.read_bytes()
         payload = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object)
     except ModelPackageError:
         raise
@@ -124,7 +124,11 @@ def verify_model_package(
     root = Path(package_root)
     if root.is_symlink() or not root.is_dir():
         raise ModelPackageError("Model package root must be a directory, not a symlink.")
-    if isinstance(maximum_file_bytes, bool) or maximum_file_bytes < 1:
+    if (
+        isinstance(maximum_file_bytes, bool)
+        or not isinstance(maximum_file_bytes, int)
+        or maximum_file_bytes < 1
+    ):
         raise ValueError("maximum_file_bytes must be a positive integer.")
 
     manifest = load_model_manifest(root / "manifest.json")
