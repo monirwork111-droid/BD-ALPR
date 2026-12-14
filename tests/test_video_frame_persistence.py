@@ -52,8 +52,14 @@ def test_persists_frames_with_source_provenance_and_is_idempotent(tmp_path) -> N
     backend = FakeBackend()
     service = VideoFramePersistenceService(store, backend)
 
-    first = service.persist(source_id, (frame,))
-    second = service.persist(source_id, (frame,))
+    sampling = {
+        "frame_stride": 15,
+        "max_decoded_frames": 300,
+        "max_sampled_frames": 20,
+        "source_sha256": "a" * 64,
+    }
+    first = service.persist(source_id, (frame,), sampling_metadata=sampling)
+    second = service.persist(source_id, (frame,), sampling_metadata=sampling)
 
     assert len(first) == len(second) == 1
     assert first[0].stored == second[0].stored
@@ -63,6 +69,7 @@ def test_persists_frames_with_source_provenance_and_is_idempotent(tmp_path) -> N
     assert first[0].asset.metadata["source_asset_id"] == str(source_id)
     assert first[0].asset.metadata["frame_index"] == 3
     assert first[0].asset.metadata["timestamp_ms"] == 120
+    assert first[0].asset.metadata["sampling"] == sampling
 
 
 def test_persists_frames_in_order_and_rejects_duplicate_indices(tmp_path) -> None:
@@ -131,3 +138,11 @@ def test_identical_frame_bytes_share_one_immutable_asset(tmp_path) -> None:
     assert result[0].asset.id == result[1].asset.id
     assert result[0].frame_index == 2
     assert result[1].frame_index == 9
+
+
+
+def test_rejects_invalid_sampling_provenance_before_writing(tmp_path) -> None:
+    service = VideoFramePersistenceService(AssetStore(tmp_path / "assets"), FakeBackend())
+    with pytest.raises(ValueError, match="positive"):
+        service.persist(uuid4(), (png_frame(),), sampling_metadata={"frame_stride": 0})
+    assert not (tmp_path / "assets").exists()
