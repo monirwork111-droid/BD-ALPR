@@ -5,7 +5,6 @@ from __future__ import annotations
 import pytest
 
 from bdalpr.pipeline import (
-    DEFAULT_STAGES,
     PipelineContext,
     PipelineRunner,
     StageDefinition,
@@ -25,7 +24,7 @@ def _complete(
         stage_key=stage.key,
         status=StageStatus.COMPLETED,
         input_ref=context.asset_ref,
-        output_ref=f"memory://{stage_key}",
+        output_ref=f"memory://{stage.key}",
         confidence=0.99,
         quality=0.98,
         model_version="test-model-1",
