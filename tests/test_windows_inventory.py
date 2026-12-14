@@ -1,4 +1,6 @@
 import json
+import subprocess
+from types import SimpleNamespace
 
 from bdalpr.environment import windows_inventory
 
@@ -89,8 +91,6 @@ def test_windows_inventory_probe_handles_command_failure(monkeypatch) -> None:
 
 
 def test_powershell_probe_uses_fixed_shell_free_command(monkeypatch) -> None:
-    from types import SimpleNamespace
-
     captured = {}
     monkeypatch.setattr(
         windows_inventory.shutil, "which", lambda name: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"
@@ -111,9 +111,6 @@ def test_powershell_probe_uses_fixed_shell_free_command(monkeypatch) -> None:
 
 
 def test_powershell_probe_handles_timeout_and_nonzero_exit(monkeypatch) -> None:
-    from types import SimpleNamespace
-    import subprocess
-
     monkeypatch.setattr(windows_inventory.shutil, "which", lambda _name: "powershell.exe")
     monkeypatch.setattr(
         windows_inventory.subprocess,
