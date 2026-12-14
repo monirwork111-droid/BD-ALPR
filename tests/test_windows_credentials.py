@@ -1,4 +1,5 @@
 import os
+from uuid import uuid4
 
 import pytest
 
@@ -104,7 +105,7 @@ def test_resolve_api_token_rejects_short_environment_token() -> None:
 
 @pytest.mark.skipif(os.name != "nt", reason="Requires the native Windows Credential Manager.")
 def test_native_windows_credential_manager_round_trip() -> None:
-    store = WindowsCredentialStore()
+    store = WindowsCredentialStore(target_name=f"BD-ALPR/Test/{uuid4()}")
     token = generate_api_token()
     try:
         store.set_api_token(token)
