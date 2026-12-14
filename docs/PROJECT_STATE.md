@@ -41,6 +41,7 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - AssetIngestionService detects JPEG/PNG/GIF/WebP/AVI/MP4 signatures, streams/hash-stores source media, registers metadata through BackendService and commits an asset audit event in the database transaction.
 - On database registration failure, ingestion attempts hash-guarded file cleanup; if cleanup fails or the hash changes, the API returns the orphan path/hash/size for manual reconciliation.
 - AssetReconciliationService compares file hashes/paths with database metadata and reports matching, orphaned, missing, mismatched, temporary and unsafe entries without deleting or changing anything.
+- Authenticated `GET /api/v1/assets/reconciliation` exposes the read-only report with a bounded result limit (1–500); it does not perform cleanup.
 - Asset paths reject absolute paths, traversal, NUL/control characters, Windows reserved device names and ambiguous trailing dot/space segments.
 - Requirements, architecture, requirement traceability, security, dashboard and 14-module AI specifications are documented.
 
@@ -48,12 +49,12 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - Native Windows 10/11 client acceptance has not been performed. GUI and standard CI use Windows Server 2022/2025 runners.
 - Native physical Windows 10/11 hardware inventory has not been manually validated; CIM tests use mocked payloads.
 - CUDA, ROCm, Intel and CPU inference framework compatibility remains unverified. Executable discovery confirms only command presence/path.
-- Reconciliation is currently a read-only service; no API/CLI trigger, scheduled scan or approved orphan-cleanup workflow is implemented.
+- Reconciliation is currently a read-only authenticated API endpoint; no scheduled scan or explicit-approval orphan-cleanup workflow is implemented.
 - Full decoder validation and AssetStore integration with model/dataset lifecycle, retention and backup/restore are outstanding.
 - API bearer token provisioning is environment-only; Windows Credential Manager integration and per-user identity/RBAC are outstanding.
 
 ## Not implemented
-- Reconciliation API/CLI, scheduled orphan scans and explicit-approval orphan cleanup; full decoder validation, per-camera quotas and model/dataset retention.
+- Scheduled orphan scans and explicit-approval orphan cleanup; full decoder validation, per-camera quotas and model/dataset retention.
 - Windows Credential Manager integration, per-user authentication/authorization, RBAC, rate limiting and full read/query API endpoints.
 - Backup/restore, retention and recovery workflows.
 - Local PostgreSQL provisioning/lifecycle management for Windows.
@@ -65,7 +66,7 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - Clean Windows 10/11 x64 acceptance and release artifact verification.
 
 ## Next incomplete milestone
-1. Expose read-only reconciliation through an authenticated API/CLI and add explicit-approval orphan cleanup; then implement full media decoder validation and per-camera quotas.
+1. Add scheduled orphan scans and an explicit-approval, hash-guarded cleanup workflow; then implement full media decoder validation and per-camera quotas.
 2. Add persistent API token provisioning through Windows Credential Manager and design per-user identity/authorization.
 3. Implement backup/restore, retention and recovery with preflight validation and explicit approval before overwrite.
 4. Perform native Windows 10/11 x64 acceptance for permissions, settings, logs, diagnostics and API lifecycle.
