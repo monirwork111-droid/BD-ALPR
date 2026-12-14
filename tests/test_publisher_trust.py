@@ -48,7 +48,7 @@ def _signed_package(root: Path, trusted: Path, *, private_key: Ed25519PrivateKey
     )
     key_id = hashlib.sha256(public_key).hexdigest()
     verified = verify_model_package(root)
-    signature = signer.sign(signature_message(verified))
+    signature = signer.sign(signature_message(verified, "test-publisher", key_id))
     (root / SIGNATURE_FILENAME).write_text(
         json.dumps({
             "algorithm": "Ed25519",
