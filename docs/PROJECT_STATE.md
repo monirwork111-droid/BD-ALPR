@@ -38,3 +38,9 @@
 - Full installer, adaptive compute, runtime compatibility engine, model/dataset hub, 14 production AI modules, API, dashboard, database migrations, autonomous learning, and Drive integration.
 
 Never mark a requirement TESTED without a recorded test and result. Mocked hardware tests do not prove physical hardware availability. Never report target metrics as achieved metrics.
+
+## Product direction decision (2026-12-14)
+- User confirmed the target experience: automate routine workflows and deliver the complete product through one integrated all-in-one software application.
+- Detailed requirements are recorded in `docs/ALL_IN_ONE_AUTOMATION_REQUIREMENTS.md`.
+- This is a product requirement/architecture decision, not an implementation claim. Installer, unified dashboard, orchestration, training, backup/recovery, and the 14 production AI modules remain pending until implemented and tested.
+- High-impact, privileged, destructive, billable, privacy-sensitive, and production-impacting actions must request explicit approval; routine reversible operations should be automated.
