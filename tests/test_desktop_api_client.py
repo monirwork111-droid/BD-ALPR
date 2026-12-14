@@ -179,3 +179,40 @@ def test_process_video_frames_uploads_before_sampling(monkeypatch, tmp_path) -> 
     assert result["source_asset"]["id"] == "video-asset"
     assert result["frame_count"] == 2
     assert calls == [("upload", video), ("sample", "video-asset")]
+
+
+
+def test_get_asset_content_uses_authenticated_loopback_endpoint(monkeypatch) -> None:
+    captured = {}
+
+    class Response:
+        is_error = False
+        headers = {"content-type": "image/png"}
+        content = b"png-bytes"
+
+    def fake_get(url, **kwargs):
+        captured.update(url=url, **kwargs)
+        return Response()
+
+    monkeypatch.setattr(httpx, "get", fake_get)
+    client = LocalApiClient(token="p" * 40)
+
+    assert client.get_asset_content("asset/id") == b"png-bytes"
+    assert captured["url"] == (
+        "http://127.0.0.1:8765/api/v1/assets/asset%2Fid/content"
+    )
+    assert captured["headers"]["Authorization"] == f"Bearer {'p' * 40}"
+    assert captured["trust_env"] is False
+
+
+def test_get_asset_content_rejects_non_image_response(monkeypatch) -> None:
+    class Response:
+        is_error = False
+        headers = {"content-type": "application/json"}
+        content = b"{}"
+
+    monkeypatch.setattr(httpx, "get", lambda *args, **kwargs: Response())
+    client = LocalApiClient(token="q" * 40)
+
+    with pytest.raises(LocalApiError, match="did not return an image"):
+        client.get_asset_content("asset-1")
