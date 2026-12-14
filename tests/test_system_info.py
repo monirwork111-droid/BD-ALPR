@@ -1,3 +1,6 @@
+from types import SimpleNamespace
+
+from bdalpr.environment import hardware
 from bdalpr.environment.system_info import (
     SystemInfo,
     get_system_info,
@@ -27,10 +30,6 @@ def test_system_info_dictionary_is_serializable_shape() -> None:
     }
     assert all(value is None or isinstance(value, (str, int)) for value in info.values())
 
-
-from types import SimpleNamespace
-
-from bdalpr.environment import hardware
 
 
 def test_storage_info_reports_capacity(monkeypatch, tmp_path) -> None:
