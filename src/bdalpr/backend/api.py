@@ -14,7 +14,12 @@ from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 
-from bdalpr.backend.auth import MINIMUM_API_TOKEN_LENGTH, resolve_api_token, verify_bearer_token
+from bdalpr.backend.auth import (
+    ApiTokenStore,
+    MINIMUM_API_TOKEN_LENGTH,
+    resolve_api_token,
+    verify_bearer_token,
+)
 from bdalpr.backend.config import (
     DatabaseConfig,
     DatabaseConfigurationError,
@@ -113,7 +118,7 @@ def create_app(
     api_token: str | None = None,
     asset_store: AssetStore | None = None,
     max_upload_bytes: int = DEFAULT_MAX_ASSET_BYTES,
-    api_token_store=None,
+    api_token_store: ApiTokenStore | None = None,
 ) -> FastAPI:
     """Create the local API; tests may inject a deterministic probe and service."""
     app = FastAPI(
