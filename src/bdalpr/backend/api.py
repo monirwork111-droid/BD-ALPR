@@ -69,6 +69,13 @@ from bdalpr.storage.ingestion import (
     inspect_media,
 )
 from bdalpr.storage.reconciliation import AssetReconciliationService
+from bdalpr.storage.video_frame_persistence import VideoFramePersistenceService
+from bdalpr.storage.video_sampling import (
+    DEFAULT_FRAME_STRIDE,
+    DEFAULT_MAX_DECODED_FRAMES,
+    DEFAULT_MAX_SAMPLED_FRAMES,
+    sample_video_frames,
+)
 
 
 def _default_database_probe() -> bool:
@@ -488,6 +495,67 @@ def create_app(
             "height": result.asset.height,
             "duration_ms": result.asset.duration_ms,
             "created_at": _timestamp(result.asset.created_at),
+        }
+
+    @workflow_router.post(
+        "/assets/{asset_id}/sample-frames",
+        status_code=201,
+        tags=["assets"],
+    )
+    async def sample_asset_video_frames(
+        asset_id: UUID,
+        service: Annotated[BackendService, Depends(_get_backend_service)],
+        frame_stride: Annotated[int, Query(ge=1, le=10000)] = DEFAULT_FRAME_STRIDE,
+        max_decoded_frames: Annotated[int, Query(ge=1, le=10000)] = DEFAULT_MAX_DECODED_FRAMES,
+        max_sampled_frames: Annotated[int, Query(ge=1, le=100)] = DEFAULT_MAX_SAMPLED_FRAMES,
+    ) -> dict[str, Any]:
+        """Sample a registered video and persist its derived frames as media assets."""
+        matches = [
+            item for item in service.list_asset_metadata() if item.id == str(asset_id)
+        ]
+        if not matches:
+            raise HTTPException(status_code=404, detail="Source asset was not found.")
+        source_asset = matches[0]
+        if source_asset.media_type not in {"video/mp4", "video/x-msvideo"}:
+            raise HTTPException(status_code=415, detail="The source asset is not a supported video.")
+
+        store = app.state.asset_store or AssetStore(get_app_paths().data / "assets")
+        try:
+            with store.open_asset(source_asset.relative_path) as source:
+                frames = await run_in_threadpool(
+                    sample_video_frames,
+                    source,
+                    source_asset.media_type,
+                    frame_stride=frame_stride,
+                    max_decoded_frames=max_decoded_frames,
+                    max_sampled_frames=max_sampled_frames,
+                )
+            persisted = await run_in_threadpool(
+                VideoFramePersistenceService(store, service).persist,
+                asset_id,
+                frames,
+            )
+        except AssetStorageError as exc:
+            raise HTTPException(status_code=404, detail="The source video file is unavailable or unsafe.") from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+        return {
+            "source_asset_id": str(asset_id),
+            "frame_count": len(persisted),
+            "frames": [
+                {
+                    "frame_index": item.frame_index,
+                    "timestamp_ms": item.timestamp_ms,
+                    "asset_id": str(item.asset.id),
+                    "relative_path": item.stored.relative_path,
+                    "sha256": item.stored.sha256,
+                    "size_bytes": item.stored.size_bytes,
+                    "width": item.asset.width,
+                    "height": item.asset.height,
+                }
+                for item in persisted
+            ],
         }
 
     @app.post(
