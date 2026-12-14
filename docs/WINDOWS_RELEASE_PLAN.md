@@ -1,26 +1,30 @@
 # Roadmap — Windows-first delivery
 
-## Immediate priority: Windows EXE and MSI
-The first active milestone is to package the currently implemented PySide6 desktop shell and complete the Windows installer lifecycle. This is a packaging-first delivery step, not a declaration that the full BD-ALPR product is complete.
+## Active release target
+Windows 10/11 x64 EXE + MSI only. Linux, macOS, Docker/VPS/cloud, web deployment and mobile packaging remain deferred until the Windows-first requirements are met.
 
-1. Build a standalone x64 application payload with PyInstaller.
-2. Build a setup EXE with Inno Setup 6.
-3. Build an MSI with WiX Toolset 4 from the same application payload.
-4. Verified in run 49207416409: startup, EXE install/launch/uninstall, MSI install/repair/launch/uninstall, checksum generation and artifact upload passed on Windows Server 2022. Separate upgrade behavior tests remain to be added.
-5. Perform clean Windows 10 and Windows 11 x64 acceptance and document evidence (pending).
+## Verified packaging foundation
+1. PyInstaller onedir standalone application payload.
+2. Inno Setup 6 EXE installer.
+3. WiX Toolset v5 MSI installer built from the same application payload.
+4. Run 49207416409 verified the payload build and startup smoke, EXE compile/install/launch/uninstall, MSI compile/install/repair/launch/uninstall, checksum generation and artifact upload on Windows Server 2022.
+5. Artifact ID 16715442296 is the existing 0.1.0 desktop-shell build; it is not the complete ALPR application.
+6. Two-version in-place upgrade checks were added after that successful run, but have not yet passed CI.
+7. Latest CI run 49210250062 and release run 49210250144 were retried. All jobs again failed before runner allocation (`runner_id=0`, no runner name, no steps/logs). This does not establish a source-code failure or a successful test.
+8. Native clean-machine Windows 10 and Windows 11 x64 acceptance remains pending.
 
-## Full BD-ALPR product sequence after packaging
-1. Backend and local data layer, safe database migrations, media/model storage, backup/restore and recovery.
-2. Adaptive CPU/GPU runtime, model loading, inference/training jobs, checkpoints and resource limits.
-3. Implement all 14 independent ALPR modules with inspectable outputs, metrics and honest failure states.
-4. Unified dashboard: pipeline, module detail, training, datasets, model hub, human review, analytics, diagnostics, audit and settings.
-5. Controlled learning: verified corrections, active learning, retraining/evaluation, approval, versioning and rollback.
-6. Complete product security, per-user identity/RBAC, retention and operational recovery.
+## Next full-product milestones
+1. Persist complete pipeline reports and per-stage structured evidence transactionally; expose authenticated run history and Live Recognition status.
+2. Add validated image decoding, reproducible inference job records and immutable stage artifacts.
+3. Implement all 14 independent ALPR modules with separately versioned model/config/dataset, inspectable evidence, confidence/quality, warnings/errors and processing time.
+4. Dataset annotation/import, leakage-controlled train/validation/test splits, training queues, checkpoints, evaluation, comparison and model promotion.
+5. Human review decisions (Approve, Correct, Reject, Need Review), trusted-label gating, calibrated review policy, controlled retraining, approval and rollback.
+6. Universal model/dataset hub: package manifests, license/hash/signature validation, compatibility, version registry, import/export and training-state preservation.
+7. Complete dashboard, adaptive CPU/GPU runtime, per-user identity/RBAC, audit, backup, restore, retention and crash recovery.
+8. End-to-end accuracy, false auto-accept, performance, reliability and security evaluation on licensed, leakage-controlled data.
+9. Native Windows 10/11 install/upgrade/repair/rollback/uninstall acceptance and final EXE/MSI release.
 
-## Deferred targets
-Linux, macOS, Docker/VPS/cloud, web deployment and Android/iOS companion apps remain postponed until the Windows-first product requirements are met.
-
-## Windows installer acceptance criteria
+## Installer acceptance criteria
 - EXE and MSI install the same application version and exact same PyInstaller payload.
 - Fresh supported Windows 10/11 x64 installation succeeds without developer tools.
 - Prerequisites are checked before changes; privileged/destructive actions require approval.
