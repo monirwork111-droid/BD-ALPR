@@ -994,7 +994,7 @@ def test_model_registry_api_lists_verified_versions_and_activation_history(tmp_p
         def list_versions(self, package_id):
             assert package_id == "vehicle-detector"
             return tuple(
-                SimpleNamespace(version=version, file_hashes={"weights.onnx": "a" * 64})
+                SimpleNamespace(version=version, file_hashes={"weights.onnx": "a" * 64}, license_id="test-license")
                 for version in self.versions
             )
 
