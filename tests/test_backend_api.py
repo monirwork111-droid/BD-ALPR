@@ -781,3 +781,46 @@ def test_pipeline_report_rejects_incomplete_and_duplicate_reports() -> None:
             assert session.scalar(select(func.count()).select_from(StageExecution)) == 14
     finally:
         engine.dispose()
+
+
+def test_execute_endpoint_runs_registered_stages_and_persists_honest_missing_model_states() -> None:
+    engine, service = create_test_backend()
+    app = create_app(backend_service=service, api_token=API_TOKEN)
+    try:
+        asset = service.register_asset(
+            sha256="e" * 64,
+            relative_path="pipeline/no-models.jpg",
+            media_type="image/jpeg",
+            size_bytes=256,
+            width=20,
+            height=10,
+        )
+        run = service.create_processing_run(
+            asset_id=asset.id,
+            pipeline_version="test-pipeline",
+        )
+        response = request_response(
+            app,
+            f"/api/v1/runs/{run.id}/execute",
+            method="POST",
+        )
+        assert response.status_code == 200, response.json()
+        result = response.json()
+        assert result["status"] == "not_implemented"
+        assert result["stage_count"] == 14
+        assert result["not_implemented_count"] == 1
+        assert result["skipped_count"] == 13
+        assert result["completed_count"] == 0
+
+        detail = request_response(app, f"/api/v1/runs/{run.id}")
+        assert detail.status_code == 200
+        stages = detail.json()["stages"]
+        assert len(stages) == 14
+        assert stages[0]["module_key"] == "vehicle_detection"
+        assert stages[0]["status"] == "not_implemented"
+        assert stages[1]["status"] == "skipped"
+        assert stages[0]["error"]["code"] == "not_implemented"
+        with Session(engine) as session:
+            assert session.scalar(select(func.count()).select_from(StageExecution)) == 14
+    finally:
+        engine.dispose()
