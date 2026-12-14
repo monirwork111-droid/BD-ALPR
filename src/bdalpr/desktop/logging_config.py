@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from logging import Formatter, getLogger, INFO, Logger
+from logging import INFO, Formatter, Logger, getLogger
 from logging.handlers import RotatingFileHandler
 
 from bdalpr.desktop.paths import AppPaths, ensure_app_directories
