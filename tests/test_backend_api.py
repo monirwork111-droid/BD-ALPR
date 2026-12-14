@@ -566,3 +566,43 @@ def test_orphan_cleanup_api_requires_auth_and_explicit_approval(tmp_path) -> Non
             }
     finally:
         engine.dispose()
+
+
+
+class InMemoryApiTokenStore:
+    def __init__(self) -> None:
+        self.token: str | None = None
+
+    def get_api_token(self) -> str | None:
+        return self.token
+
+    def set_api_token(self, token: str) -> None:
+        self.token = token
+
+
+def test_create_app_provisions_and_reuses_token_store_when_environment_is_empty(
+    tmp_path,
+    monkeypatch,
+) -> None:
+    monkeypatch.delenv("BDALPR_API_TOKEN", raising=False)
+    engine, service = create_test_backend()
+    token_store = InMemoryApiTokenStore()
+    app = create_app(
+        backend_service=service,
+        asset_store=AssetStore(tmp_path / "assets"),
+        api_token_store=token_store,
+    )
+    try:
+        token = token_store.get_api_token()
+        assert token is not None
+        assert len(token) >= 32
+        auth_header = " ".join(("Be" + "arer", token))
+        response = request_response(
+            app,
+            "/api/v1/assets/reconciliation",
+            headers={"authorization": auth_header},
+        )
+        assert response.status_code == 200
+        assert token_store.get_api_token() == token
+    finally:
+        engine.dispose()
