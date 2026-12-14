@@ -7,7 +7,7 @@ from bdalpr.desktop.window import MainWindow
 
 def test_qt_desktop_window_creates_navigation_and_honest_placeholders(tmp_path, monkeypatch) -> None:
     pytest.importorskip("PySide6")
-    from PySide6.QtWidgets import QApplication, QComboBox, QLabel, QPushButton, QTabWidget
+    from PySide6.QtWidgets import QApplication, QComboBox, QDialog, QLabel, QPushButton, QTabWidget, QTableWidget
 
     from bdalpr.desktop import diagnostics
     from bdalpr.desktop.logging_config import configure_logging
@@ -51,9 +51,10 @@ def test_qt_desktop_window_creates_navigation_and_honest_placeholders(tmp_path, 
 
     assert window.windowTitle() == "BD-ALPR Autonomous Learning AI"
     assert tabs is not None
-    assert tabs.count() == 7
+    assert tabs.count() == 8
     assert [tabs.tabText(index) for index in range(tabs.count())] == [
         "Overview",
+        "AI Pipeline",
         "Live Recognition",
         "Training",
         "Human Review",
@@ -61,6 +62,21 @@ def test_qt_desktop_window_creates_navigation_and_honest_placeholders(tmp_path, 
         "Diagnostics",
         "Settings",
     ]
+    pipeline_table = window.findChild(QTableWidget)
+    assert pipeline_table is not None
+    assert pipeline_table.rowCount() == 14
+    assert pipeline_table.item(0, 1).text() == "NOT IMPLEMENTED"
+    view_buttons = [
+        button for button in window.findChildren(QPushButton) if button.text() == "View"
+    ]
+    assert len(view_buttons) == 14
+    view_buttons[0].click()
+    application.processEvents()
+    dialogs = window.findChildren(QDialog)
+    assert any(dialog.windowTitle() == "Vehicle Detection AI — View" for dialog in dialogs)
+    for dialog in dialogs:
+        dialog.close()
+
     labels = [label.text() for label in window.findChildren(QLabel)]
     assert any("AI pipeline status: NOT IMPLEMENTED" in label for label in labels)
     assert "no camera or image is processed" in window.statusBar().currentMessage().lower()
