@@ -10,8 +10,8 @@
 | ENV-001d | windows_inventory.py driver version and WMI adapter memory field | CIM parsing tests | Driver version and adapter memory are best-effort; WMI AdapterRAM explicitly not trusted as VRAM. New tests pending CI. | IN PROGRESS |
 | ENV-001e | Not implemented | Runtime compatibility tests TBD | CUDA/ROCm/Intel framework checks not run | NOT STARTED |
 | ENV-001f | platform_profile.py | tests/test_platform_profile.py | Platform-profile tests passed in run 49186157887 on windows-2022 and windows-2025; later full CI run 49186771644 also passed 27 tests and Ruff on both | TESTED |
-| ENV-001g | windows_prerequisites.py runtime command inventory | tests/test_windows_prerequisites.py | Implemented; Windows CI runs 49186848570 and 49186868651 are pending verification | IN PROGRESS |
-| ENV-001h | windows_prerequisites.py service/listener inventory and find_port_conflicts | tests/test_windows_prerequisites.py | Read-only selected-service and TCP-listener inventory; conflicts require an explicit required-port list. CI pending | IN PROGRESS |
+| ENV-001g | windows_prerequisites.py runtime command inventory | tests/test_windows_prerequisites.py | Run 49186868651: 36/36 tests and Ruff passed on windows-2022 and windows-2025; command presence does not prove framework compatibility | TESTED |
+| ENV-001h | windows_prerequisites.py service/listener inventory and find_port_conflicts | tests/test_windows_prerequisites.py | Run 49186868651: 36/36 tests and Ruff passed on both Windows runners; conflict matching requires explicit required ports | TESTED |
 | ENV-002 | Installer design not implemented | TBD | TBD | NOT STARTED |
 | COMPUTE-* | Not implemented | TBD | TBD | NOT STARTED |
 | HUB-* | Not implemented | TBD | TBD | NOT STARTED |
