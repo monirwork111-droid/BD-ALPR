@@ -205,7 +205,7 @@ def create_model_hub_page(parent=None):
                 self._table.setItem(row, 2, QTableWidgetItem(f"{len(hashes) if isinstance(hashes, dict) else 0} file(s)"))
                 self._table.setItem(row, 3, QTableWidgetItem("Yes" if version == self._active else ""))
             publisher = "signature verification enforced" if result.get("publisher_authenticated") is True else ("not authenticated" if result.get("publisher_authenticated") is False else "status unknown")
-            self._status.setText(f"{len(versions)} registered version(s). Active: {self._active or 'None'}. Publisher: {publisher}. Hash verification is not a publisher signature.")
+            self._status.setText(f"{len(versions)} registered version(s). Active: {self._active or 'None'}. Publisher: {publisher}. Registered package signatures are re-verified before activation.")
             self._update_actions()
         def _confirm(self, title, message):
             answer = QMessageBox.question(self, title, message, QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
@@ -246,5 +246,6 @@ def create_model_hub_page(parent=None):
                     self._publisher_trusted,
                     f"Trusting publisher {publisher_id}...",
                 )
+                return
             self.task_finished.emit()
     return ModelHubPage(parent)
