@@ -44,6 +44,8 @@ from bdalpr.backend.schemas import (
     ReviewDecisionCreate,
     StageExecutionCreate,
     ModelActivationCreate,
+    ModelLicenseEvidenceCreate,
+    ModelLicenseDecisionCreate,
     PublisherKeyInspect,
     PublisherKeyTrust,
 )
@@ -968,6 +970,81 @@ def create_app(
         )
         return {"publisher_id": payload.publisher_id, "key_id": key_id, "algorithm": "Ed25519", "trusted": True}
 
+
+    def license_review_payload(record) -> dict[str, Any]:
+        return {
+            "package_id": record.package_id,
+            "version": record.version,
+            "license_id": record.license_id,
+            "license_name": record.license_name,
+            "license_url": record.license_url,
+            "rights_summary": record.rights_summary,
+            "commercial_use_allowed": record.commercial_use_allowed,
+            "redistribution_allowed": record.redistribution_allowed,
+            "attribution_required": record.attribution_required,
+            "evidence_reference": record.evidence_reference,
+            "evidence_sha256": record.evidence_sha256,
+            "status": record.status,
+            "submitted_by": record.submitted_by,
+            "submitted_at": _timestamp(record.submitted_at),
+            "reviewed_by": record.reviewed_by,
+            "reviewed_at": _timestamp(record.reviewed_at),
+            "review_comment": record.review_comment,
+        }
+
+    @workflow_router.post("/models/{package_id}/{version}/license-evidence", status_code=201, tags=["models"])
+    def submit_model_license_evidence(
+        package_id: str,
+        version: str,
+        payload: ModelLicenseEvidenceCreate,
+        service: Annotated[BackendService, Depends(_get_backend_service)],
+    ) -> dict[str, Any]:
+        """Attach license evidence to one registered package version."""
+        try:
+            registered = resolve_model_registry().list_versions(package_id)
+        except ModelRegistryError as exc:
+            raise HTTPException(status_code=404, detail="Registered model package was not found.") from exc
+        if not any(item.version == version for item in registered):
+            raise HTTPException(status_code=404, detail="Registered model version was not found.")
+        record = service.submit_model_license_evidence(
+            package_id=package_id,
+            version=version,
+            **payload.model_dump(),
+        )
+        return license_review_payload(record)
+
+    @workflow_router.get("/models/{package_id}/{version}/license-review", tags=["models"])
+    def get_model_license_review(
+        package_id: str,
+        version: str,
+        service: Annotated[BackendService, Depends(_get_backend_service)],
+    ) -> dict[str, Any]:
+        record = service.get_model_license_review(package_id=package_id, version=version)
+        if record is None:
+            return {"package_id": package_id, "version": version, "status": "missing", "license_approved": False}
+        return {**license_review_payload(record), "license_approved": record.status == "approved"}
+
+    @workflow_router.post("/models/{package_id}/{version}/license-review", tags=["models"])
+    def decide_model_license_review(
+        package_id: str,
+        version: str,
+        payload: ModelLicenseDecisionCreate,
+        service: Annotated[BackendService, Depends(_get_backend_service)],
+    ) -> dict[str, Any]:
+        try:
+            record = service.decide_model_license_review(
+                package_id=package_id,
+                version=version,
+                decision=payload.decision,
+                reviewer_id=payload.reviewer_id,
+                comment=payload.comment,
+            )
+        except RecordNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        return {**license_review_payload(record), "license_approved": record.status == "approved"}
+
     @workflow_router.get("/models/{package_id}/versions", tags=["models"])
     async def list_model_versions(
         package_id: str,
@@ -990,6 +1067,10 @@ def create_app(
                     "version": item.version,
                     "file_hashes": dict(item.file_hashes),
                     "integrity_verified": True,
+                    "license_status": (
+                        review.status if (review := service.get_model_license_review(package_id=package_id, version=item.version)) is not None
+                        else "missing"
+                    ),
                 }
                 for item in versions
             ],
@@ -1089,6 +1170,9 @@ def create_app(
     ) -> dict[str, Any]:
         """Activate a verified package version; this does not load it into inference."""
         registry = resolve_model_registry()
+        license_review = service.get_model_license_review(package_id=package_id, version=payload.version)
+        if license_review is None or license_review.status != "approved":
+            raise HTTPException(status_code=409, detail="Model activation is blocked until this exact version has approved license evidence.")
         service.append_audit_event(
             actor_id="local-user",
             action="model.activation_requested",
@@ -1128,6 +1212,14 @@ def create_app(
     ) -> dict[str, Any]:
         """Roll back the active pointer after recording an append-only audit intent."""
         registry = resolve_model_registry()
+        current_activation = await run_in_threadpool(registry.get_activation, package_id)
+        rollback_target = current_activation.history[-1] if current_activation.history else None
+        license_review = (
+            service.get_model_license_review(package_id=package_id, version=rollback_target)
+            if rollback_target is not None else None
+        )
+        if license_review is None or license_review.status != "approved":
+            raise HTTPException(status_code=409, detail="Model rollback is blocked because the previous version lacks approved license evidence.")
         service.append_audit_event(
             actor_id="local-user",
             action="model.rollback_requested",
