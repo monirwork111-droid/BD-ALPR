@@ -5,7 +5,12 @@ from __future__ import annotations
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from bdalpr.pipeline.visualization import (
+    VisualizationValidationError,
+    validate_stage_visualization,
+)
 
 
 class RequestModel(BaseModel):
@@ -41,6 +46,14 @@ class StageExecutionCreate(RequestModel):
     data: dict[str, Any] = Field(default_factory=dict)
     metrics: dict[str, Any] = Field(default_factory=dict)
 
+    @model_validator(mode="after")
+    def validate_visualization(self):
+        try:
+            validate_stage_visualization(self.data, self.status)
+        except VisualizationValidationError as exc:
+            raise ValueError(str(exc)) from exc
+        return self
+
 
 class PipelineStageResultCreate(RequestModel):
     stage_index: int = Field(ge=0, le=13, strict=True)
@@ -56,6 +69,14 @@ class PipelineStageResultCreate(RequestModel):
     error: dict[str, Any] | None = None
     data: dict[str, Any] = Field(default_factory=dict)
     metrics: dict[str, Any] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def validate_visualization(self):
+        try:
+            validate_stage_visualization(self.data, self.status)
+        except VisualizationValidationError as exc:
+            raise ValueError(str(exc)) from exc
+        return self
 
 
 class PipelineReportCreate(RequestModel):
