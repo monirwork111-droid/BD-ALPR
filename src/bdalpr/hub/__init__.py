@@ -24,6 +24,17 @@ from bdalpr.hub.model_registry import (
     ModelRegistryError,
     RegisteredModelVersion,
 )
+from bdalpr.hub.publisher_cli import (
+    inspect_publisher_public_key,
+    sign_model_package,
+    trust_publisher_key,
+    trust_publisher_public_key,
+)
+from bdalpr.hub.publisher_trust import (
+    PublisherSignatureError,
+    VerifiedPublisher,
+    verify_publisher_signature,
+)
 
 __all__ = [
     "ArchiveEntry",
@@ -37,12 +48,19 @@ __all__ = [
     "ModelRegistryError",
     "PackageArchiveError",
     "PackageFormat",
+    "PublisherSignatureError",
     "RegisteredModelVersion",
+    "VerifiedPublisher",
     "ValidationIssue",
     "VerifiedModelPackage",
     "assign_group_splits",
+    "inspect_publisher_public_key",
     "load_model_manifest",
     "safe_extract_archive",
+    "sign_model_package",
+    "trust_publisher_key",
+    "trust_publisher_public_key",
+    "verify_publisher_signature",
     "validate_archive_entries",
     "validate_model_compatibility",
     "verify_model_package",
