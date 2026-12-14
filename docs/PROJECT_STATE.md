@@ -4,6 +4,7 @@
 **Active release target:** Windows 10/11 x64 EXE + MSI  
 **Current phase:** bounded video sampling, derived-frame persistence, authenticated API orchestration, desktop frame preview, validated stage-visualization viewer and Vehicle Detection ONNX Runtime adapter implemented; licensed production weights/dataset, current-source CI verification and installer acceptance remain open  
 **Last reviewed:** 2026-12-14  
+**Latest video resource correction:** `sample_video_frames` now closes each decoded Pillow frame immediately after PNG encoding, including encoder failures; regression tests are committed but await Windows runner execution.  
 **Latest correction:** Windows acceptance probe now enforces Windows 10/11 x64 only and includes an eight-case policy self-test wired into the release workflow. The workflow invocation was corrected to avoid treating an unset `$LASTEXITCODE` as failure; CI execution is pending.
 
 ## Latest source and CI
