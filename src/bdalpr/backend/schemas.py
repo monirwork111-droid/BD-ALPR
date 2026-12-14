@@ -51,7 +51,6 @@ class ReviewDecisionCreate(RequestModel):
 
 
 class AuditEventCreate(RequestModel):
-    actor_id: str = Field(min_length=1, max_length=128)
     action: str = Field(min_length=1, max_length=128)
     target_type: str = Field(min_length=1, max_length=64)
     target_id: str = Field(min_length=1, max_length=128)
