@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import pytest
-from uuid import uuid4
+from uuid import UUID, uuid4
 from PIL import Image
 
 from bdalpr.pipeline.visualization import (
@@ -83,7 +83,7 @@ def test_stage_result_contract_accepts_evidence_on_completed_stage():
         status=StageStatus.COMPLETED,
         data={"visualization": payload()},
     )
-    assert result.data["visualization"]["image_asset_id"] == result.data["visualization"]["image_asset_id"]
+    assert str(UUID(result.data["visualization"]["image_asset_id"])) == result.data["visualization"]["image_asset_id"]
 
 
 def test_api_stage_schemas_reject_visual_evidence_for_noncompleted_states():
@@ -118,3 +118,13 @@ def test_api_stage_schemas_accept_valid_completed_visual_evidence():
         data={"visualization": payload()},
     )
     assert stage.data["visualization"]["schema_version"] == 1
+
+
+def test_overlay_renderer_rejects_image_hash_mismatch():
+    visualization = StageVisualization.from_mapping(payload())
+    with pytest.raises(VisualizationValidationError, match="SHA-256"):
+        render_stage_overlay(
+            Image.new("RGB", (20, 20)),
+            visualization,
+            image_sha256="b" * 64,
+        )
