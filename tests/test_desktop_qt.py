@@ -309,7 +309,8 @@ def test_model_hub_page_lists_versions_and_confirms_activation(monkeypatch) -> N
     assert table.rowCount() == 2
     assert table.item(0, 1).text() == "SHA-256 verified"
     assert "publisher: not authenticated" in page._status.text().lower()
-    table.selectRow(1)
+    assert not page._rollback_button.isEnabled()
+    table.setCurrentCell(1, 0)
     page._update_actions()
     button = next(b for b in page.findChildren(QPushButton) if b.text() == "Activate selected version")
     assert button.isEnabled()

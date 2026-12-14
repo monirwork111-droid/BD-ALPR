@@ -110,7 +110,9 @@ def create_model_hub_page(parent=None):
         def _refresh(self):
             package = self._package()
             if package:
-                self._start(lambda: self._client().list_model_versions(package), self._show_versions, f"Loading versions for {package}...")
+                base_url = self._endpoint.text().strip()
+                token = self._token.text().strip() or None
+                self._start(lambda: LocalApiClient(base_url=base_url, token=token).list_model_versions(package), self._show_versions, f"Loading versions for {package}...")
         def _show_versions(self, result):
             if result.get("package_id") != self._package_id.text().strip():
                 self._status.setText("API returned a different package ID; results discarded.")
@@ -135,11 +137,15 @@ def create_model_hub_page(parent=None):
         def _activate(self):
             package, version = self._package(), self._selected_version()
             if package and version and self._confirm("Confirm model activation", f"Activate {package} version {version}? This changes the registry pointer but does not load the model into inference."):
-                self._start(lambda: self._client().activate_model_version(package, version), self._operation_succeeded, f"Activating {version}...")
+                base_url = self._endpoint.text().strip()
+                token = self._token.text().strip() or None
+                self._start(lambda: LocalApiClient(base_url=base_url, token=token).activate_model_version(package, version), self._operation_succeeded, f"Activating {version}...")
         def _rollback(self):
             package = self._package()
-            if package and self._active and self._confirm("Confirm model rollback", f"Roll back {package} from {self._active} to its previous version?"):
-                self._start(lambda: self._client().rollback_model_version(package), self._operation_succeeded, "Rolling back model version...")
+            if package and self._active and self._history and self._confirm("Confirm model rollback", f"Roll back {package} from {self._active} to its previous version?"):
+                base_url = self._endpoint.text().strip()
+                token = self._token.text().strip() or None
+                self._start(lambda: LocalApiClient(base_url=base_url, token=token).rollback_model_version(package), self._operation_succeeded, "Rolling back model version...")
         def _operation_succeeded(self, result):
             self._active = result.get("active_version")
             self._history = list(result.get("history", self._history))
