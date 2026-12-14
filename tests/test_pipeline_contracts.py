@@ -65,7 +65,11 @@ def test_registered_modules_run_and_dependencies_are_enforced() -> None:
 def test_handler_failure_is_isolated_and_downstream_is_blocked() -> None:
     registry = build_default_registry()
 
-    def fail(context: PipelineContext, previous: dict[str, StageResult]) -> StageResult:
+    def fail(
+        stage: StageDefinition,
+        context: PipelineContext,
+        previous: dict[str, StageResult],
+    ) -> StageResult:
         raise RuntimeError("model unavailable")
 
     registry.register("vehicle_detection", fail)
