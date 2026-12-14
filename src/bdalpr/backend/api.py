@@ -1013,11 +1013,14 @@ def create_app(
             raise HTTPException(status_code=422, detail="Registered model package failed integrity verification.") from exc
         if verified_package.manifest.license_id != payload.license_id:
             raise HTTPException(status_code=409, detail="Submitted license ID does not match the signed model manifest.")
-        record = service.submit_model_license_evidence(
-            package_id=package_id,
-            version=version,
-            **payload.model_dump(),
-        )
+        try:
+            record = service.submit_model_license_evidence(
+                package_id=package_id,
+                version=version,
+                **payload.model_dump(),
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
         return license_review_payload(record)
 
     @workflow_router.get("/models/{package_id}/{version}/license-review", tags=["models"])
