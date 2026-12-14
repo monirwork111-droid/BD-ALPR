@@ -71,3 +71,12 @@ All notable project changes are recorded here. This project is under active deve
 - Added API coverage for execution and persisted stage history. CI remains unverified because GitHub Actions jobs still fail before runner allocation.
 
 - Latest source commit `312cc83326d59609f5f8bf67887381593a29cace` triggered Windows CI run 49223981996 and installer run 49223982001. Both failed before runner allocation (`runner_id=0`, no steps/logs); all new tests remain unverified.
+
+## 2026-12-14 — Desktop Live Recognition workflow integration
+
+- Added an authenticated loopback API client for streamed image/video upload, run creation, pipeline execution, run history and run detail retrieval.
+- Added a Windows desktop Live Recognition page with file selection, background QThread requests, persisted run history and per-stage status/confidence/quality/time/model inspection.
+- The client reads the shared current-user Windows Credential Manager token when available; an optional pasted token is session-only. API destinations are restricted to loopback hosts.
+- Added HTTPX to the desktop optional dependencies and tests for loopback URL validation, bearer headers, bounded streaming upload, request ordering and the Qt navigation page.
+- This UI is orchestration only. Current default runs still return not_implemented/skipped because trained detection/OCR handlers are not registered; camera capture and model-backed recognition remain outstanding.
+- New tests and desktop integration have not yet been verified by a successful CI runner.
