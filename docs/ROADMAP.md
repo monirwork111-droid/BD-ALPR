@@ -33,7 +33,8 @@ The final scope is the complete integrated product, not only the Windows install
 - [x] Validate visual evidence references inside the persistence transaction against an existing registered image asset and its SHA-256; reject missing assets, non-image assets, hash mismatches and assets not provenance-linked to the processing run.
 - [x] Add selectable stage evidence in Live Recognition; retrieve the image through the authenticated content API, verify SHA-256 and render overlays on a background worker. No fake overlays for stages without evidence.
 - [x] Add spawned-process isolation and a parent-enforced 20-second wall-clock timeout for authenticated video frame sampling; bound the worker input snapshot to 512 MiB (CI verification pending).
-- [ ] Isolate upload-time first-frame inspection; add Windows Job Object process-memory limits and process-tree containment; verify API/repository/desktop tests in a successful Windows CI run and add reproducible inference job records.
+- [x] Apply a Windows Job Object kill-on-close policy and 2 GiB per-process memory ceiling to the isolated frame-sampling worker (CI verification pending).
+- [ ] Isolate upload-time first-frame inspection; verify API/repository/desktop tests in a successful Windows CI run and add reproducible inference job records.
 
 ## Phase 3 — Data, dataset and model lifecycle
 - [x] Add dataset/model manifest validation contracts, group-level split-leakage checks and deterministic group split assignment.
