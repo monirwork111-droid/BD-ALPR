@@ -11,7 +11,7 @@ Windows 10/11 x64 EXE + MSI only. Linux, macOS, Docker/VPS/cloud, web deployment
 5. Artifact ID 16715442296 is the existing 0.1.0 desktop-shell build; it is not the complete ALPR application.
 6. Two-version in-place upgrade checks were added after that successful run, but have not yet passed CI.
 7. Latest CI run 49210250062 and release run 49210250144 were retried. All jobs again failed before runner allocation (`runner_id=0`, no runner name, no steps/logs). This does not establish a source-code failure or a successful test.
-8. Stage-evidence viewer/repository provenance changes triggered Windows CI run 49261265611 and release run 49261265298. Both attempts 1 and 2 failed within seconds with no job steps or downloadable logs; source tests and installer build result are therefore unknown, not confirmed source failures. The subsequent import-order-only commit and Pillow desktop dependency update have not been verified. Latest code runs 49261623484/49261623278 also failed after attempt 1 and retry attempt 2 with no job steps/logs; tests and installer build remain unverified.
+8. Stage-evidence viewer/repository provenance changes triggered Windows CI run 49261265611 and release run 49261265298. Both attempts 1 and 2 failed within seconds with no job steps or downloadable logs; source tests and installer build result are therefore unknown, not confirmed source failures. The subsequent import-order-only commit and Pillow desktop dependency update have not been verified. Latest code runs 49261957192/49261957184 also failed after attempt 1 and retry attempt 2 with no job steps/logs; tests and installer build remain unverified.
 8. Native clean-machine Windows 10 and Windows 11 x64 acceptance remains pending.
 
 ## Next full-product milestones
