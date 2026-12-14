@@ -6,9 +6,11 @@ extract archives, execute package code, or claim that file hashes were verified.
 
 from __future__ import annotations
 
+import random
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from math import floor, isfinite
 from enum import StrEnum
 from pathlib import PurePosixPath, PureWindowsPath
 
@@ -218,3 +220,60 @@ def _safe_relative_path(value: str) -> bool:
     if str(posix) == ".":
         return False
     return all(part not in {"", ".", ".."} for part in posix.parts)
+
+
+def assign_group_splits(
+    group_ids: Sequence[str],
+    *,
+    ratios: Mapping[str, float] | None = None,
+    seed: int = 42,
+) -> dict[str, str]:
+    """Create deterministic group-level splits without leaking a group across sets.
+
+    Ratios are proportions and must sum to 1.0. Every non-zero split receives at
+    least one group when enough distinct groups are available.
+    """
+    split_order = ("train", "validation", "test")
+    requested = ratios or {"train": 0.8, "validation": 0.1, "test": 0.1}
+    if set(requested) - set(split_order):
+        raise ValueError("Only train, validation and test split names are supported.")
+    weights = {name: float(requested.get(name, 0.0)) for name in split_order}
+    if any(not isfinite(weight) or weight < 0 for weight in weights.values()):
+        raise ValueError("Split ratios must be finite and non-negative.")
+    if not isfinite(sum(weights.values())) or abs(sum(weights.values()) - 1.0) > 1e-9:
+        raise ValueError("Split ratios must sum to 1.0.")
+
+    groups = sorted({group_id for group_id in group_ids if group_id.strip()})
+    if not groups:
+        raise ValueError("At least one non-empty group ID is required.")
+    active = [name for name in split_order if weights[name] > 0]
+    if len(groups) < len(active):
+        raise ValueError("There are not enough distinct groups to populate every requested split.")
+
+    exact = {name: len(groups) * weights[name] for name in split_order}
+    counts = {name: floor(exact[name]) for name in split_order}
+    remainder = len(groups) - sum(counts.values())
+    remainder_order = sorted(
+        active,
+        key=lambda name: (exact[name] - counts[name], -split_order.index(name)),
+        reverse=True,
+    )
+    for name in remainder_order[:remainder]:
+        counts[name] += 1
+
+    for name in active:
+        if counts[name] == 0:
+            donor = max(active, key=lambda candidate: counts[candidate])
+            if counts[donor] <= 1:
+                raise ValueError("Unable to populate all requested splits.")
+            counts[donor] -= 1
+            counts[name] += 1
+
+    random.Random(seed).shuffle(groups)
+    assignment: dict[str, str] = {}
+    offset = 0
+    for name in split_order:
+        for group_id in groups[offset : offset + counts[name]]:
+            assignment[group_id] = name
+        offset += counts[name]
+    return assignment
