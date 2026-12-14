@@ -142,6 +142,13 @@ def verify_model_package(
         declared[manifest.training_state_path] = manifest.training_state_sha256 or ""
 
     allowed_files = {"manifest.json", *declared}
+    signature_path = root / "publisher-signature.json"
+    if signature_path.is_symlink():
+        raise ModelPackageError("Publisher signature metadata must not be a symlink.")
+    if signature_path.exists():
+        if not signature_path.is_file() or signature_path.stat().st_size > 16 * 1024:
+            raise ModelPackageError("Publisher signature metadata must be a regular file no larger than 16 KiB.")
+        allowed_files.add("publisher-signature.json")
     for entry in root.rglob("*"):
         try:
             mode = entry.stat(follow_symlinks=False).st_mode
