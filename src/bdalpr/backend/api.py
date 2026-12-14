@@ -37,7 +37,7 @@ from bdalpr.backend.schemas import (
     ReviewDecisionCreate,
     StageExecutionCreate,
 )
-from bdalpr.backend.services import BackendService
+from bdalpr.backend.services import BackendService, asset_registry_lock
 from bdalpr.desktop.paths import get_app_paths
 from bdalpr.storage.cleanup import (
     AssetCleanupError,
@@ -58,6 +58,7 @@ from bdalpr.storage.ingestion import (
     AssetIngestionError,
     AssetIngestionService,
     UnsupportedMediaTypeError,
+    detect_media_type,
 )
 from bdalpr.storage.reconciliation import AssetReconciliationService
 
@@ -265,16 +266,37 @@ def create_app(
         payload: AssetCreate,
         service: Annotated[BackendService, Depends(_get_backend_service)],
     ) -> dict[str, Any]:
-        asset = service.register_asset(
-            sha256=payload.sha256,
-            relative_path=payload.relative_path,
-            media_type=payload.media_type,
-            size_bytes=payload.size_bytes,
-            width=payload.width,
-            height=payload.height,
-            duration_ms=payload.duration_ms,
-            metadata=payload.metadata,
-        )
+        store = app.state.asset_store or AssetStore(get_app_paths().data / "assets")
+        with asset_registry_lock():
+            try:
+                stored = store.inspect_asset(payload.relative_path)
+            except AssetStorageError as exc:
+                raise HTTPException(
+                    status_code=404,
+                    detail="The referenced asset file is missing or unsafe.",
+                ) from exc
+            if stored.sha256 != payload.sha256 or stored.size_bytes != payload.size_bytes:
+                raise HTTPException(
+                    status_code=409,
+                    detail="Asset metadata does not match the stored file.",
+                )
+            with store.open_asset(payload.relative_path) as source:
+                detected_media_type = detect_media_type(source.read(32))
+            if detected_media_type != payload.media_type:
+                raise HTTPException(
+                    status_code=409,
+                    detail="Asset media type does not match its file signature.",
+                )
+            asset = service.register_asset(
+                sha256=payload.sha256,
+                relative_path=payload.relative_path,
+                media_type=detected_media_type,
+                size_bytes=payload.size_bytes,
+                width=payload.width,
+                height=payload.height,
+                duration_ms=payload.duration_ms,
+                metadata=payload.metadata,
+            )
         return {
             "id": str(asset.id),
             "sha256": asset.sha256,
