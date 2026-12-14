@@ -45,6 +45,7 @@ from bdalpr.storage.asset_store import (
     AssetStorageError,
     AssetStore,
 )
+from bdalpr.storage.reconciliation import AssetReconciliationService
 from bdalpr.storage.ingestion import (
     AssetIngestionError,
     AssetIngestionService,
@@ -245,6 +246,59 @@ def create_app(
             "height": asset.height,
             "duration_ms": asset.duration_ms,
             "created_at": _timestamp(asset.created_at),
+        }
+
+    @workflow_router.get("/assets/reconciliation", tags=["assets"])
+    async def reconcile_assets(
+        service: Annotated[BackendService, Depends(_get_backend_service)],
+        limit: Annotated[int, Query(ge=1, le=500)] = 100,
+    ) -> dict[str, Any]:
+        store = app.state.asset_store or AssetStore(get_app_paths().data / "assets")
+        report = await run_in_threadpool(
+            AssetReconciliationService(store, service).scan
+        )
+        return {
+            "is_clean": report.is_clean,
+            "scanned_files": report.scanned_files,
+            "registered_assets": report.registered_assets,
+            "orphaned_files_count": len(report.orphaned_files),
+            "orphaned_files": [
+                {
+                    "relative_path": item.relative_path,
+                    "sha256": item.sha256,
+                    "size_bytes": item.size_bytes,
+                }
+                for item in report.orphaned_files[:limit]
+            ],
+            "missing_files_count": len(report.missing_files),
+            "missing_files": [
+                {
+                    "asset_id": item.id,
+                    "relative_path": item.relative_path,
+                    "sha256": item.sha256,
+                    "size_bytes": item.size_bytes,
+                }
+                for item in report.missing_files[:limit]
+            ],
+            "mismatched_files_count": len(report.mismatched_files),
+            "mismatched_files": [
+                {
+                    "asset_id": item.asset_id,
+                    "relative_path": item.relative_path,
+                    "expected_sha256": item.expected_sha256,
+                    "actual_sha256": item.actual_sha256,
+                    "expected_size_bytes": item.expected_size_bytes,
+                    "actual_size_bytes": item.actual_size_bytes,
+                }
+                for item in report.mismatched_files[:limit]
+            ],
+            "temporary_paths_count": len(report.temporary_paths),
+            "temporary_paths": list(report.temporary_paths[:limit]),
+            "unsafe_paths_count": len(report.unsafe_paths),
+            "unsafe_paths": list(report.unsafe_paths[:limit]),
+            "errors_count": len(report.errors),
+            "errors": list(report.errors[:limit]),
+            "limit": limit,
         }
 
     @workflow_router.post(
