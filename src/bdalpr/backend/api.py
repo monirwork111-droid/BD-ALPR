@@ -45,7 +45,7 @@ from bdalpr.backend.schemas import (
 )
 from bdalpr.backend.services import BackendService, asset_registry_lock
 from bdalpr.desktop.paths import get_app_paths
-from bdalpr.pipeline import build_default_registry
+from bdalpr.pipeline import PipelineContext, PipelineRunner, build_default_registry
 from bdalpr.storage.asset_store import (
     DEFAULT_MAX_ASSET_BYTES,
     AssetSizeLimitError,
@@ -587,6 +587,71 @@ def create_app(
                 }
                 for stage in detail.stages
             ],
+        }
+
+    @workflow_router.post(
+        "/runs/{run_id}/execute",
+        status_code=200,
+        tags=["processing"],
+    )
+    def execute_pipeline(
+        run_id: UUID,
+        service: Annotated[BackendService, Depends(_get_backend_service)],
+    ) -> dict[str, Any]:
+        """Run the registered stages for an asset and persist their honest results."""
+        detail = service.get_processing_run(run_id)
+        registry = build_default_registry()
+        report = PipelineRunner(registry).run(
+            PipelineContext(
+                asset_ref=detail.asset.relative_path,
+                metadata={
+                    "asset_id": str(detail.asset.id),
+                    "sha256": detail.asset.sha256,
+                    "media_type": detail.asset.media_type,
+                },
+                correlation_id=str(run_id),
+            )
+        )
+        results_by_key = report.by_stage
+        stages = [
+            {
+                "stage_index": definition.index,
+                "module_key": definition.key,
+                "status": results_by_key[definition.key].status.value,
+                "input_ref": results_by_key[definition.key].input_ref,
+                "output_ref": results_by_key[definition.key].output_ref,
+                "model_version": results_by_key[definition.key].model_version,
+                "confidence": results_by_key[definition.key].confidence,
+                "quality": results_by_key[definition.key].quality,
+                "processing_ms": results_by_key[definition.key].processing_ms,
+                "warnings": list(results_by_key[definition.key].warnings),
+                "error": (
+                    {
+                        "code": results_by_key[definition.key].error_code,
+                        "message": results_by_key[definition.key].error_message,
+                    }
+                    if results_by_key[definition.key].error_code
+                    or results_by_key[definition.key].error_message
+                    else None
+                ),
+                "data": dict(results_by_key[definition.key].data),
+                "metrics": dict(results_by_key[definition.key].metrics),
+            }
+            for definition in registry.stages
+        ]
+        persisted = service.persist_pipeline_report(run_id=run_id, stages=stages)
+        return {
+            "id": str(persisted.id),
+            "status": persisted.status,
+            "stage_count": len(stages),
+            "completed_count": report.completed_count,
+            "not_implemented_count": report.not_implemented_count,
+            "failed_count": sum(item.status.value == "failed" for item in report.results),
+            "review_required_count": sum(
+                item.status.value == "review_required" for item in report.results
+            ),
+            "skipped_count": sum(item.status.value == "skipped" for item in report.results),
+            "finished_at": _timestamp(persisted.finished_at),
         }
 
     @workflow_router.post(
