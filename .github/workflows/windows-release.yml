@@ -42,7 +42,7 @@ jobs:
         shell: pwsh
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e ".[desktop,dev,backend]" pyinstaller==6.16.0
+          python -m pip install -e ".[desktop,dev,backend,inference]" pyinstaller==6.16.0
           python -c "import os, bdalpr; assert bdalpr.__version__ == os.environ['APP_VERSION'], f'version mismatch: {bdalpr.__version__}'"
       - name: Run project tests and lint
         shell: pwsh
@@ -54,7 +54,7 @@ jobs:
       - name: Build standalone application directory
         shell: pwsh
         run: |
-          python -m PyInstaller --noconfirm --clean --onedir --windowed --name BD-ALPR --paths src --collect-all PySide6 --distpath dist/app --workpath build/pyinstaller src/bdalpr/desktop/__main__.py
+          python -m PyInstaller --noconfirm --clean --onedir --windowed --name BD-ALPR --paths src --collect-all PySide6 --collect-all onnxruntime --collect-all numpy --distpath dist/app --workpath build/pyinstaller src/bdalpr/desktop/__main__.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (-not (Test-Path "dist/app/BD-ALPR/BD-ALPR.exe")) { throw "PyInstaller did not produce BD-ALPR.exe" }
       - name: Smoke-test packaged application startup
