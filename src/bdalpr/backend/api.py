@@ -39,6 +39,7 @@ from bdalpr.backend.schemas import (
     AssetCreate,
     AuditEventCreate,
     ProcessingRunCreate,
+    PipelineReportCreate,
     ReviewDecisionCreate,
     StageExecutionCreate,
 )
@@ -512,6 +513,101 @@ def create_app(
             "created_at": _timestamp(run.created_at),
         }
 
+    @workflow_router.get("/runs", tags=["processing"])
+    def list_runs(
+        service: Annotated[BackendService, Depends(_get_backend_service)],
+        limit: Annotated[int, Query(ge=1, le=500)] = 50,
+    ) -> dict[str, Any]:
+        records = service.list_processing_runs(limit=limit)
+        return {
+            "count": len(records),
+            "runs": [
+                {
+                    "id": str(run.id),
+                    "asset_id": str(asset.id),
+                    "asset_sha256": asset.sha256,
+                    "relative_path": asset.relative_path,
+                    "media_type": asset.media_type,
+                    "status": run.status,
+                    "pipeline_version": run.pipeline_version,
+                    "created_at": _timestamp(run.created_at),
+                    "started_at": _timestamp(run.started_at),
+                    "finished_at": _timestamp(run.finished_at),
+                }
+                for run, asset in records
+            ],
+        }
+
+    @workflow_router.get("/runs/{run_id}", tags=["processing"])
+    def get_run(
+        run_id: UUID,
+        service: Annotated[BackendService, Depends(_get_backend_service)],
+    ) -> dict[str, Any]:
+        detail = service.get_processing_run(run_id)
+        run = detail.run
+        asset = detail.asset
+        return {
+            "id": str(run.id),
+            "status": run.status,
+            "pipeline_version": run.pipeline_version,
+            "metadata": run.metadata_json,
+            "error_code": run.error_code,
+            "error_message": run.error_message,
+            "created_at": _timestamp(run.created_at),
+            "started_at": _timestamp(run.started_at),
+            "finished_at": _timestamp(run.finished_at),
+            "asset": {
+                "id": str(asset.id),
+                "sha256": asset.sha256,
+                "relative_path": asset.relative_path,
+                "media_type": asset.media_type,
+                "size_bytes": asset.size_bytes,
+                "width": asset.width,
+                "height": asset.height,
+                "duration_ms": asset.duration_ms,
+            },
+            "stage_count": len(detail.stages),
+            "stages": [
+                {
+                    "id": str(stage.id),
+                    "stage_index": stage.stage_index,
+                    "module_key": stage.module_key,
+                    "status": stage.status,
+                    "input_ref": stage.input_ref,
+                    "output_ref": stage.output_ref,
+                    "model_version": stage.model_version,
+                    "confidence": float(stage.confidence) if stage.confidence is not None else None,
+                    "quality": float(stage.quality) if stage.quality is not None else None,
+                    "processing_ms": stage.processing_ms,
+                    "warnings": stage.warnings_json,
+                    "error": stage.error_json,
+                    "data": stage.data_json,
+                    "metrics": stage.metrics_json,
+                    "created_at": _timestamp(stage.created_at),
+                }
+                for stage in detail.stages
+            ],
+        }
+
+    @workflow_router.post(
+        "/runs/{run_id}/report",
+        status_code=201,
+        tags=["processing"],
+    )
+    def persist_run_report(
+        run_id: UUID,
+        payload: PipelineReportCreate,
+        service: Annotated[BackendService, Depends(_get_backend_service)],
+    ) -> dict[str, Any]:
+        stages = [item.model_dump() for item in payload.stages]
+        run = service.persist_pipeline_report(run_id=run_id, stages=stages)
+        return {
+            "id": str(run.id),
+            "status": run.status,
+            "stage_count": len(stages),
+            "finished_at": _timestamp(run.finished_at),
+        }
+
     @workflow_router.post(
         "/runs/{run_id}/stages",
         status_code=201,
@@ -535,6 +631,8 @@ def create_app(
             processing_ms=payload.processing_ms,
             warnings=payload.warnings,
             error=payload.error,
+            data=payload.data,
+            metrics=payload.metrics,
         )
         return {
             "id": str(stage.id),
@@ -545,6 +643,8 @@ def create_app(
             "confidence": float(stage.confidence) if stage.confidence is not None else None,
             "quality": float(stage.quality) if stage.quality is not None else None,
             "processing_ms": stage.processing_ms,
+            "data": stage.data_json,
+            "metrics": stage.metrics_json,
             "created_at": _timestamp(stage.created_at),
         }
 
