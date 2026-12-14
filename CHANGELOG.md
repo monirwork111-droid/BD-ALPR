@@ -3,6 +3,7 @@
 All notable project changes are recorded here. This project is under active development; entries do not imply a production release.
 
 ## 2026-12-14
+- Reconciled docs/PROJECT_STATE.md against latest main commit cf1cbea09f4ce4f28b94f7b3d61302d70b16a292 and push workflow run 49203117005 (run 291). Job metadata confirms Windows Server 2022/2025 tests and lint, PySide6 desktop smoke on both runners, and PostgreSQL integration completed successfully. The job metadata did not expose test totals; no artifact was published. This is documentation reconciliation only, not a new application feature or release.
 - Verified corrected foundation in GitHub Actions run 49186157887: 17/17 tests and Ruff passed on both Windows Server 2022 and 2025.
 - Added read-only Windows CIM inventory for OS/build, CPU/core counts, total visible memory and display adapters.
 - Added defensive CIM JSON parsing and tests for malformed/unavailable data, single/multiple GPU payloads and non-Windows behavior.
