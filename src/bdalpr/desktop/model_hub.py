@@ -29,6 +29,7 @@ def create_model_hub_page(parent=None):
             super().__init__(page_parent)
             self._task = None
             self._active = None
+            self._history = []
             layout = QVBoxLayout(self)
             heading = QLabel("Model Hub — Registered Model Versions")
             heading.setStyleSheet("font-size: 18px; font-weight: 600;")
@@ -92,7 +93,7 @@ def create_model_hub_page(parent=None):
         def _update_actions(self):
             version = self._selected_version()
             self._activate_button.setEnabled(not self.is_busy() and version is not None and version != self._active)
-            self._rollback_button.setEnabled(not self.is_busy() and self._active is not None)
+            self._rollback_button.setEnabled(not self.is_busy() and self._active is not None and bool(self._history))
         def _start(self, operation, success, message):
             if self.is_busy():
                 return
@@ -115,6 +116,7 @@ def create_model_hub_page(parent=None):
                 self._status.setText("API returned a different package ID; results discarded.")
                 return
             self._active = result.get("active_version")
+            self._history = list(result.get("history", []))
             versions = [item for item in result.get("versions", []) if isinstance(item, dict) and isinstance(item.get("version"), str)]
             self._table.setRowCount(len(versions))
             for row, item in enumerate(sorted(versions, key=lambda value: value["version"])):
@@ -140,6 +142,7 @@ def create_model_hub_page(parent=None):
                 self._start(lambda: self._client().rollback_model_version(package), self._operation_succeeded, "Rolling back model version...")
         def _operation_succeeded(self, result):
             self._active = result.get("active_version")
+            self._history = list(result.get("history", self._history))
             for row in range(self._table.rowCount()):
                 version = self._table.item(row, 0).text()
                 self._table.setItem(row, 3, QTableWidgetItem("Yes" if version == self._active else ""))
