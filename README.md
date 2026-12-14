@@ -13,7 +13,7 @@ The active target is one integrated Windows application distributed as EXE and M
 - Safe automation with approval for privileged or destructive changes.
 
 ## Project status
-Latest verified Windows CI run 49187213822 passed on Windows Server 2022 and 2025: 40 tests and Ruff passed on each runner. Read-only Windows inventory is CI-verified with mocked probes. The initial PySide6 desktop shell and host health summary are implemented, but native Qt window launch, the production AI pipeline, dashboard functionality and EXE/MSI installers are not yet complete.
+Latest standard Windows CI run 49187439702 passed on Windows Server 2022 and 2025: 40 tests, one expected optional-GUI skip and Ruff passed on each runner. Dedicated PySide6 GUI smoke run 49187429346 created and inspected the real seven-tab window successfully on both runners. Native Windows 10/11 client acceptance, production AI features and EXE/MSI installers remain incomplete.
 
 ## Documentation
 - [Windows release plan](docs/WINDOWS_RELEASE_PLAN.md)
