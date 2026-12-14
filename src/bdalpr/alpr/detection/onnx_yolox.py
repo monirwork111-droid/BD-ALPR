@@ -208,7 +208,8 @@ class OnnxRuntimeYoloXPredictor:
             raise VehicleDetectionError("ONNX image input must be a rank-4 NCHW tensor.")
         expected_dimensions = (1, 3, self._height, self._width)
         for index, (actual, expected) in enumerate(zip(input_shape, expected_dimensions, strict=True)):
-            if actual not in (None, -1, "None", "?", expected):
+            is_dynamic = actual is None or actual == -1 or isinstance(actual, str)
+            if not is_dynamic and actual != expected:
                 raise VehicleDetectionError(
                     f"ONNX image input dimension {index} does not match the manifest."
                 )
@@ -219,7 +220,10 @@ class OnnxRuntimeYoloXPredictor:
         if not isinstance(output_shape, (list, tuple)) or len(output_shape) not in {2, 3}:
             raise VehicleDetectionError("YOLOX output must be a rank-2 or rank-3 tensor.")
         output_width = output_shape[-1]
-        if output_width not in (None, -1, "None", "?", 5 + len(self._labels)):
+        output_width_is_dynamic = (
+            output_width is None or output_width == -1 or isinstance(output_width, str)
+        )
+        if not output_width_is_dynamic and output_width != 5 + len(self._labels):
             raise VehicleDetectionError("YOLOX output class dimension does not match the manifest.")
         self._input_name = input_name
         self._output_name = output_name
