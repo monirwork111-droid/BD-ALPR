@@ -6,7 +6,7 @@
 **Last reviewed:** 2026-12-14
 
 ## Latest source and CI
-- Latest `main` commit: `2122c202d8466ae4e224c537a56d80ebea9a77c1` — records the video-sampling milestone and current CI evidence. Sampling implementation: `a632b594e017dc6a7bdec2d2b20ca4ac7669c120`; exact bound fix: `2bf9c967a21a6a6615bcae0748fbb169c22ebec5`; tests: `cf6fc8d558555bf671d8f14fde57ef7d5e4576bc`.
+- Latest implementation milestone: deterministic bounded video frame sampling (source commit `a632b594e017dc6a7bdec2d2b20ca4ac7669c120`; follow-up bounds fix `2bf9c967a21a6a6615bcae0748fbb169c22ebec5`). Documentation commits follow. Sampling implementation: `a632b594e017dc6a7bdec2d2b20ca4ac7669c120`; exact bound fix: `2bf9c967a21a6a6615bcae0748fbb169c22ebec5`; tests: `cf6fc8d558555bf671d8f14fde57ef7d5e4576bc`.
 - Release run 49207416409 completed successfully on Windows Server 2022: 147 tests passed, 2 skipped; Ruff passed; PyInstaller payload build and startup smoke passed; Inno Setup EXE compile/install/launch/uninstall passed; WiX Toolset v5 MSI compile/install/repair/launch/uninstall passed; output checks, SHA-256 generation and artifact upload passed. Artifact ID 16715442296 (395,810,534 bytes; expires 2027-01-13).
 - The above artifact is the existing 0.1.0 desktop-shell package. It does not contain the complete ALPR product.
 - Latest CI run 49230561733 and release run 49230561836 were triggered for bounded video sampling. Both failed before runner allocation: all jobs report `runner_id=0`, empty runner name and zero steps. This is infrastructure evidence, not a source test result. The new sampling tests and the earlier pipeline, migration, validator, hub archive, UI/API and two-version upgrade tests remain unverified.
