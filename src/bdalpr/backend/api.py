@@ -72,7 +72,7 @@ def create_app(
     )
 
     def require_api_token(
-        authorization: Annotated[str | None, Header()] = None,
+        authorization: Annotated[str | None, Header(default=None)],
     ) -> None:
         if (
             configured_api_token is None
@@ -207,12 +207,10 @@ def create_app(
         "/runs/{run_id}/stages",
         status_code=201,
         tags=["processing"],
-        dependencies=[Depends(require_api_token)],
     )
     def create_stage(
         run_id: UUID,
         payload: StageExecutionCreate,
-        auth: Annotated[None, Depends(require_api_token)],
         service: Annotated[BackendService, Depends(get_backend_service)],
     ) -> dict[str, Any]:
         stage = service.record_stage_execution(
@@ -245,7 +243,6 @@ def create_app(
         "/runs/{run_id}/reviews",
         status_code=201,
         tags=["review"],
-        dependencies=[Depends(require_api_token)],
     )
     def create_review(
         run_id: UUID,
