@@ -12,6 +12,7 @@ from bdalpr.pipeline.registry import (
     PipelineRunner,
     StageRegistry,
     build_default_registry,
+    create_bangladesh_plate_validation_handler,
 )
 
 __all__ = [
@@ -24,4 +25,5 @@ __all__ = [
     "StageResult",
     "StageStatus",
     "build_default_registry",
+    "create_bangladesh_plate_validation_handler",
 ]
