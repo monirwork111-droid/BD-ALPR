@@ -321,3 +321,41 @@ def test_model_hub_page_lists_versions_and_confirms_activation(monkeypatch) -> N
     assert calls == [("vehicle-detector", "1.1.0")]
     assert "not reloaded" in page._status.text().lower()
     page.close()
+
+
+def test_model_hub_import_button_uses_background_api_worker(tmp_path, monkeypatch) -> None:
+    pytest.importorskip("PySide6")
+    from PySide6.QtWidgets import QApplication, QFileDialog, QPushButton
+    from bdalpr.desktop.api_client import LocalApiClient
+    from bdalpr.desktop.model_hub import create_model_hub_page
+
+    application = QApplication.instance() or QApplication([])
+    package = tmp_path / "model.zip"
+    package.write_bytes(b"PK\\x03\\x04test")
+    calls = []
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *args, **kwargs: (str(package), "ZIP archives (*.zip)"))
+    monkeypatch.setattr(
+        LocalApiClient,
+        "upload_model_package",
+        lambda self, path: calls.append(path) or {
+            "package_id": "vehicle-detector",
+            "version": "1.0.0",
+            "file_hashes": {"weights/model.onnx": "a" * 64},
+            "publisher_authenticated": False,
+            "license_approved": False,
+        },
+    )
+    page = create_model_hub_page()
+    page._token.setText("u" * 40)
+    button = next(item for item in page.findChildren(QPushButton) if item.text() == "Import model ZIP...")
+    button.click()
+    task = page._task
+    assert task is not None and task.wait(3000)
+    application.processEvents()
+
+    assert calls == [str(package)]
+    assert page._package_id.text() == "vehicle-detector"
+    assert "version 1.0.0" in page._status.text()
+    assert "publisher is not authenticated" in page._status.text().lower()
+    assert button.isEnabled()
+    page.close()
