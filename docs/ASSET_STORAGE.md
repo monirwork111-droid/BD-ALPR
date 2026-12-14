@@ -24,8 +24,10 @@
 `AssetIngestionService.ingest_stream(relative_path, source, ...)`:
 1. Requires a seekable binary stream and inspects the first 32 bytes.
 2. Detects supported signatures: JPEG, PNG, GIF, WebP, AVI and MP4. Client MIME types are not trusted.
-3. Streams the source into AssetStore with SHA-256 and a maximum-size limit.
-4. Registers the detected media type, hash, relative path, size and optional dimensions/duration/metadata through BackendService.
+3. Fully verifies still-image data with Pillow, rejects decompression-bomb warnings and limits images to 50 million pixels.
+4. Opens AVI/MP4 containers with PyAV, checks the decoder's container format against the detected signature, requires a video stream, decodes the first frame and enforces the same 50-million-pixel frame limit. Duration is recorded only when the decoder supplies a positive value.
+5. Streams the source into AssetStore with SHA-256 and a maximum-size limit.
+6. Registers the detected media type, hash, relative path, size and decoder-derived dimensions/duration/metadata through BackendService.
 5. Asset metadata and its `asset.registered` audit event are committed in the same database transaction.
 
 Filesystem and PostgreSQL cannot share one atomic transaction. If metadata registration fails, ingestion attempts hash-guarded file cleanup. If cleanup fails or the file hash changed, it raises `AssetIngestionError` containing the orphan's relative path and SHA-256 for manual reconciliation. No silent orphan deletion or unsafe overwrite is performed.
@@ -45,10 +47,10 @@ The authenticated `GET /api/v1/assets/reconciliation?limit=100` endpoint exposes
 - AssetStore uses a same-filesystem hard-link publication step; filesystems that do not support it fail closed.
 - The root directory is application-owned. Restrict its Windows ACL to the application user and administrators.
 - The 2 GiB limit is a technical ceiling, not a recommended upload size. Product-level per-camera limits and quotas remain to be defined.
-- Signature detection is not full media decoding or malware scanning. Corrupt/polyglot media and decompression bombs require further validation before production.
+- Decoder validation is not malware scanning and does not prove every frame in a video is decodable. Only the first video frame is decoded during ingestion; full-frame sampling, decode time/resource limits, codec allowlists and malware scanning remain production hardening tasks.
 - The authenticated `POST /api/v1/assets/upload?relative_path=...` endpoint accepts a raw request body, checks Content-Length when present and enforces the actual streamed byte count (2 GiB default). It spools through an 8 MiB memory threshold, then runs ingestion off the event loop. The metadata-only `POST /api/v1/assets` route remains available.
 - Client-supplied MIME type and dimensions are not accepted as verified metadata. Signature sniffing is not full decoder validation.
-- Scheduled orphan scans, trusted image/video decoding, retention, model/dataset package storage and encrypted backup/restore remain outstanding. Explicit-approval cleanup is implemented. When cleanup fails, the API returns the orphan's relative path, SHA-256 and size for manual reconciliation.
+- Scheduled orphan scans, full video frame sampling, decode resource/time limits, retention, model/dataset package storage and encrypted backup/restore remain outstanding. Explicit-approval cleanup is implemented. When cleanup fails, the API returns the orphan's relative path, SHA-256 and size for manual reconciliation.
 - Run 49202199836 passed 145 tests, 3 optional skips and Ruff on Windows Server 2022/2025; upload, reconciliation, approved cleanup and token-store tests passed. PostgreSQL 16 integration and PySide6 GUI smoke passed.
 - Native Windows 10/11 filesystem acceptance remains outstanding.
 
