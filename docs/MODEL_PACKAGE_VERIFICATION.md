@@ -50,7 +50,7 @@ The SHA-256 value must be computed from the exact model artifact bytes. The exam
 - `maximum_file_bytes` defaults to 4 GiB per declared artifact.
 - The returned `VerifiedModelPackage` contains the validated manifest and verified digest map.
 
-The verifier also rejects undeclared files and any symlink/non-regular entry anywhere in the package tree. Only manifest.json, declared weights and optional declared training state are permitted. The verifier does not execute package code, load ONNX Runtime, prove the legal validity of a license identifier, authenticate the publisher, or verify a digital signature. A matching SHA-256 proves byte consistency against the manifest only; it does not prove who created the manifest. Signature verification and trusted publisher policy remain future work.
+The verifier also rejects undeclared files and any symlink/non-regular entry anywhere in the package tree. Only manifest.json, declared weights and optional declared training state are permitted. The low-level hash verifier does not itself authenticate the publisher or verify a digital signature. A matching SHA-256 proves byte consistency against the manifest only; it does not prove who created the manifest. The separate publisher_trust module and production API registry now enforce detached Ed25519 signatures against the local trust store. Neither layer executes package code, loads ONNX Runtime or approves legal license rights.
 
 The ONNX Runtime adapter still performs its own runtime graph-contract validation. The verifier is now used by the authenticated Model Hub ZIP import endpoint and immutable model registry installation. The desktop Model Hub can select a ZIP and upload it on a background worker. Import is not activation: it does not execute the model or register a pipeline handler. Production checkpoints remain blocked on documented inference/redistribution rights and representative licensed Bangladesh training/evaluation data.
 
@@ -68,7 +68,7 @@ Treat package input as untrusted. Do not run scripts or executable package hooks
 5. ModelRegistry.install performs a second verification and staged-copy hash/identity check before atomically publishing the immutable package version.
 6. Temporary upload and extraction staging are removed after success or failure. Import success/failure is recorded as an append-only audit event.
 
-The API reports publisher_authenticated=false and license_approved=false. A license_id string is metadata only; it is not legal approval. Trusted publisher signatures, license-evidence review, compatibility evaluation, model execution/health checks, dataset import/export, package export, aggregate quotas and cross-resource crash recovery remain future work. Windows runner-backed tests and installer rebuild are pending; source commits alone are not test evidence.
+The API reports publisher_authenticated=true only after successful verification against a locally trusted Ed25519 key, while license_approved=false. A license_id string is metadata only; it is not legal approval. License-evidence review, compatibility evaluation, model execution/health checks, dataset import/export, package export, aggregate quotas and cross-resource crash recovery remain future work. Windows runner-backed tests and installer rebuild are pending; source commits alone are not test evidence.
 
 
 ## Trusted publisher signatures
