@@ -8,7 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from bdalpr.hub.model_package import ModelPackageError\nfrom bdalpr.hub.model_registry import ModelRegistry, ModelRegistryError
+from bdalpr.hub.model_package import ModelPackageError
+from bdalpr.hub.model_registry import ModelRegistry, ModelRegistryError
 
 
 def _package(root: Path, version: str, weights: bytes | None = None) -> Path:
