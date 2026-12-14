@@ -100,11 +100,12 @@ class MainWindow:
                 self._pipeline_table.horizontalHeader().setSectionResizeMode(
                     2, QHeaderView.ResizeMode.Stretch
                 )
-                for row, stage in enumerate(build_default_registry().stages):
+                pipeline_registry = build_default_registry()
+                for row, stage in enumerate(pipeline_registry.stages):
                     self._pipeline_table.setItem(row, 0, QTableWidgetItem(stage.name))
                     readiness = (
                         "HANDLER READY"
-                        if build_default_registry().handler_for(stage.key) is not None
+                        if pipeline_registry.handler_for(stage.key) is not None
                         else "NOT IMPLEMENTED"
                     )
                     self._pipeline_table.setItem(
