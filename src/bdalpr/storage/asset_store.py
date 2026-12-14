@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO
 
-from bdalpr.backend.repositories import AssetValidationError, normalize_relative_asset_path
+from bdalpr.backend.repositories import normalize_relative_asset_path
 
 
 DEFAULT_MAX_ASSET_BYTES = 2 * 1024 * 1024 * 1024
