@@ -40,11 +40,11 @@ Identifiers are restricted to 1-128 ASCII letters, digits, dot, underscore and h
 ## Safety and limits
 
 - The registry stores package bytes and activation metadata only. It does not execute model code or automatically load an active model into the inference runtime.
-- Package publisher identity and digital signatures are not verified. SHA-256 verifies bytes against the manifest, not the author of that manifest.
+- Production API registries require an Ed25519 signature from a public key explicitly provisioned in the local trust store. Signature verification binds the manifest and declared artifact hashes. A direct library-created registry remains signature-optional unless constructed with `require_signatures=True`.
 - A non-empty `license_id` is metadata, not legal approval or evidence of redistribution rights.
 - This implementation uses a process-local reentrant lock. It is intended for one application process; simultaneous writers from multiple processes are not coordinated yet.
 - Activation pointer replacement is atomic on the same filesystem, but a power loss during package installation may leave a hidden staging directory; it will not make an incomplete package active.
-- The desktop Model Hub UI, database audit events, user permissions, model runtime hot-swap, model health checks and production pipeline registration are not connected yet.
+- The desktop Model Hub UI and API import/activation audit events are connected. Per-user RBAC, cross-resource audit/registry crash recovery, model runtime hot-swap, model health checks and production pipeline registration are not connected yet.
 - The verifier's per-file 4 GiB default applies to declared artifacts. This registry has no aggregate package quota yet; disk-space policy and quotas remain to be added.
 
 Do not treat a model as production-ready solely because it installs or activates. Model license review, dataset provenance, real-world Bangladesh evaluation, runtime compatibility and acceptance thresholds are separate release gates.
