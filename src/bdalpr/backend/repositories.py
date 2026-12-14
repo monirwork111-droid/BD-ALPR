@@ -1,0 +1,282 @@
+"""Transaction-scoped repository operations for core BD-ALPR records."""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Mapping, Sequence
+from pathlib import PureWindowsPath
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from bdalpr.backend.models import (
+    AuditEvent,
+    MediaAsset,
+    ProcessingRun,
+    ReviewDecision,
+    StageExecution,
+)
+
+
+class RepositoryError(ValueError):
+    """Base exception for rejected repository operations."""
+
+
+class AssetValidationError(RepositoryError):
+    """Raised when source asset metadata or a relative path is unsafe."""
+
+
+class AssetConflictError(RepositoryError):
+    """Raised when a hash or storage path is already assigned to other content."""
+
+
+class RecordNotFoundError(RepositoryError):
+    """Raised when a referenced database record does not exist."""
+
+
+_PROCESSING_STATUSES = {
+    "queued",
+    "running",
+    "completed",
+    "failed",
+    "review_required",
+    "cancelled",
+}
+_STAGE_STATUSES = {
+    "pending",
+    "running",
+    "completed",
+    "failed",
+    "skipped",
+    "review_required",
+}
+_REVIEW_DECISIONS = {"approve", "correct", "reject", "need_review"}
+_SHA256_PATTERN = re.compile(r"[0-9a-f]{64}")
+
+
+def normalize_relative_asset_path(value: str) -> str:
+    """Normalize a storage reference and reject absolute or traversal paths."""
+    if not isinstance(value, str):
+        raise AssetValidationError("Asset path must be text.")
+
+    normalized = value.strip().replace("\\", "/")
+    if (
+        not normalized
+        or normalized.startswith("/")
+        or PureWindowsPath(normalized).drive
+        or ":" in normalized
+        or "\x00" in normalized
+        or any(ord(character) < 32 for character in normalized)
+    ):
+        raise AssetValidationError("Asset path must be a safe relative path.")
+
+    segments = normalized.split("/")
+    if any(segment in {"", ".", ".."} for segment in segments):
+        raise AssetValidationError("Asset path cannot contain empty or traversal segments.")
+    return "/".join(segments)
+
+
+def register_asset(
+    session: Session,
+    *,
+    sha256: str,
+    relative_path: str,
+    media_type: str,
+    size_bytes: int,
+    width: int | None = None,
+    height: int | None = None,
+    duration_ms: int | None = None,
+    metadata: Mapping[str, Any] | None = None,
+) -> MediaAsset:
+    """Register an asset idempotently; caller controls commit/rollback."""
+    if not isinstance(sha256, str) or _SHA256_PATTERN.fullmatch(sha256) is None:
+        raise AssetValidationError("SHA-256 must be 64 lowercase hexadecimal characters.")
+    safe_path = normalize_relative_asset_path(relative_path)
+    if not isinstance(media_type, str) or not media_type.strip():
+        raise AssetValidationError("Media type is required.")
+    if type(size_bytes) is not int or size_bytes < 0:
+        raise AssetValidationError("Asset size must be a non-negative integer.")
+    if width is not None and (type(width) is not int or width <= 0):
+        raise AssetValidationError("Width must be a positive integer when provided.")
+    if height is not None and (type(height) is not int or height <= 0):
+        raise AssetValidationError("Height must be a positive integer when provided.")
+    if duration_ms is not None and (type(duration_ms) is not int or duration_ms < 0):
+        raise AssetValidationError("Duration must be a non-negative integer when provided.")
+    if metadata is not None and not isinstance(metadata, Mapping):
+        raise AssetValidationError("Asset metadata must be an object.")
+
+    existing_hash = session.scalar(
+        select(MediaAsset).where(MediaAsset.sha256 == sha256)
+    )
+    if existing_hash is not None:
+        if existing_hash.relative_path == safe_path:
+            return existing_hash
+        raise AssetConflictError("This SHA-256 is already registered at another path.")
+
+    existing_path = session.scalar(
+        select(MediaAsset).where(MediaAsset.relative_path == safe_path)
+    )
+    if existing_path is not None:
+        raise AssetConflictError("This relative path is already assigned to another asset.")
+
+    asset = MediaAsset(
+        sha256=sha256,
+        relative_path=safe_path,
+        media_type=media_type.strip(),
+        size_bytes=size_bytes,
+        width=width,
+        height=height,
+        duration_ms=duration_ms,
+        metadata_json=dict(metadata or {}),
+    )
+    session.add(asset)
+    session.flush()
+    return asset
+
+
+def create_processing_run(
+    session: Session,
+    *,
+    asset_id: UUID,
+    pipeline_version: str,
+    metadata: Mapping[str, Any] | None = None,
+) -> ProcessingRun:
+    """Create a queued processing run without committing the caller's transaction."""
+    if session.get(MediaAsset, asset_id) is None:
+        raise RecordNotFoundError("Source asset was not found.")
+    if not isinstance(pipeline_version, str) or not pipeline_version.strip():
+        raise RepositoryError("Pipeline version is required.")
+    if metadata is not None and not isinstance(metadata, Mapping):
+        raise RepositoryError("Run metadata must be an object.")
+
+    run = ProcessingRun(
+        asset_id=asset_id,
+        status="queued",
+        pipeline_version=pipeline_version.strip(),
+        metadata_json=dict(metadata or {}),
+    )
+    session.add(run)
+    session.flush()
+    return run
+
+
+def record_stage_execution(
+    session: Session,
+    *,
+    run_id: UUID,
+    stage_index: int,
+    module_key: str,
+    status: str,
+    input_ref: str | None = None,
+    output_ref: str | None = None,
+    model_version: str | None = None,
+    confidence: float | None = None,
+    quality: float | None = None,
+    processing_ms: int | None = None,
+    warnings: Sequence[Mapping[str, Any]] | None = None,
+    error: Mapping[str, Any] | None = None,
+) -> StageExecution:
+    """Record an independently inspectable stage result."""
+    if session.get(ProcessingRun, run_id) is None:
+        raise RecordNotFoundError("Processing run was not found.")
+    if type(stage_index) is not int or stage_index < 0:
+        raise RepositoryError("Stage index must be a non-negative integer.")
+    if not isinstance(module_key, str) or not module_key.strip():
+        raise RepositoryError("Module key is required.")
+    if status not in _STAGE_STATUSES:
+        raise RepositoryError("Stage status is not supported.")
+    for metric_name, metric_value in (("confidence", confidence), ("quality", quality)):
+        if metric_value is not None and not 0 <= metric_value <= 1:
+            raise RepositoryError(f"{metric_name} must be between 0 and 1.")
+    if processing_ms is not None and (type(processing_ms) is not int or processing_ms < 0):
+        raise RepositoryError("Processing duration must be a non-negative integer.")
+    if warnings is not None and not all(isinstance(item, Mapping) for item in warnings):
+        raise RepositoryError("Stage warnings must be a list of objects.")
+    if error is not None and not isinstance(error, Mapping):
+        raise RepositoryError("Stage error must be an object.")
+
+    stage = StageExecution(
+        run_id=run_id,
+        stage_index=stage_index,
+        module_key=module_key.strip(),
+        status=status,
+        input_ref=input_ref,
+        output_ref=output_ref,
+        model_version=model_version,
+        confidence=confidence,
+        quality=quality,
+        processing_ms=processing_ms,
+        warnings_json=[dict(item) for item in (warnings or ())],
+        error_json=dict(error) if error is not None else None,
+    )
+    session.add(stage)
+    session.flush()
+    return stage
+
+
+def record_review_decision(
+    session: Session,
+    *,
+    run_id: UUID,
+    decision: str,
+    reviewer_id: str,
+    corrected_plate: str | None = None,
+    comment: str | None = None,
+) -> ReviewDecision:
+    """Record a human review decision; a correction must include the corrected plate."""
+    if session.get(ProcessingRun, run_id) is None:
+        raise RecordNotFoundError("Processing run was not found.")
+    if decision not in _REVIEW_DECISIONS:
+        raise RepositoryError("Review decision is not supported.")
+    if not isinstance(reviewer_id, str) or not reviewer_id.strip():
+        raise RepositoryError("Reviewer identity is required.")
+    if decision == "correct" and (
+        not isinstance(corrected_plate, str) or not corrected_plate.strip()
+    ):
+        raise RepositoryError("A corrected plate is required for a correction decision.")
+
+    review = ReviewDecision(
+        run_id=run_id,
+        decision=decision,
+        reviewer_id=reviewer_id.strip(),
+        corrected_plate=corrected_plate.strip() if corrected_plate else None,
+        comment=comment,
+    )
+    session.add(review)
+    session.flush()
+    return review
+
+
+def append_audit_event(
+    session: Session,
+    *,
+    actor_id: str,
+    action: str,
+    target_type: str,
+    target_id: str,
+    details: Mapping[str, Any] | None = None,
+) -> AuditEvent:
+    """Append an audit event; update/delete APIs are intentionally not provided."""
+    for field_name, value in (
+        ("actor_id", actor_id),
+        ("action", action),
+        ("target_type", target_type),
+        ("target_id", target_id),
+    ):
+        if not isinstance(value, str) or not value.strip():
+            raise RepositoryError(f"{field_name} is required.")
+    if details is not None and not isinstance(details, Mapping):
+        raise RepositoryError("Audit details must be an object.")
+
+    event = AuditEvent(
+        actor_id=actor_id.strip(),
+        action=action.strip(),
+        target_type=target_type.strip(),
+        target_id=target_id.strip(),
+        details_json=dict(details or {}),
+    )
+    session.add(event)
+    session.flush()
+    return event
