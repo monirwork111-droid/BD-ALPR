@@ -141,6 +141,7 @@ class OnnxRuntimeYoloXPredictor:
             raise VehicleDetectionError("Model output_schema must declare unique non-empty labels.")
 
         ort, _ = self._dependencies()
+        self.runtime_version = str(getattr(ort, "__version__", "unknown"))
         options = ort.SessionOptions()
         options.intra_op_num_threads = self.intra_op_num_threads
         options.inter_op_num_threads = self.inter_op_num_threads
