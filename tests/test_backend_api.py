@@ -3,6 +3,7 @@ from uuid import uuid4
 
 import httpx
 from sqlalchemy import create_engine, func, select
+from sqlalchemy.pool import StaticPool
 from sqlalchemy.orm import Session
 
 from bdalpr.backend.api import create_app
@@ -34,7 +35,11 @@ def request_response(
 
 
 def create_test_backend():
-    engine = create_engine("sqlite+pysqlite:///:memory:")
+    engine = create_engine(
+        "sqlite+pysqlite:///:memory:",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
     Base.metadata.create_all(engine)
     service = BackendService(create_session_factory(engine))
     return engine, service
