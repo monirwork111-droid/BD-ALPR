@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from bdalpr.hub.model_package import ModelPackageError, VerifiedModelPackage
+from bdalpr.hub.model_package import VerifiedModelPackage
 
 SIGNATURE_FILENAME = "publisher-signature.json"
 _SIGNATURE_DOMAIN = b"BD-ALPR-MODEL-PACKAGE-SIGNATURE-V1\0"
@@ -31,7 +31,7 @@ class VerifiedPublisher:
     algorithm: str = "Ed25519"
 
 
-def signature_message(package: VerifiedModelPackage) -> bytes:
+def signature_message(package: VerifiedModelPackage, publisher_id: str, key_id: str) -> bytes:
     """Return the deterministic, domain-separated bytes signed by a publisher."""
     manifest_path = package.root / "manifest.json"
     try:
@@ -40,6 +40,8 @@ def signature_message(package: VerifiedModelPackage) -> bytes:
         raise PublisherSignatureError("Unable to read signed model manifest.") from exc
     payload = {
         "schema": "bdalpr.model-package.signature.v1",
+        "publisher_id": publisher_id,
+        "key_id": key_id,
         "manifest_sha256": hashlib.sha256(manifest_bytes).hexdigest(),
         "artifacts": dict(sorted(package.file_hashes.items())),
     }
@@ -121,7 +123,7 @@ def verify_publisher_signature(
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
         public_key = Ed25519PublicKey.from_public_bytes(public_key_bytes)
-        public_key.verify(signature, signature_message(package))
+        public_key.verify(signature, signature_message(package, publisher_id, key_id))
     except ImportError as exc:
         raise PublisherSignatureError("The cryptography security extra is required for signature verification.") from exc
     except (InvalidSignature, ValueError) as exc:
