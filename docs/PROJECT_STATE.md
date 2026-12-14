@@ -132,3 +132,12 @@
 - Added fake-runtime tests for preprocessing, tensor decoding, NMS, source-coordinate mapping, CUDA initialization/runtime fallback, invalid image/tensor and end-to-end Vehicle Detection StageResult integration. These tests exercise adapter logic, not a trained detector.
 - The `inference` extra is installed in Windows CI and the Windows release build; PyInstaller explicitly collects ONNX Runtime and NumPy. Current-source workflow evidence is pending.
 - No trained weights, real-world dataset, training pipeline, accuracy metrics or default pipeline handler are included. Keep the Vehicle Detection stage unregistered until a licensed model package is evaluated on representative Bangladesh data.
+
+
+## ONNX adapter hardening and current CI state
+
+- Validated the ONNX graph input/output tensor metadata against the manifest: input must be float32 rank-4 NCHW with matching fixed channel/spatial dimensions (dynamic dimensions are accepted), and output must be float/float16 rank-2 or rank-3 with a matching class dimension.
+- Corrected class-wise NMS so the global 500-detection limit does not let the first class starve later classes; retained detections are globally confidence-sorted after per-class suppression.
+- Stage metrics now record runtime name/version and architecture alongside model version, weights SHA-256 and the actual selected execution provider. Runtime fallback after an inference failure is reflected in the persisted stage result.
+- The optional `inference` extra includes NumPy, ONNX Runtime CPU and Pillow. The Windows EXE/MSI workflow installs it and explicitly collects ONNX Runtime and NumPy in PyInstaller.
+- Latest source test commit `99fa4a8fd7ed11c98218f4793ab912e41f5855d8` triggered Windows CI run 49269397262 and release run 49269397452. At the time of this state update both were queued and had no test/build evidence. Recent completed attempts 49269188352/49269188463 and 49269213669/49269214704 failed with no job steps/logs; exact source/test/build result remains unknown.
