@@ -267,3 +267,34 @@ def test_verified_onnx_predictor_integrates_with_vehicle_detection_stage(tmp_pat
     assert result.metrics["device"] == "cpu"
     assert result.data["detections"][0]["label"] == "car"
     assert result.data["visualization"]["image_sha256"] == hashlib.sha256(image).hexdigest()
+
+
+def test_vehicle_detection_stage_records_runtime_cpu_fallback(tmp_path):
+    weights = b"verified-test-onnx"
+    (tmp_path / "vehicle.onnx").write_bytes(weights)
+    manifest = replace(
+        _manifest(),
+        weights_sha256=hashlib.sha256(weights).hexdigest(),
+    )
+    ort = FakeOrt(
+        _output(),
+        available=("CUDAExecutionProvider", "CPUExecutionProvider"),
+        fail_cuda_run=True,
+    )
+    predictor = OnnxRuntimeYoloXPredictor(ort_module=ort)
+    service = VehicleDetectionService(
+        manifest=manifest,
+        weights_root=tmp_path,
+        predictor=predictor,
+        requested_device="cuda",
+        available_devices=("cpu", "cuda"),
+    )
+    image = _png()
+    result = service.detect(
+        image,
+        image_asset_id=str(uuid4()),
+        image_sha256=hashlib.sha256(image).hexdigest(),
+    )
+    assert result.status is StageStatus.COMPLETED
+    assert result.metrics["device"] == "cpu"
+    assert "retried on CPU" in result.metrics["gpu_fallback"]
