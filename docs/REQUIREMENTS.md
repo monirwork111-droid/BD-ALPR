@@ -10,6 +10,7 @@ Statuses: NOT STARTED, IN PROGRESS, IMPLEMENTED, TESTED, BLOCKED, NOT APPLICABLE
 - WIN-PACK-005: Generate SHA-256 checksums and retain release artifacts in CI.
 - WIN-PACK-006: Verify fresh installation and application launch on clean Windows 10 and Windows 11 x64 systems.
 - WIN-PACK-007: Sign installers only when an authorized code-signing identity is available.
+- WIN-ACC-001: Provide a read-only Windows acceptance probe that records OS/build, x64 architecture, memory, free space, and optional installed-version evidence without changing system state.
 
 ## Windows desktop shell
 - DESKTOP-001: Provide a launchable Windows desktop shell with startup/shutdown lifecycle, host health summary, navigation, settings/log integration and explicit feature readiness states. The initial shell must not imply that unimplemented ALPR features are operational.
