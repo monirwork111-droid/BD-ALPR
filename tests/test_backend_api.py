@@ -197,10 +197,14 @@ def test_api_runs_asset_stage_review_and_audit_workflow(tmp_path) -> None:
                 "confidence": 0.96,
                 "quality": 0.91,
                 "processing_ms": 22,
+                "data": {"plate_candidates": 2},
+                "metrics": {"candidate_count": 2},
             },
         )
         assert stage_response.status_code == 201
         assert stage_response.json()["confidence"] == 0.96
+        assert stage_response.json()["data"] == {"plate_candidates": 2}
+        assert stage_response.json()["metrics"] == {"candidate_count": 2}
 
         review_response = request_response(
             app,
