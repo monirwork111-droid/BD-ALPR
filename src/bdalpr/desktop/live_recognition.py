@@ -51,6 +51,7 @@ def create_live_recognition_page(parent=None):
             self._selected_path: Path | None = None
             self._task: _Task | None = None
             self._last_run_id: str | None = None
+            self._pending_frame_preview = False
 
             layout = QVBoxLayout(self)
             heading = QLabel("Live Recognition — Media Workflow")
@@ -201,6 +202,9 @@ def create_live_recognition_page(parent=None):
             if task is not None:
                 task.deleteLater()
             self._set_busy(False, self._status.text())
+            if self._pending_frame_preview:
+                self._pending_frame_preview = False
+                self._preview_selected_frame()
             self.task_finished.emit()
 
         def _process_media(self) -> None:
@@ -246,6 +250,7 @@ def create_live_recognition_page(parent=None):
                     self._frames.setItem(row, column, item)
             if frames:
                 self._frames.setCurrentCell(0, 0)
+                self._pending_frame_preview = True
             self._status.setText(
                 f"Video sampling completed: {len(frames)} derived frame asset(s) registered. "
                 "This is frame extraction, not ALPR inference."
