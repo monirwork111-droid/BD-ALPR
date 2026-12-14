@@ -160,3 +160,14 @@
 - Added authenticated GET /api/v1/assets/reconciliation with bounded response detail limit (1–500); the full scan runs off the event loop.
 - GitHub Actions run 49200600577 (run 247) passed 129 tests, 2 optional skips and Ruff on Windows Server 2022/2025; PostgreSQL 16 integration passed 1/1 and PySide6 GUI smoke passed 1/1 on each runner.
 - Next: scheduled scans, explicit-approval hash-guarded cleanup, trusted image/video decoder validation, retention and encrypted backup/restore.
+
+## 2026-12-14 — Desktop Live Recognition workflow
+
+- Scope: connect the desktop media workflow to authenticated upload, dependency-aware pipeline execution and persisted run history.
+- Files changed: `src/bdalpr/desktop/api_client.py`, `src/bdalpr/desktop/live_recognition.py`, `src/bdalpr/desktop/window.py`, `pyproject.toml`, `tests/test_desktop_api_client.py`, `tests/test_desktop_qt.py`, README and project/backend/desktop/roadmap/changelog documentation.
+- Implemented a loopback-only HTTPX client. Source files are streamed in bounded 1 MiB chunks; upload, run creation, execute and detail retrieval are sequenced explicitly.
+- Added a Qt page that performs network work on a QThread, shows saved runs and exposes all 14 stage results. Token input is session-only; blank input uses the same Windows Credential Manager token as the API or the process environment token.
+- The UI does not claim to perform ALPR inference. Current handlers still produce the expected not_implemented/skipped states.
+- Tests added/updated, but no successful CI execution or local test execution is available yet.
+- Blocker: GitHub Actions jobs are failing before runner allocation; this is not evidence of source test failure or success.
+- Next: inspect the first runner-backed CI result, correct any lint/test failures, then implement trusted media decoding and stage-artifact inspection.
