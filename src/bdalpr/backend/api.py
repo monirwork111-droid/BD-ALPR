@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, Header, HTTPException, status
+from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, status
 from fastapi.responses import JSONResponse
 from starlette.requests import Request
 
@@ -88,6 +88,11 @@ def create_app(
                 detail="Missing or invalid bearer token.",
                 headers={"WWW-Authenticate": "Bearer"},
             )
+
+    workflow_router = APIRouter(
+        prefix="/api/v1",
+        dependencies=[Depends(require_api_token)],
+    )
 
     def get_backend_service() -> Generator[BackendService, None, None]:
         if backend_service is not None:
@@ -183,7 +188,6 @@ def create_app(
     )
     def create_run(
         payload: ProcessingRunCreate,
-        auth: Annotated[None, Depends(require_api_token)],
         service: Annotated[BackendService, Depends(get_backend_service)],
     ) -> dict[str, Any]:
         run = service.create_processing_run(
@@ -199,8 +203,8 @@ def create_app(
             "created_at": _timestamp(run.created_at),
         }
 
-    @app.post(
-        "/api/v1/runs/{run_id}/stages",
+    @workflow_router.post(
+        "/runs/{run_id}/stages",
         status_code=201,
         tags=["processing"],
         dependencies=[Depends(require_api_token)],
@@ -237,8 +241,8 @@ def create_app(
             "created_at": _timestamp(stage.created_at),
         }
 
-    @app.post(
-        "/api/v1/runs/{run_id}/reviews",
+    @workflow_router.post(
+        "/runs/{run_id}/reviews",
         status_code=201,
         tags=["review"],
         dependencies=[Depends(require_api_token)],
@@ -293,6 +297,7 @@ def create_app(
             "created_at": _timestamp(event.created_at),
         }
 
+    app.include_router(workflow_router)
     return app
 
 
