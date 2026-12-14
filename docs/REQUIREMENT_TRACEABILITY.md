@@ -2,7 +2,7 @@
 
 | Requirement | Implementation | Test | Evidence / result | Status |
 |---|---|---|---|---|
-| CORE-001..005 | Architecture and project-state docs | Documentation review pending | Specs exist; complete product implementation and audit pending | IN PROGRESS |
+| DESKTOP-001 | src/bdalpr/desktop/ | tests/test_desktop_health.py; native Qt smoke tests pending | Initial PySide6 shell and read-only health summary committed; actual GUI launch and Windows 10/11 acceptance remain unverified | IN PROGRESS |\n| CORE-001..005 | Architecture and project-state docs | Documentation review pending | Specs exist; complete product implementation and audit pending | IN PROGRESS |
 | ENV-001 (parent) | src/bdalpr/environment/ | Native Windows hardware/runtime matrix pending | Basic probes exist; full Windows inventory and runtime compatibility remain outstanding | IN PROGRESS |
 | ENV-001a | system_info.py; windows_inventory.py | tests/test_system_info.py; tests/test_windows_inventory.py | Earlier foundation: 17/17 passed on both Windows runners in run 49186157887. New CIM inventory tests are committed after that run; fresh CI pending. | IN PROGRESS |
 | ENV-001b | hardware.py:get_storage_info | Storage success and unavailable-path tests | Storage probe included in the 17-test Windows CI run 49186157887; native disk-volume matrix pending | IMPLEMENTED |
