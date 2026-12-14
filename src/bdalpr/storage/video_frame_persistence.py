@@ -141,6 +141,12 @@ class VideoFramePersistenceService:
                     },
                 )
             except Exception as original_error:
+                if not created:
+                    raise AssetIngestionError(
+                        "An existing derived frame could not be registered; "
+                        "manual reconciliation is required.",
+                        stored_asset=stored,
+                    ) from original_error
                 if created:
                     try:
                         removed = self._store.remove_if_matches(relative_path, frame.sha256)
