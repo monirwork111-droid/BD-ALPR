@@ -44,3 +44,15 @@ Never mark a requirement TESTED without a recorded test and result. Mocked hardw
 - Detailed requirements are recorded in `docs/ALL_IN_ONE_AUTOMATION_REQUIREMENTS.md`.
 - This is a product requirement/architecture decision, not an implementation claim. Installer, unified dashboard, orchestration, training, backup/recovery, and the 14 production AI modules remain pending until implemented and tested.
 - High-impact, privileged, destructive, billable, privacy-sensitive, and production-impacting actions must request explicit approval; routine reversible operations should be automated.
+
+
+## User host inspection — 2026-12-14
+- User-provided read-only diagnostics identify Ubuntu 26.04.1 LTS (Resolute), x86_64, running under WSL2 (Microsoft-standard WSL2 kernel mount and Windows C: drive mounted at /mnt/c).
+- CPU: Intel Core i5-3427U, 2 cores / 4 threads.
+- Linux reports 1.8 GiB RAM and 1 GiB swap.
+- Linux root filesystem reports a 1 TB virtual ext4 disk with about 955 GB available; the backing Windows C: volume reports 134 GB total and about 65 GB available. Treat the Windows backing volume as the practical capacity constraint, not the apparent 1 TB WSL virtual capacity.
+- GPU status is UNKNOWN, not confirmed absent: nvidia-smi and rocm-smi are unavailable and lspci is not installed. No GPU runtime/driver compatibility was verified.
+- Python 3.14.4 is present. Project dependency compatibility with Python 3.14 has not yet been validated.
+- Docker and Docker Compose are not installed.
+- This host is suitable for lightweight development, documentation, and small tests. It is not a suitable target for full multi-service deployment or substantial AI training with the currently reported 1.8 GiB RAM and older dual-core CPU.
+- Do not install Docker, databases, GPU drivers, or other long-running services on this host until existing Windows/WSL workloads and the user's intended deployment role are confirmed.
