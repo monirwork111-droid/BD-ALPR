@@ -301,3 +301,49 @@ def test_publisher_key_client_rejects_oversized_or_non_ascii_key() -> None:
         client.inspect_publisher_key("publisher-one", b"x" * (16 * 1024 + 1))
     with pytest.raises(LocalApiError, match="ASCII PEM"):
         client.trust_publisher_key("publisher-one", b"\\xff", "a" * 64)
+
+
+
+def test_model_license_evidence_upload_streams_document_and_returns_server_digest(tmp_path, monkeypatch) -> None:
+    document = tmp_path / "license.pdf"
+    payload = b"%PDF-1.7\nlicense terms\n"
+    document.write_bytes(payload)
+    captured = {}
+
+    class Response:
+        is_error = False
+
+        @staticmethod
+        def json():
+            return {
+                "evidence_reference": "license-evidence://sha256/" + ("a" * 64) + ".pdf",
+                "evidence_sha256": "a" * 64,
+                "size_bytes": len(payload),
+                "media_type": "application/pdf",
+            }
+
+    def fake_post(url, **kwargs):
+        captured.update(url=url, **kwargs)
+        captured["body"] = b"".join(kwargs["content"])
+        return Response()
+
+    monkeypatch.setattr(httpx, "post", fake_post)
+    client = LocalApiClient(token="k" * 40)
+    result = client.upload_model_license_evidence("vehicle/detector", "1.0.0", document)
+
+    assert result["evidence_sha256"] == "a" * 64
+    assert captured["url"] == (
+        "http://127.0.0.1:8765/api/v1/models/vehicle%2Fdetector/1.0.0/license-evidence/document"
+    )
+    assert captured["headers"]["Content-Type"] == "application/pdf"
+    assert captured["headers"]["Content-Length"] == str(len(payload))
+    assert captured["body"] == payload
+    assert captured["trust_env"] is False
+
+
+def test_model_license_evidence_upload_rejects_unsupported_files(tmp_path) -> None:
+    document = tmp_path / "license.doc"
+    document.write_bytes(b"legacy document")
+    client = LocalApiClient(token="l" * 40)
+    with pytest.raises(LocalApiError, match="PDF, UTF-8 TXT, PNG or JPEG"):
+        client.upload_model_license_evidence("vehicle-detector", "1.0.0", document)
