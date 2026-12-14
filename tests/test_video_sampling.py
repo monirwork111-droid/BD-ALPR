@@ -15,10 +15,14 @@ from bdalpr.storage.video_sampling import sample_video_frames
 class FakeImage:
     def __init__(self, payload: bytes) -> None:
         self.payload = payload
+        self.closed = False
 
     def save(self, output, format: str, optimize: bool = False) -> None:
         assert format == "PNG"
         output.write(self.payload)
+
+    def close(self) -> None:
+        self.closed = True
 
 
 class FakeFrame:
@@ -165,4 +169,48 @@ def test_sampling_enforces_cumulative_png_output_byte_limit(monkeypatch) -> None
             max_total_output_bytes=15,
         )
 
+    assert container.closed
+
+
+
+def test_sampling_closes_each_pillow_frame_after_encoding(monkeypatch) -> None:
+    frames = [FakeFrame(0), FakeFrame(1)]
+    images = [FakeImage(b"first-png"), FakeImage(b"second-png")]
+
+    class TrackingFrame(FakeFrame):
+        def __init__(self, index: int, image: FakeImage) -> None:
+            super().__init__(index)
+            self.image = image
+
+        def to_image(self):
+            return self.image
+
+    container = FakeContainer(
+        [TrackingFrame(0, images[0]), TrackingFrame(1, images[1])]
+    )
+    install_av(monkeypatch, container)
+
+    result = sample_video_frames(
+        video_source(), "video/x-msvideo", frame_stride=1, max_sampled_frames=2
+    )
+
+    assert len(result) == 2
+    assert all(image.closed for image in images)
+
+
+def test_sampling_closes_pillow_frame_when_png_encoding_fails(monkeypatch) -> None:
+    class BrokenImage(FakeImage):
+        def save(self, output, format: str, optimize: bool = False) -> None:
+            raise OSError("simulated encoder failure")
+
+    image = BrokenImage(b"unused")
+    frame = FakeFrame(0)
+    frame.to_image = lambda: image
+    container = FakeContainer([frame])
+    install_av(monkeypatch, container)
+
+    with pytest.raises(UnsupportedMediaTypeError, match="decoder failed"):
+        sample_video_frames(video_source(), "video/x-msvideo")
+
+    assert image.closed
     assert container.closed
