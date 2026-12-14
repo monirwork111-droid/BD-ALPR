@@ -107,7 +107,7 @@ The service-level `AssetIngestionService` connects AssetStore with BackendServic
 - SHA-256 or size mismatches.
 - Temporary files, unsafe paths and scan errors.
 
-The report is diagnostic only. No automatic deletion or repair is performed. A protected API/CLI entry point and explicit-approval cleanup workflow remain outstanding.
+The report is diagnostic only. The authenticated `GET /api/v1/assets/reconciliation?limit=100` endpoint exposes the report; `limit` is bounded from 1 to 500. No automatic deletion or repair is performed. Scheduled scans and an explicit-approval cleanup workflow remain outstanding.
 
 ## Verification evidence
 
@@ -129,7 +129,7 @@ Workflow: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49200301363
 - PostgreSQL CI is infrastructure testing only; it does not make Linux a supported application delivery target.
 
 Next:
-1. Expose read-only reconciliation through an authenticated API/CLI, then add explicit-approval orphan cleanup and full media decoder validation.
+1. Add scheduled reconciliation, explicit-approval hash-guarded orphan cleanup and full media decoder validation.
 2. Add Windows Credential Manager provisioning and per-user identity/authorization.
 3. Add managed model/dataset storage, retention and encrypted backup/restore with preflight checks.
 4. Decide and test the Windows local PostgreSQL provisioning/lifecycle model before packaging it in EXE/MSI.
