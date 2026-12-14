@@ -1,46 +1,34 @@
-# Roadmap
+# Roadmap — Windows-first delivery
 
-## Phase 0 — Foundation
-Repository, scope, requirement registry, architecture, standards, CI/test baseline, project state, backup policy. Preserve the single-product/multiple-platform-build decision.
+## Current release target: Windows 10/11 x64
+The first deliverable is one integrated BD-ALPR Windows application distributed as EXE and MSI. Linux, macOS, Docker/cloud, web deployment and mobile clients are deferred until Windows is complete and verified.
 
-## Phase 1 — Shared application architecture
-Define platform-neutral domain contracts, API schemas, unified navigation/design system, identity, jobs, audit, notifications, configuration, and shared storage/database boundaries.
+## Windows delivery sequence
+1. Foundation and Windows CI.
+2. Read-only Windows OS, CPU, RAM, GPU/VRAM/driver candidate, storage, runtime, service and port-conflict detection.
+3. Launchable desktop shell with startup/shutdown, settings, logs and health status.
+4. Backend, local data layer, safe database migrations, media/model storage and backup/restore.
+5. Adaptive CPU/GPU runtime, model loading, inference/training jobs, checkpoints and resource limits.
+6. Implement the 14 independent ALPR modules with inspectable outputs, metrics and honest failure states.
+7. Unified dashboard: pipeline, module detail, training, datasets, model hub, human review, analytics, diagnostics, audit and settings.
+8. Controlled learning: verified corrections, active learning, retraining/evaluation, approval, versioning and rollback.
+9. EXE bootstrapper and MSI: online/offline setup, prerequisite checks, install/upgrade/repair/uninstall, shortcuts, permissions, logs and rollback.
+10. Clean Windows 10 and Windows 11 x64 acceptance tests, security checks and release artifact verification.
 
-## Phase 2 — Environment Intelligence Engine
-OS, hardware, driver, storage, dependency, and capability detection with diagnostics. Add platform adapters and a machine-readable tested compatibility matrix.
+## Deferred targets
+Linux, macOS, Docker/VPS/cloud, web deployment and Android/iOS companion apps are postponed. Their specifications remain documented, but no implementation work is allocated until Windows EXE/MSI acceptance criteria pass.
 
-## Phase 3 — Adaptive Compute Engine
-Backend selection, CPU fallback, resource-aware scheduling, checkpoint/recovery. Enable CUDA/ROCm/MPS/Intel only after runtime compatibility is verified on actual hardware.
+## Windows release acceptance criteria
+- EXE and MSI install the same application version.
+- Fresh supported Windows 10/11 x64 installation succeeds without developer tools.
+- Prerequisites are checked before changes; privileged/destructive actions require approval.
+- App starts, reports health and stops cleanly.
+- Data/configuration/log/model/backup locations and permissions are documented.
+- Upgrade, repair, rollback and uninstall are tested.
+- Offline install works for legally redistributable bundled components; other prerequisites have clear acquisition instructions.
+- All 14 pipeline stages report real outputs or explicit not-yet-implemented/error states; no fake success.
+- Human review works; unverified predictions never enter supervised training.
+- Windows CI passes and native Windows 10/11 acceptance evidence is recorded.
+- Artifacts have checksums; code signing is enabled only with a valid signing identity.
 
-## Phase 4 — Universal AI Runtime
-Model loading, preprocessing/postprocessing contracts, inference and training job lifecycle.
-
-## Phase 5 — Universal Model & Dataset Hub
-ONNX, Safetensors, full training-state packages, dataset packages, integrity and compatibility validation.
-
-## Phase 6 — Unified backend, database, storage and supervisor
-FastAPI services, PostgreSQL migrations, managed file storage, job queue/supervisor, health checks, crash recovery and backup/restore.
-
-## Phase 7 — Unified dashboard and clients
-One 16-area dashboard and shared UI system. Desktop shell and responsive web client first; mobile companion clients for monitoring/review, not full local training.
-
-## Phase 8 — Platform-specific installers and deployments
-- Windows 10/11 x64: EXE/MSI, Windows services/process adapters, permissions, repair/update/uninstall.
-- Linux x86_64/ARM64: DEB/RPM/AppImage or guided installer, systemd/user-service integration, repair/update/uninstall.
-- macOS Apple Silicon/Intel: DMG/PKG, signing/notarization, launch integration, repair/update/uninstall.
-- Docker/VPS/cloud: version-pinned containers and Compose, persistent volumes, secure secrets and optional remote workers.
-- Web/iOS/iPadOS/Android: shared API-connected clients with appropriate mobile workflows.
-- ARM64 edge Linux: supported package/worker target after dependency and hardware tests.
-
-Every target has online and offline installation paths where technically and legally feasible. Unsupported bundled dependencies must be disclosed with a verified import/acquisition route.
-
-## Phase 9 — BD-ALPR 14-module pipeline
-Implement and evaluate one independent module at a time; integrate only through documented contracts. Each stage exposes inspectable evidence and explicit uncertainty/failure states.
-
-## Phase 10 — Human feedback and controlled autonomous learning
-Correction routing, active learning, verified-label workflow, retraining, approval, rollback, drift monitoring.
-
-## Phase 11 — Production release
-Security, native cross-platform install/upgrade/uninstall/repair/recovery tests, performance benchmarking, deployment, backup/restore, release artifacts. Claim support only for tested OS/version/architecture/hardware combinations.
-
-Every phase requires implementation, tests, evidence, documentation, and a recorded status before closure. The roadmap describes target work, not completed functionality.
+A package build alone does not prove a production-ready application. Do not mark criteria complete without implementation and test evidence.
