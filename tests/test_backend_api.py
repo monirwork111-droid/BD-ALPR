@@ -889,11 +889,10 @@ def test_authenticated_video_frame_sampling_persists_derived_assets(
             "max_sampled_frames": 20,
             "source_sha256": stored_video.sha256,
         }
-        derived = next(
-            item for item in service.list_asset_metadata()
-            if item.id == payload["frames"][0]["asset_id"]
-        )
-        assert derived.id == payload["frames"][0]["asset_id"]
+        with Session(engine) as session:
+            derived = session.get(MediaAsset, uuid.UUID(payload["frames"][0]["asset_id"]))
+            assert derived is not None
+            assert derived.metadata_json["sampling"] == payload["sampling"]
         assert calls == {
             "media_type": "video/mp4",
             "frame_stride": 12,
