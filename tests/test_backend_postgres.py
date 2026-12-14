@@ -82,7 +82,7 @@ def test_postgresql_connection_schema_and_service_transactions() -> None:
             assert session.scalar(select(func.count()).select_from(ProcessingRun)) == 1
             assert session.scalar(select(func.count()).select_from(StageExecution)) == 1
             assert session.scalar(select(func.count()).select_from(ReviewDecision)) == 1
-            assert session.scalar(select(func.count()).select_from(AuditEvent)) == 1
+            assert session.scalar(select(func.count()).select_from(AuditEvent)) == 2
 
         command.downgrade(alembic_config, "base")
         assert not (_APPLICATION_TABLES & set(inspect(engine).get_table_names()))
