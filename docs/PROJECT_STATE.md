@@ -232,3 +232,12 @@
 - Important limitation: submitted_by and reviewer_id are caller-supplied labels protected only by the shared local API bearer token. This is not per-user authentication/RBAC and does not prove reviewer identity or legal authority. Do not treat the workflow as a substitute for a qualified legal review.
 - Evidence reference and SHA-256 are recorded declarations; the application does not fetch the external document, verify that hash against document bytes, establish copyright ownership, or infer redistribution rights. A human reviewer must inspect the actual evidence independently.
 - Added API regression coverage for manifest/license-ID matching, submitter self-review rejection, approval gating and activation after approval. Migration coverage includes the new table. These tests have not yet been executed by a GitHub Actions runner.
+
+
+## License evidence document ingestion follow-up (source committed; CI pending)
+
+- Added an authenticated API upload endpoint for PDF, UTF-8 TXT, PNG and JPEG evidence documents, with a 25 MiB streaming limit, content-type allowlist, basic file-signature checks for PDF/PNG/JPEG and UTF-8 validation for text.
+- Documents are stored under the application model-data directory using content-addressed SHA-256 filenames and atomic publication. The API returns the server-computed digest and local evidence reference. A separate authenticated endpoint serves only validated content-addressed filenames and re-hashes the document before returning it.
+- The license submission API verifies locally uploaded evidence references against the stored bytes and declared SHA-256. The Model Hub desktop flow now selects and uploads the evidence document on its background worker, then submits the server-generated reference/hash.
+- Added API tests for successful upload/download, authentication, unsupported signatures and unknown model versions, plus desktop client streaming tests. CI has not executed these tests.
+- Limitations: only PDF/TXT/PNG/JPEG are accepted; the implementation performs basic signature/encoding checks, not malware scanning, PDF structural validation or legal interpretation. Per-user reviewer authentication/RBAC, evidence retention/revocation and qualified legal review remain outstanding.
