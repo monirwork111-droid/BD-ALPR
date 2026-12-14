@@ -1,18 +1,22 @@
 # BD-ALPR Autonomous Learning AI
 
-A universal, cross-platform AI development platform whose first application is Bangladesh vehicle and license-plate recognition (BD-ALPR).
+BD-ALPR is an integrated AI platform for Bangladesh vehicle and license-plate recognition, designed around 14 independently measurable modules, inspectable evidence, human review and controlled learning.
 
-## Project principles
+## First delivery: Windows 10/11 x64
+The active target is one integrated Windows application distributed as EXE and MSI. Both installers must install the same application and release. Linux, macOS, Docker/cloud and mobile targets are deferred until Windows delivery is complete.
+
+## Product principles
 - Fourteen independently trainable and evaluated AI modules.
-- Inspectable evidence, calibrated confidence, and explicit uncertainty at every pipeline stage.
+- Inspectable evidence, calibrated confidence and explicit uncertainty at every stage.
 - Human approval for uncertain results; only verified corrections may enter supervised training.
-- Versioned models, datasets, training state, audit history, rollback, and recovery.
-- Cross-platform installation and adaptive CPU/GPU execution, subject to verified hardware support.
+- Versioned models, datasets, training state, audit history, rollback and recovery.
+- Safe automation with approval for privileged or destructive changes.
 
 ## Project status
-The repository is in **Phase 0 — Foundation**. Scope and architecture are documented; application implementation, server setup, model training, and automated test results are not yet verified.
+The repository contains specifications and early read-only environment-detection foundations. The Windows application, production AI pipeline, dashboard and EXE/MSI installers are not yet implemented. Architecture documents and package-format detection are not a working release.
 
 ## Documentation
+- [Windows release plan](docs/WINDOWS_RELEASE_PLAN.md)
 - [Project state](docs/PROJECT_STATE.md)
 - [Requirements](docs/REQUIREMENTS.md)
 - [Requirement traceability](docs/REQUIREMENT_TRACEABILITY.md)
@@ -25,4 +29,4 @@ The repository is in **Phase 0 — Foundation**. Scope and architecture are docu
 - [Daily development log](docs/DAILY_DEVELOPMENT_LOG.md)
 
 ## Important
-Do not commit real camera datasets, credentials, private keys, model checkpoints, or database backups to this repository. Use controlled artifact storage and encrypted backups.
+Do not commit camera datasets, credentials, private keys, model checkpoints or database backups to this repository. Use controlled artifact storage and encrypted backups.
