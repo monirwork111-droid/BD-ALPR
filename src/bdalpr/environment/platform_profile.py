@@ -25,12 +25,17 @@ def _read_text(path: str) -> str:
         return ""
 
 
+def _path_exists(path: str) -> bool:
+    """Check a host path; isolated to keep platform probes straightforward to test."""
+    return Path(path).exists()
+
+
 def _linux_environment() -> str:
     """Identify WSL/container markers conservatively; otherwise report native_or_unknown."""
     version_text = _read_text("/proc/version") + _read_text("/proc/sys/kernel/osrelease")
     if "microsoft" in version_text or "wsl" in version_text:
         return "wsl"
-    if Path("/.dockerenv").exists() or Path("/run/.containerenv").exists():
+    if _path_exists("/.dockerenv") or _path_exists("/run/.containerenv"):
         return "container"
     cgroup = _read_text("/proc/1/cgroup")
     if any(marker in cgroup for marker in ("docker", "kubepods", "containerd", "lxc")):
