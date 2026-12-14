@@ -71,6 +71,16 @@
 - Live PostgreSQL connectivity is verified; application models, migrations, managed media storage, backup/restore and Windows local PostgreSQL provisioning remain outstanding.
 - Next: design the initial schema and Alembic migration set for immutable source assets, processing runs, stage evidence, review decisions and audit events.
 
+## 2026-12-14 — Initial relational schema and Alembic migrations
+- Added SQLAlchemy 2 models for source media metadata, processing runs, per-stage execution evidence, review decisions and audit events.
+- Added database constraints for run/stage/review status values, non-negative sizes/durations, 0–1 confidence/quality, UUID keys and foreign-key lifecycle rules.
+- Added Alembic revision `0001_initial_schema` and environment configuration that uses the process-provided PostgreSQL URL; tests may inject a SQLite connection without weakening production URL validation.
+- Added migration upgrade/downgrade tests on SQLite and expanded PostgreSQL 16 CI integration to verify a real connection, schema upgrade, expected tables and downgrade.
+- Run 49194644589 passed 73 tests, 2 expected skips and Ruff on Windows Server 2022/2025; Qt smoke passed 1/1 on both; PostgreSQL 16 migration integration passed.
+- Alembic config now has an explicit path separator to avoid deprecation warnings in the latest re-run.
+- Repository/service APIs, file storage, database provisioning, backup/restore and native Windows 10/11 acceptance remain outstanding.
+- Next: implement repository/service APIs with transaction boundaries and validation, then managed filesystem storage with path containment and atomic writes.
+
 ## Log template
 ### YYYY-MM-DD — Milestone
 - Scope:
