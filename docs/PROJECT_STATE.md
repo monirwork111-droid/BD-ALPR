@@ -249,3 +249,10 @@
 - Added worker success, timeout termination and input-byte-limit regression tests. Existing direct sampler tests continue to exercise deterministic frame bounds and cleanup.
 - Windows workers are assigned to a kill-on-close Job Object with a 2 GiB per-process memory ceiling. Failure to apply the limit fails closed before video bytes are sent to the worker. Non-Windows development runs retain timeout isolation but do not enforce the Windows-specific memory cap.
 - This protects the frame-sampling API path only. Initial upload inspection (`_inspect_video`) still decodes its first frame in-process; process-tree containment beyond the worker's Job Object, and current-source CI verification remain outstanding.
+
+
+### Isolated-sampling PR CI evidence
+
+- Pull request #4 head `2bb91ccb00f991322249ad6cbedf1c554652a87b` triggered Windows CI run `49315087005`. All five jobs failed with `steps=null` and `logs_url=null`; direct job-log downloads returned `BlobNotFound`.
+- Failed jobs were re-run. Attempt 2 again completed with all five jobs failed and no steps/logs. No pytest, Ruff or PostgreSQL test result is available for this change.
+- The Windows release workflow does not run on pull requests; no EXE/MSI build was attempted for this PR. Keep the PR unmerged until source CI and release verification can execute.
