@@ -9,4 +9,4 @@ All notable project changes are recorded here. This project is under active deve
 - Integrated Windows CIM display adapters into GPU candidate reporting. WMI AdapterRAM is not treated as verified VRAM.
 - Hardened the fixed Windows PowerShell CIM probe: shell disabled, bounded timeout, and no execution-policy override.
 - Verified GitHub Actions run 49186771644: 27/27 tests and Ruff passed on both Windows Server 2022 and 2025.
-- Added Windows runtime command, selected service, and TCP-listener inventory with explicit-port conflict matching. Its CI verification is pending; native Windows 10/11 checks remain outstanding.
+- Added Windows runtime command, selected service, and TCP-listener inventory with explicit-port conflict matching. Verified in GitHub Actions run 49186868651: 36/36 tests and Ruff passed on Windows Server 2022 and 2025. Native Windows 10/11 checks remain outstanding.
