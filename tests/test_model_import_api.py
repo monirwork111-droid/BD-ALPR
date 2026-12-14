@@ -140,7 +140,7 @@ def test_model_import_streams_verifies_and_registers_package(model_api, tmp_path
 
 
 def test_model_import_rejects_bad_weights_hash_and_cleans_staging(model_api, tmp_path: Path) -> None:
-    app, registry, models_root = model_api
+    app, registry, models_root, private_key = model_api
     archive_path = tmp_path / "model.zip"
     _model_zip(archive_path, private_key, weights=b"actual")
     # Replace the manifest's expected digest without changing the weights.
@@ -166,13 +166,13 @@ def test_model_import_rejects_bad_weights_hash_and_cleans_staging(model_api, tmp
 
 def test_model_import_requires_bearer_authentication(model_api, tmp_path: Path) -> None:
     app, _, _, private_key = model_api
-    archive = _model_zip(tmp_path / "model.zip")
+    archive = _model_zip(tmp_path / "model.zip", private_key)
     response = _request(app, archive, headers={"Content-Type": "application/zip"})
     assert response.status_code == 401
 
 
 def test_model_import_rejects_unsafe_zip_members(model_api, tmp_path: Path) -> None:
-    app, registry, models_root = model_api
+    app, registry, models_root, _ = model_api
     archive_path = tmp_path / "unsafe.zip"
     with ZipFile(archive_path, "w") as archive:
         archive.writestr("../outside.txt", b"escape")
