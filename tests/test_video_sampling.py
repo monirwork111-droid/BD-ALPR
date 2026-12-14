@@ -85,6 +85,7 @@ def test_sampling_is_deterministic_and_includes_index_timestamp_hash(monkeypatch
     )
     assert source.tell() == 4
     assert first_container.closed
+    assert first_container.streams.video[0].codec_context.thread_count == 1
 
     second_container = FakeContainer(frames)
     install_av(monkeypatch, second_container)
