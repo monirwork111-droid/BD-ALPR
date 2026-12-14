@@ -108,3 +108,17 @@ def test_symlink_storage_root_is_rejected(tmp_path: Path) -> None:
 
     with pytest.raises(AssetStorageError):
         AssetStore(link).store_bytes("asset.bin", b"blocked")
+
+
+
+def test_remove_if_matches_only_deletes_expected_content(tmp_path: Path) -> None:
+    store = AssetStore(tmp_path / "assets")
+    stored = store.store_bytes("source/rollback.bin", b"temporary-content")
+
+    assert store.remove_if_matches(stored.relative_path, "0" * 64) is False
+    with store.open_asset(stored.relative_path) as existing:
+        assert existing.read() == b"temporary-content"
+
+    assert store.remove_if_matches(stored.relative_path, stored.sha256) is True
+    with pytest.raises(AssetStorageError):
+        store.open_asset(stored.relative_path)
