@@ -6,6 +6,8 @@ on:
     paths:
       - "src/**"
       - "tests/**"
+      - "migrations/**"
+      - "alembic.ini"
       - "pyproject.toml"
       - ".github/workflows/ci.yml"
   pull_request:
