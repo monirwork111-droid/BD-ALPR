@@ -29,7 +29,7 @@ class _BoundedBytesIO(io.BytesIO):
 
     def write(self, data: bytes) -> int:
         current_size = self.getbuffer().nbytes
-        if max(self.tell(), current_size) + len(data) > self._max_bytes:
+        if max(current_size, self.tell() + len(data)) > self._max_bytes:
             raise UnsupportedMediaTypeError(
                 "Sampled video frames exceed the configured output-byte limit."
             )
