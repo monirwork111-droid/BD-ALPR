@@ -40,7 +40,7 @@ Statuses: NOT STARTED, IN PROGRESS, IMPLEMENTED, TESTED, BLOCKED, NOT APPLICABLE
 - HUB-002: Support Safetensors weights where compatible.
 - HUB-003: Preserve full training state separately, including optimizer/scheduler, scaler, epoch/step, RNG/sampler state when available, configuration, and metadata.
 - HUB-004: Dataset packages include media, annotations, label maps, splits, manifest, and license.
-- HUB-005: Validate integrity, architecture, I/O, preprocessing, labels, compatibility, and license before import.
+- HUB-005: Validate integrity, trusted publisher signature, architecture, I/O, preprocessing, labels, compatibility, and legal license evidence before import. A valid signature does not itself approve a license.
 
 ## BD-ALPR pipeline
 - ALPR-001: Implement 14 independent modules as specified in AI_MODULE_SPECIFICATIONS.md.
