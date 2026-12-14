@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import io
 import json
 from pathlib import Path
 from typing import Callable
@@ -52,6 +54,7 @@ def create_live_recognition_page(parent=None):
             self._task: _Task | None = None
             self._last_run_id: str | None = None
             self._pending_frame_preview = False
+            self._pending_stage_preview = False
 
             layout = QVBoxLayout(self)
             heading = QLabel("Live Recognition — Media Workflow")
@@ -128,7 +131,15 @@ def create_live_recognition_page(parent=None):
                 ["Stage", "Status", "Confidence", "Quality", "Time (ms)", "Model"]
             )
             self._stages.horizontalHeader().setStretchLastSection(True)
+            self._stages.itemSelectionChanged.connect(self._preview_selected_stage)
             layout.addWidget(self._stages, 2)
+            self._stage_preview = QLabel(
+                "Select a completed stage with visual evidence to inspect its overlay."
+            )
+            self._stage_preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            self._stage_preview.setMinimumHeight(220)
+            self._stage_preview.setWordWrap(True)
+            layout.addWidget(self._stage_preview, 2)
 
             self._frames = QTableWidget(0, 5)
             self._frames.setHorizontalHeaderLabels(
@@ -202,6 +213,9 @@ def create_live_recognition_page(parent=None):
             if task is not None:
                 task.deleteLater()
             self._set_busy(False, self._status.text())
+            if self._pending_stage_preview:
+                self._pending_stage_preview = False
+                self._preview_selected_stage()
             if self._pending_frame_preview:
                 self._pending_frame_preview = False
                 self._preview_selected_frame()
@@ -257,6 +271,83 @@ def create_live_recognition_page(parent=None):
             )
             self._details.setPlainText(json.dumps(payload, ensure_ascii=False, indent=2))
 
+        def _preview_selected_stage(self) -> None:
+            selected = self._stages.selectedItems()
+            if not selected:
+                return
+            row = selected[0].row()
+            stage_item = self._stages.item(row, 0)
+            status_item = self._stages.item(row, 1)
+            if stage_item is None or status_item is None:
+                return
+            status = status_item.text().strip().lower()
+            evidence = stage_item.data(Qt.ItemDataRole.UserRole)
+            if not isinstance(evidence, dict) or not evidence:
+                self._stage_preview.setPixmap(QPixmap())
+                self._stage_preview.setText(
+                    f"No visual evidence for {stage_item.text()} ({status}). "
+                    "No detection overlay is generated for this stage."
+                )
+                return
+            if status not in {"completed", "review_required"}:
+                self._stage_preview.setPixmap(QPixmap())
+                self._stage_preview.setText(
+                    f"Visual evidence is blocked for stage status '{status}'."
+                )
+                return
+            if self.is_busy():
+                self._pending_stage_preview = True
+                return
+            endpoint = self._endpoint.text().strip()
+            token = self._token.text().strip() or None
+
+            def load_overlay() -> bytes:
+                from PIL import Image
+                from bdalpr.pipeline.visualization import (
+                    StageVisualization,
+                    render_stage_overlay,
+                )
+
+                asset_id = evidence.get("image_asset_id")
+                if not isinstance(asset_id, str):
+                    raise ValueError("Stage evidence has no registered image asset UUID.")
+                content = LocalApiClient(base_url=endpoint, token=token).get_asset_content(asset_id)
+                digest = hashlib.sha256(content).hexdigest()
+                visualization = StageVisualization.from_mapping(evidence)
+                if digest != visualization.image_sha256:
+                    raise ValueError("Stored preview image SHA-256 does not match stage evidence.")
+                with Image.open(io.BytesIO(content)) as source:
+                    source.load()
+                    rendered = render_stage_overlay(
+                        source,
+                        visualization,
+                        image_sha256=digest,
+                    )
+                output = io.BytesIO()
+                rendered.save(output, format="PNG", optimize=True)
+                return output.getvalue()
+
+            self._start_task(
+                load_overlay,
+                self._show_stage_preview,
+                f"Loading visual evidence for {stage_item.text()}...",
+            )
+
+        def _show_stage_preview(self, content: bytes) -> None:
+            pixmap = QPixmap()
+            if not pixmap.loadFromData(content, "PNG"):
+                self._stage_preview.setPixmap(QPixmap())
+                self._stage_preview.setText("The stage overlay could not be decoded.")
+                return
+            self._stage_preview.setText("")
+            self._stage_preview.setPixmap(
+                pixmap.scaled(
+                    self._stage_preview.size(),
+                    Qt.AspectRatioMode.KeepAspectRatio,
+                    Qt.TransformationMode.SmoothTransformation,
+                )
+            )
+
         def _preview_selected_frame(self) -> None:
             selected = self._frames.selectedItems()
             if not selected:
@@ -311,6 +402,10 @@ def create_live_recognition_page(parent=None):
                     self._history.setItem(row, column, QTableWidgetItem(str(value)))
             self._status.setText(f"Loaded {len(runs)} saved run(s).")
             self._stages.setRowCount(0)
+            self._stage_preview.setPixmap(QPixmap())
+            self._stage_preview.setText(
+                "Select a completed stage with visual evidence to inspect its overlay."
+            )
             self._details.clear()
 
         def _open_selected_run(self) -> None:
@@ -341,7 +436,16 @@ def create_live_recognition_page(parent=None):
                 ]
                 for column, value in enumerate(values):
                     display = "—" if value is None else str(value)
-                    self._stages.setItem(row, column, QTableWidgetItem(display))
+                    item = QTableWidgetItem(display)
+                    if column == 0:
+                        item.setData(Qt.ItemDataRole.UserRole, stage.get("data", {}).get("visualization"))
+                    self._stages.setItem(row, column, item)
+            self._stage_preview.setPixmap(QPixmap())
+            self._stage_preview.setText(
+                "Select a completed stage with visual evidence to inspect its overlay."
+            )
+            if stages:
+                self._stages.setCurrentCell(0, 0)
             status = payload.get("status", "unknown")
             self._status.setText(
                 f"Run {self._last_run_id or 'unknown'} — {status}. "
