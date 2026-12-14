@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from bdalpr.hub import (
     ArchiveEntry,
     DatasetItem,
@@ -88,12 +90,10 @@ def test_valid_model_manifest_and_runtime_compatibility() -> None:
 
 def test_model_rejects_unsupported_runtime_and_incomplete_training_state() -> None:
     model = _model()
-    incompatible = ModelPackageManifest(
-        **{
-            **model.__dict__,
-            "runtime": "unknown-runtime",
-            "training_state_path": "training/state.bin",
-        }
+    incompatible = replace(
+        model,
+        runtime="unknown-runtime",
+        training_state_path="training/state.bin",
     )
     codes = {issue.code for issue in validate_model_compatibility(
         incompatible,
