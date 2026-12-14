@@ -93,7 +93,7 @@ Repository functions flush but never commit. The caller owns the SQLAlchemy tran
 - Writes to a same-directory temporary file, flushes and fsyncs it, then publishes with atomic no-overwrite hard-link creation. It fails closed if the filesystem cannot provide this operation.
 - Provides checked read access; no overwrite or delete API is exposed.
 
-The AssetStore is not yet connected to `POST /api/v1/assets` or the database transaction. The current API route registers metadata only; it does not upload bytes. Transactional ingestion, cleanup after database failure, orphan reconciliation, content-type verification, retention and model/dataset storage remain outstanding.
+The service-level `AssetIngestionService` connects AssetStore with BackendService metadata registration. It sniffs JPEG/PNG/GIF/WebP/AVI/MP4 signatures, streams and hashes the file, then commits metadata and the `asset.registered` audit event. On database failure it attempts hash-guarded file cleanup; if cleanup fails or the file hash changed, it raises `AssetIngestionError` with the orphan path/hash for reconciliation. The authenticated API route `POST /api/v1/assets` still registers metadata only; no upload endpoint exposes this saga yet. Automated orphan reconciliation, full decoder validation, retention and model/dataset storage remain outstanding.
 
 ## Verification evidence
 
@@ -109,13 +109,13 @@ Workflow: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49198166372
 
 - The API is loopback-only and bearer-token protected, but it is not a complete production API: per-user identity, RBAC, rate limiting, pagination and read/query endpoints are outstanding.
 - Token provisioning is environment-only; Windows Credential Manager integration is not implemented.
-- AssetStore and database metadata registration are not yet one atomic ingestion workflow.
+- Service-level file/database ingestion uses a compensating saga, not a truly atomic cross-resource transaction. The upload API route and automated orphan reconciliation are not implemented.
 - Database-level audit immutability, backup/restore, retention, recovery and production database provisioning are outstanding.
 - Native Windows 10/11 acceptance has not been performed; CI runs on Windows Server 2022/2025.
 - PostgreSQL CI is infrastructure testing only; it does not make Linux a supported application delivery target.
 
 Next:
-1. Integrate streamed AssetStore writes, hash verification and metadata registration with safe cleanup/rollback.
+1. Expose AssetIngestionService through an authenticated streaming upload route with request-body size limits and stronger decoder validation; add orphan reconciliation.
 2. Add Windows Credential Manager provisioning and per-user identity/authorization.
 3. Add managed model/dataset storage, retention and encrypted backup/restore with preflight checks.
 4. Decide and test the Windows local PostgreSQL provisioning/lifecycle model before packaging it in EXE/MSI.
