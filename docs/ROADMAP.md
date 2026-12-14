@@ -117,3 +117,13 @@ Linux DEB/RPM/AppImage, macOS DMG/PKG, Docker/VPS/cloud, web hosting and mobile 
 - [x] Validate ONNX graph tensor names, data types, ranks and fixed manifest dimensions before inference.
 - [x] Use deterministic class-wise NMS without class-order starvation under the global detection cap.
 - [x] Record ONNX Runtime version and actual execution-provider fallback in stage metrics.
+
+
+## Model package integrity foundation
+
+- [x] Parse bounded model package JSON manifests with duplicate-key and unknown-field rejection.
+- [x] Validate typed model package metadata and safe declared artifact paths.
+- [x] Stream and verify model weights and optional training-state SHA-256 values with per-file size limits.
+- [ ] Verify model package signatures and trusted publisher identity.
+- [ ] Connect verified package installation to the Model Hub registry, version history and rollback workflow.
+- [ ] Verify the new package verifier tests in a runner-backed Windows CI execution.
