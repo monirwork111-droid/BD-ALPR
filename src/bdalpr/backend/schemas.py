@@ -55,3 +55,15 @@ class AuditEventCreate(RequestModel):
     target_type: str = Field(min_length=1, max_length=64)
     target_id: str = Field(min_length=1, max_length=128)
     details: dict[str, Any] = Field(default_factory=dict)
+
+
+
+class AssetCleanupApproval(RequestModel):
+    relative_path: str = Field(min_length=1, max_length=1024)
+    expected_sha256: str = Field(
+        min_length=64,
+        max_length=64,
+        pattern=r"^[0-9a-f]{64}$",
+    )
+    approved: bool
+    reason: str = Field(min_length=10, max_length=1000)
