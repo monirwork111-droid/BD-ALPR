@@ -74,6 +74,7 @@ def test_qt_desktop_window_creates_navigation_and_honest_placeholders(tmp_path, 
     assert pipeline_table is not None
     assert pipeline_table.rowCount() == 14
     assert pipeline_table.item(0, 1).text() == "NOT IMPLEMENTED"
+    assert pipeline_table.item(11, 1).text() == "HANDLER READY"
     view_buttons = [
         button for button in window.findChildren(QPushButton) if button.text() == "View"
     ]
