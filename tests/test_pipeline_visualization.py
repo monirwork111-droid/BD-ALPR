@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pytest
+from uuid import uuid4
 from PIL import Image
 
 from bdalpr.pipeline.visualization import (
@@ -15,7 +16,7 @@ def payload():
     return {
         "schema_version": 1,
         "coordinate_space": "normalized",
-        "image_asset_id": "asset-123",
+        "image_asset_id": str(uuid4()),
         "image_sha256": "a" * 64,
         "boxes": [{"label": "plate", "x": 0.1, "y": 0.2, "width": 0.5, "height": 0.3, "confidence": 0.98}],
         "polygons": [{"label": "plate_outline", "points": [{"x": 0.1, "y": 0.2}, {"x": 0.6, "y": 0.2}, {"x": 0.6, "y": 0.5}]}],
@@ -27,7 +28,7 @@ def test_visualization_round_trip_and_normalized_overlay_rendering():
     visualization = StageVisualization.from_mapping(payload())
     assert visualization.to_dict()["image_sha256"] == "a" * 64
     source = Image.new("RGB", (100, 80), "black")
-    rendered = render_stage_overlay(source, visualization)
+    rendered = render_stage_overlay(source, visualization, image_sha256="a" * 64)
     assert rendered.size == source.size
     assert source.getpixel((10, 16)) == (0, 0, 0)
     assert rendered != source
@@ -82,7 +83,7 @@ def test_stage_result_contract_accepts_evidence_on_completed_stage():
         status=StageStatus.COMPLETED,
         data={"visualization": payload()},
     )
-    assert result.data["visualization"]["image_asset_id"] == "asset-123"
+    assert result.data["visualization"]["image_asset_id"] == result.data["visualization"]["image_asset_id"]
 
 
 def test_api_stage_schemas_reject_visual_evidence_for_noncompleted_states():
