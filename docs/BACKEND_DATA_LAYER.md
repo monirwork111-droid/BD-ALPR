@@ -2,7 +2,7 @@
 
 ## Current scope
 
-The backend foundation provides an optional local FastAPI service, PostgreSQL connection configuration, a bounded readiness probe, SQLAlchemy models and an initial Alembic migration. Repository/service workflows, media ingestion and backup/restore are not implemented yet.
+The backend foundation provides an optional local FastAPI service, PostgreSQL connection configuration, a bounded readiness probe, SQLAlchemy models, an initial Alembic migration, transaction-owning services and initial workflow API routes. Managed media ingestion and backup/restore are not implemented yet.
 
 ## Install and launch
 
@@ -75,6 +75,22 @@ Repository functions flush pending changes but never commit. The caller owns the
 `bdalpr.backend.services.BackendService` wraps repository operations in a SQLAlchemy transaction. Successful calls commit; exceptions roll back. Construct it with `create_session_factory(engine)`, which sets `expire_on_commit=False` so returned ORM records remain readable after the transaction closes. The service rejects a default expiring session factory.
 
 The PostgreSQL 16 integration test now creates an asset, processing run, stage record, review decision and audit event through the service facade, verifies all five tables, then downgrades the disposable database. Run 49196268807 passed this end-to-end database service check.
+
+## Transaction-owning service layer and API routes
+
+`bdalpr.backend.services.BackendService` wraps each repository operation in its own SQLAlchemy transaction. A successful call commits; an exception rolls back. It requires the application session factory configured with `expire_on_commit=False`. The service methods currently cover asset registration, processing-run creation, stage evidence, human review and append-only audit events.
+
+The local FastAPI app exposes these initial JSON routes:
+
+- `POST /api/v1/assets`: register validated source-asset metadata.
+- `POST /api/v1/runs`: create a queued processing run for an existing asset.
+- `POST /api/v1/runs/{run_id}/stages`: record one independently inspectable stage result.
+- `POST /api/v1/runs/{run_id}/reviews`: record a human review decision.
+- `POST /api/v1/audit-events`: append an audit event.
+
+Request schemas reject unknown fields and enforce bounds before service calls. Repository errors map to HTTP 409 for asset conflicts, 404 for missing records and 422 for invalid repository input. Database configuration absence fails closed with HTTP 503. API tests use an isolated SQLite database; PostgreSQL CI separately verifies the service transaction workflow against PostgreSQL 16.
+
+These routes are initial local workflow primitives, not a complete production API: authentication/authorization, user identity, pagination/query routes, processing orchestration, atomic multi-record business workflows and API rate limiting remain outstanding.
 
 ## Safety and current limitations
 
