@@ -2,7 +2,6 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import create_engine, inspect
 
-
 _APPLICATION_TABLES = {
     "media_assets",
     "processing_runs",
