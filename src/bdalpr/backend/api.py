@@ -54,7 +54,7 @@ def _timestamp(value: datetime | None) -> str | None:
     return value.isoformat() if value is not None else None
 
 
-def __get_backend_service(request: Request) -> Generator[BackendService, None, None]:
+def _get_backend_service(request: Request) -> Generator[BackendService, None, None]:
     """Resolve an injected test service or a short-lived configured PostgreSQL engine."""
     injected_service = getattr(request.app.state, "backend_service", None)
     if injected_service is not None:
@@ -160,7 +160,7 @@ def create_app(
     )
     def create_asset(
         payload: AssetCreate,
-        service: Annotated[BackendService, Depends(__get_backend_service)],
+        service: Annotated[BackendService, Depends(_get_backend_service)],
     ) -> dict[str, Any]:
         asset = service.register_asset(
             sha256=payload.sha256,
@@ -192,7 +192,7 @@ def create_app(
     )
     def create_run(
         payload: ProcessingRunCreate,
-        service: Annotated[BackendService, Depends(__get_backend_service)],
+        service: Annotated[BackendService, Depends(_get_backend_service)],
     ) -> dict[str, Any]:
         run = service.create_processing_run(
             asset_id=payload.asset_id,
@@ -215,7 +215,7 @@ def create_app(
     def create_stage(
         run_id: UUID,
         payload: StageExecutionCreate,
-        service: Annotated[BackendService, Depends(__get_backend_service)],
+        service: Annotated[BackendService, Depends(_get_backend_service)],
     ) -> dict[str, Any]:
         stage = service.record_stage_execution(
             run_id=run_id,
@@ -251,7 +251,7 @@ def create_app(
     def create_review(
         run_id: UUID,
         payload: ReviewDecisionCreate,
-        service: Annotated[BackendService, Depends(__get_backend_service)],
+        service: Annotated[BackendService, Depends(_get_backend_service)],
     ) -> dict[str, Any]:
         review, audit = service.record_review_decision_with_audit(
             run_id=run_id,
@@ -278,7 +278,7 @@ def create_app(
     )
     def create_audit_event(
         payload: AuditEventCreate,
-        service: Annotated[BackendService, Depends(__get_backend_service)],
+        service: Annotated[BackendService, Depends(_get_backend_service)],
     ) -> dict[str, Any]:
         event = service.append_audit_event(
             actor_id="local-user",
