@@ -128,3 +128,11 @@ All notable project changes are recorded here. This project is under active deve
 - Added Model Hub desktop submission and approve/reject controls with visible per-version license status.
 - Added regression tests for license mismatch, submitter self-review prevention and approval-gated activation. CI execution is pending.
 - Limitation: evidence references and hashes are declarative only; external evidence is not downloaded or hash-verified. Reviewer IDs are caller-supplied labels, not authenticated per-user identities; RBAC and legal validation remain outstanding.
+
+
+## Unreleased — License evidence document storage
+
+- Added authenticated PDF/TXT/PNG/JPEG evidence upload with a 25 MiB limit, basic content checks, content-addressed SHA-256 storage and authenticated hash-verified retrieval.
+- The Model Hub now uploads the selected evidence document on a background worker and submits the server-computed reference and digest rather than accepting a manually typed hash.
+- License submission verifies the uploaded document bytes against the declared SHA-256. API and desktop client regression tests added; CI remains pending.
+- This does not provide malware scanning, full document parsing, legal validation, per-user reviewer authentication/RBAC, revocation or retention policy.
