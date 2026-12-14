@@ -22,7 +22,7 @@ class UnsupportedMediaTypeError(ValueError):
 
 
 class MediaDecoderUnavailableError(RuntimeError):
-    """Raised when image decoding is requested without the Pillow backend extra."""
+    """Raised when a required image or video decoder is unavailable."""
 
 
 class AssetIngestionError(RuntimeError):
@@ -103,6 +103,17 @@ def _inspect_video(source: BinaryIO, media_type: str) -> MediaInspection:
         if not streams:
             raise UnsupportedMediaTypeError("Video container has no video stream.")
         stream = streams[0]
+        declared_width = int(stream.codec_context.width or 0)
+        declared_height = int(stream.codec_context.height or 0)
+        if (
+            declared_width <= 0
+            or declared_height <= 0
+            or declared_width * declared_height > MAX_IMAGE_PIXELS
+        ):
+            raise UnsupportedMediaTypeError(
+                "Video stream dimensions are invalid or exceed the pixel limit."
+            )
+
         frame = next(container.decode(stream), None)
         if frame is None:
             raise UnsupportedMediaTypeError("Video stream contains no decodable frames.")
