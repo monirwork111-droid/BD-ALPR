@@ -1,36 +1,73 @@
-# Roadmap — Windows-first delivery
+# BD-ALPR Autonomous Learning AI — Roadmap
 
-## Immediate priority: Windows EXE and MSI
-The first active milestone is to package the currently implemented PySide6 desktop shell and complete the Windows installer lifecycle. This is a packaging-first delivery step, not a declaration that the full BD-ALPR product is complete.
+The final scope is the complete integrated product, not only the Windows installers. Every phase must preserve all requirements in REQUIREMENTS.md and ALL_IN_ONE_AUTOMATION_REQUIREMENTS.md.
 
-1. Build a standalone x64 application payload with PyInstaller.
-2. Build a setup EXE with Inno Setup 6.
-3. Build an MSI with WiX Toolset 4 from the same application payload.
-4. Test startup, install, repair where supported, upgrade behavior, uninstall and checksums in Windows CI.
-5. Perform clean Windows 10 and Windows 11 x64 acceptance and document evidence.
+## Phase 1 — Windows delivery foundation
+- [x] PyInstaller onedir build definition.
+- [x] Inno Setup EXE and WiX MSI definitions.
+- [x] CI workflow for tests, build, install lifecycle and checksums.
+- [ ] Resolve actual CI failures and verify EXE/MSI artifacts.
+- [ ] Verify fresh install, launch, repair, upgrade and uninstall.
+- [ ] Native clean-machine Windows 10 and Windows 11 x64 acceptance.
+- [ ] Code signing only after an authorized certificate is provisioned.
 
-## Full BD-ALPR product sequence after packaging
-1. Backend and local data layer, safe database migrations, media/model storage, backup/restore and recovery.
-2. Adaptive CPU/GPU runtime, model loading, inference/training jobs, checkpoints and resource limits.
-3. Implement all 14 independent ALPR modules with inspectable outputs, metrics and honest failure states.
-4. Unified dashboard: pipeline, module detail, training, datasets, model hub, human review, analytics, diagnostics, audit and settings.
-5. Controlled learning: verified corrections, active learning, retraining/evaluation, approval, versioning and rollback.
-6. Complete product security, per-user identity/RBAC, retention and operational recovery.
+## Phase 2 — Pipeline execution foundation
+- [x] Define all 14 module identities and dependency graph.
+- [x] Add immutable stage contracts, bounded confidence/quality, timing and explicit missing-handler state.
+- [x] Add dependency-aware runner that isolates module errors and blocks downstream false success.
+- [ ] Pass new pipeline tests in Windows CI.
+- [ ] Persist pipeline reports and stage evidence transactionally.
+- [ ] Expose pipeline execution through authenticated API and desktop UI.
+- [ ] Add validated media decoding and reproducible inference job records.
 
-## Deferred targets
-Linux, macOS, Docker/VPS/cloud, web deployment and Android/iOS companion apps remain postponed until the Windows-first product requirements are met.
+## Phase 3 — Data, dataset and model lifecycle
+- [ ] Dataset import, annotation formats, label maps, splits and version manifests.
+- [ ] Leakage-controlled train/validation/test split by vehicle, video, camera and location.
+- [ ] Independent model configuration, weights, training state and evaluation history per module.
+- [ ] Training queue, pause/resume/stop, checkpoints, logs and resource limits.
+- [ ] Model registry, compatibility validation, comparison, promotion and rollback.
+- [ ] Universal model/dataset package import/export with integrity and license checks.
 
-## Windows installer acceptance criteria
-- EXE and MSI install the same application version and exact same PyInstaller payload.
-- Fresh supported Windows 10/11 x64 installation succeeds without developer tools.
-- Prerequisites are checked before changes; privileged/destructive actions require approval.
-- App starts, reports health and stops cleanly.
-- Data/configuration/log/model/backup locations and permissions are documented and kept outside Program Files.
-- Upgrade, repair, rollback and uninstall are tested without deleting user data.
-- Offline install works for legally redistributable bundled components; other prerequisites have clear acquisition instructions.
-- All 14 pipeline stages report real outputs or explicit not-yet-implemented/error states; no fake success.
-- Human review works; unverified predictions never enter supervised training.
-- Windows CI passes and native Windows 10/11 acceptance evidence is recorded.
-- Artifacts have SHA-256 checksums; code signing is enabled only with a valid signing identity.
+## Phase 4 — Fourteen AI modules
+Implement and measure each module independently:
+1. Vehicle Detection AI.
+2. Vehicle Tracking AI.
+3. Plate Detection AI.
+4. Plate Corner Detection AI.
+5. Plate Rectification.
+6. Image Quality AI.
+7. Image Enhancement AI (preserve character evidence; no hallucination).
+8. Character Detection AI.
+9. Bangla OCR AI.
+10. Digit OCR AI.
+11. OCR Fusion AI.
+12. Bangladesh Plate Validation AI (including historical and exception formats).
+13. Temporal Recognition AI.
+14. Final Decision Engine.
 
-A successful package build alone does not prove a production-ready application. Do not mark acceptance criteria complete without implementation and test evidence.
+Each module requires its own model/config/dataset/version, training and evaluation records, confidence/quality, visualization, warnings/errors, processing time and human-correction route. Candidate architectures are not assumed to be trained or accurate until measured.
+
+## Phase 5 — Review and controlled learning
+- [ ] Review decisions: Approve, Correct, Reject, Need Review.
+- [ ] Route scores below calibrated 95% policy threshold, quality failures, disagreement, drift and unsupported formats to review.
+- [ ] Only verified human corrections/trusted labels enter supervised training.
+- [ ] Retraining requires independent evaluation, approval, versioning, deployment history and rollback.
+- [ ] Record immutable audit trail for decisions and model lifecycle actions.
+
+## Phase 6 — Unified product experience
+- [ ] Complete the 16 dashboard pages and per-module View details.
+- [ ] Live image/video/camera ingestion and stage-by-stage visual evidence.
+- [ ] Training Center, Learning Center, Human Review, Dataset Manager and Universal Model Hub.
+- [ ] Performance analytics, diagnostics, logs/audit, settings and notifications.
+- [ ] Adaptive CPU/GPU runtime selection only after backend compatibility checks.
+- [ ] Per-user identity/RBAC, secure secret handling and authenticated API groups.
+- [ ] Backup, restore, retention, crash recovery and operational self-tests.
+
+## Phase 7 — Production acceptance
+- [ ] Full-plate exact match, CER/WER, detection/tracking metrics and false auto-accept rate measured on licensed leakage-controlled data.
+- [ ] End-to-end performance, resource, reliability and security tests.
+- [ ] Windows 10/11 x64 install/upgrade/repair/rollback/uninstall and offline behavior.
+- [ ] Evidence-backed requirement traceability and release documentation.
+
+## Deferred platform packaging
+Linux DEB/RPM/AppImage, macOS DMG/PKG, Docker/VPS/cloud, web hosting and mobile clients remain deferred until the Windows-first product requirements are implemented and accepted. Shared architecture must remain portable; do not create separate business logic per OS.
