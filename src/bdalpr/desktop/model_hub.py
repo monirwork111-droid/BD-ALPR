@@ -228,12 +228,15 @@ def create_model_hub_page(parent=None):
             if not license_id:
                 QMessageBox.warning(self, "License evidence", "The signed manifest license identifier is unavailable.")
                 return
+            evidence_path, _ = QFileDialog.getOpenFileName(
+                self, "Select license evidence document", "", "Evidence documents (*.pdf *.txt *.png *.jpg *.jpeg)"
+            )
+            if not evidence_path:
+                return
             prompts = [
                 ("License name", "License name:"),
                 ("License URL", "Official HTTPS license URL:"),
                 ("Rights summary", "Rights summary (include commercial use and redistribution scope):"),
-                ("Evidence reference", "Evidence document URL or managed reference:"),
-                ("Evidence SHA-256", "Evidence document SHA-256 (64 lowercase hex characters):"),
                 ("Submitter ID", "Submitter identity:"),
             ]
             values = []
@@ -242,10 +245,7 @@ def create_model_hub_page(parent=None):
                 if not accepted or not value.strip():
                     return
                 values.append(value.strip())
-            license_name, license_url, rights_summary, evidence_reference, evidence_sha256, submitted_by = values
-            if len(evidence_sha256) != 64 or any(ch not in "0123456789abcdef" for ch in evidence_sha256):
-                QMessageBox.warning(self, "License evidence", "Evidence SHA-256 must be 64 lowercase hexadecimal characters.")
-                return
+            license_name, license_url, rights_summary, submitted_by = values
             commercial = self._confirm("Commercial use", "Does the declared license explicitly permit commercial use?")
             redistribution = self._confirm("Redistribution", "Does the declared license explicitly permit redistribution?")
             attribution = self._confirm("Attribution", "Does the declared license require attribution?")
@@ -253,14 +253,19 @@ def create_model_hub_page(parent=None):
                 "license_id": license_id, "license_name": license_name, "license_url": license_url,
                 "rights_summary": rights_summary, "commercial_use_allowed": commercial,
                 "redistribution_allowed": redistribution, "attribution_required": attribution,
-                "evidence_reference": evidence_reference, "evidence_sha256": evidence_sha256,
                 "submitted_by": submitted_by,
             }
             base_url, token = self._endpoint.text().strip(), self._token.text().strip() or None
+            def upload_and_submit():
+                client = LocalApiClient(base_url=base_url, token=token)
+                document = client.upload_model_license_evidence(package, version, evidence_path)
+                payload["evidence_reference"] = document["evidence_reference"]
+                payload["evidence_sha256"] = document["evidence_sha256"]
+                return client.submit_model_license_evidence(package, version, payload)
             self._start(
-                lambda: LocalApiClient(base_url=base_url, token=token).submit_model_license_evidence(package, version, payload),
+                upload_and_submit,
                 self._license_operation_succeeded,
-                f"Submitting license evidence for {package} {version}...",
+                f"Uploading evidence and submitting license declaration for {package} {version}...",
             )
 
         def _review_license(self):
