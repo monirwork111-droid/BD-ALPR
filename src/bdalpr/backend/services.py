@@ -135,35 +135,6 @@ class BackendService:
         corrected_plate: str | None = None,
         comment: str | None = None,
     ) -> tuple[ReviewDecision, AuditEvent]:
-        """Commit a human decision and its audit record in one transaction."""
-        with self._session_factory.begin() as session:
-            review = record_review_decision_record(
-                session,
-                run_id=run_id,
-                decision=decision,
-                reviewer_id=reviewer_id,
-                corrected_plate=corrected_plate,
-                comment=comment,
-            )
-            audit = append_audit_event_record(
-                session,
-                actor_id=reviewer_id,
-                action=f"review.{decision}",
-                target_type="review_decision",
-                target_id=str(review.id),
-                details={"review_id": str(review.id), "run_id": str(run_id)},
-            )
-            return review, audit
-
-    def record_review_decision_with_audit(
-        self,
-        *,
-        run_id: UUID,
-        decision: str,
-        reviewer_id: str,
-        corrected_plate: str | None = None,
-        comment: str | None = None,
-    ) -> tuple[ReviewDecision, AuditEvent]:
         """Commit a review decision and its audit event atomically."""
 
         def operation(session: Session) -> tuple[ReviewDecision, AuditEvent]:
