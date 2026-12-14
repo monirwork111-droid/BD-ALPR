@@ -24,7 +24,7 @@ class OnnxRuntimeYoloXPredictor:
         *,
         score_threshold: float = 0.25,
         nms_iou_threshold: float = 0.45,
-        maximum_candidates: int = 5_000,
+        maximum_candidates: int = 10_000,
         maximum_detections: int = 500,
         intra_op_num_threads: int = 1,
         inter_op_num_threads: int = 1,
@@ -241,9 +241,9 @@ class OnnxRuntimeYoloXPredictor:
             self.fallback_reason = (
                 f"CUDA inference failed ({type(exc).__name__}); retried on CPU."
             )
-            self._create_session(["CPUExecutionProvider"])
-            self.selected_device = "cpu"
             try:
+                self._create_session(["CPUExecutionProvider"])
+                self.selected_device = "cpu"
                 output = self._session.run([self._output_name], {self._input_name: tensor})[0]
             except Exception as cpu_exc:  # noqa: BLE001
                 raise VehicleDetectionError("ONNX Runtime inference failed on CPU fallback.") from cpu_exc
