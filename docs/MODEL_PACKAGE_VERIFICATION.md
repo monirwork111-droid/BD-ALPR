@@ -69,3 +69,35 @@ Treat package input as untrusted. Do not run scripts or executable package hooks
 6. Temporary upload and extraction staging are removed after success or failure. Import success/failure is recorded as an append-only audit event.
 
 The API reports publisher_authenticated=false and license_approved=false. A license_id string is metadata only; it is not legal approval. Trusted publisher signatures, license-evidence review, compatibility evaluation, model execution/health checks, dataset import/export, package export, aggregate quotas and cross-resource crash recovery remain future work. Windows runner-backed tests and installer rebuild are pending; source commits alone are not test evidence.
+
+
+## Trusted publisher signatures
+
+Model ZIP import now requires a detached Ed25519 signature in the package-root file `publisher-signature.json`. The signature envelope is strict UTF-8 JSON with exactly these fields: `algorithm` (`Ed25519`), `publisher_id`, `key_id` (SHA-256 of the 32-byte raw public key), and base64 `signature`. Duplicate keys, unknown fields, invalid IDs, oversized metadata and unknown keys are rejected.
+
+The signed message is domain-separated and binds the exact manifest bytes, the publisher ID, the key ID, and the sorted map of every declared artifact path to its verified SHA-256 digest. The detached signature itself is not treated as an artifact hash. Package verification permits this one bounded signature file and rejects other undeclared files.
+
+### Provision a trusted publisher key
+
+The publisher public key must be verified out-of-band before trusting it. Do not trust a key merely because it was included in the ZIP. Install the optional security dependency and add the public key to the per-user trust store:
+
+```powershell
+python -m pip install -e ".[security]"
+bd-alpr-trust-publisher --publisher-id project-publisher --public-key C:\Keys\publisher-public.pem --trust-dir "$env:LOCALAPPDATA\BD-ALPR\models\trusted_publishers"
+```
+
+The command accepts PEM Ed25519 public keys only. It writes a key record named `<key_id>.json` in the trust directory. The record binds the publisher ID, key ID and raw public key. Trust is local to the current Windows user. Remove a key record to revoke that key; registry listing, activation and rollback then fail closed for versions signed by it.
+
+### Sign a package offline
+
+After preparing a package directory containing only `manifest.json`, declared weights and optional declared training state:
+
+```powershell
+bd-alpr-sign-model-package --publisher-id project-publisher --package-dir C:\Staging\vehicle-detector --private-key D:\OfflineKeys\publisher-private.pem
+```
+
+For an encrypted PEM private key, the command prompts for its passphrase. The private key must remain outside the package directory and must never be uploaded or committed. ZIP the signed directory, preserving `publisher-signature.json` at the package root, then import it through Model Hub. Re-signing an existing signature requires the explicit `--replace` flag.
+
+The production API constructs the registry with signature enforcement enabled. The registry re-verifies the trusted publisher signature on install, version listing, activation and rollback. A package without a signature, signed by an unknown key, or altered after signing is rejected.
+
+A valid Ed25519 signature authenticates control of a trusted signing key and binds package bytes; it does not establish copyright ownership, redistribution rights, privacy consent, legal license approval, model accuracy or safety. The API continues to report `license_approved=false`; legal evidence review remains a separate release gate.
