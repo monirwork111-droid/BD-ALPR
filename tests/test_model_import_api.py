@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import hashlib
 import json
 from pathlib import Path
@@ -13,19 +14,23 @@ import httpx
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.pool import StaticPool
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 import bdalpr.backend.api as api_module
 from bdalpr.backend.api import create_app
 from bdalpr.backend.database import create_session_factory
 from bdalpr.backend.models import Base
 from bdalpr.backend.services import BackendService
+from bdalpr.hub.model_package import verify_model_package
 from bdalpr.hub.model_registry import ModelRegistry
+from bdalpr.hub.publisher_trust import SIGNATURE_FILENAME, signature_message
 
 API_TOKEN = "bdalpr-test-api-token-" + ("x" * 40)
 AUTH_HEADERS = {"Authorization": f"Bearer {API_TOKEN}"}
 
 
-def _model_zip(path: Path, *, weights: bytes = b"test-model", extra: dict[str, bytes] | None = None) -> bytes:
+def _model_zip(path: Path, private_key: Ed25519PrivateKey, *, weights: bytes = b"test-model") -> bytes:
     manifest = {
         "schema_version": "1.0",
         "package_id": "vehicle-detector",
@@ -40,11 +45,28 @@ def _model_zip(path: Path, *, weights: bytes = b"test-model", extra: dict[str, b
         "output_schema": {"tensor_format": "yolox_decoded", "labels": ["car"]},
         "preprocessing": {"resize": "letterbox", "normalization": "zero_to_one", "letterbox_value": 114},
     }
+    manifest_bytes = json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    staging = path.parent / f"{path.stem}-staging"
+    (staging / "weights").mkdir(parents=True)
+    (staging / "manifest.json").write_bytes(manifest_bytes)
+    (staging / "weights" / "model.onnx").write_bytes(weights)
+    verified = verify_model_package(staging)
+    signature = private_key.sign(signature_message(verified))
+    public_key = private_key.public_key().public_bytes(
+        encoding=serialization.Encoding.Raw,
+        format=serialization.PublicFormat.Raw,
+    )
+    key_id = hashlib.sha256(public_key).hexdigest()
+    envelope = {
+        "algorithm": "Ed25519",
+        "publisher_id": "test-publisher",
+        "key_id": key_id,
+        "signature": base64.b64encode(signature).decode("ascii"),
+    }
     with ZipFile(path, "w", compression=ZIP_DEFLATED) as archive:
-        archive.writestr("manifest.json", json.dumps(manifest))
+        archive.writestr("manifest.json", manifest_bytes)
         archive.writestr("weights/model.onnx", weights)
-        for name, payload in (extra or {}).items():
-            archive.writestr(name, payload)
+        archive.writestr(SIGNATURE_FILENAME, json.dumps(envelope))
     return path.read_bytes()
 
 
@@ -71,15 +93,36 @@ def model_api(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     service = BackendService(create_session_factory(engine))
     models_root = tmp_path / "models"
     monkeypatch.setattr(api_module, "get_app_paths", lambda: SimpleNamespace(models=models_root))
-    registry = ModelRegistry(models_root / "registry")
+    private_key = Ed25519PrivateKey.generate()
+    public_key = private_key.public_key().public_bytes(
+        encoding=serialization.Encoding.Raw,
+        format=serialization.PublicFormat.Raw,
+    )
+    key_id = hashlib.sha256(public_key).hexdigest()
+    trusted_dir = models_root / "trusted_publishers"
+    trusted_dir.mkdir(parents=True)
+    (trusted_dir / f"{key_id}.json").write_text(
+        json.dumps({
+            "algorithm": "Ed25519",
+            "publisher_id": "test-publisher",
+            "key_id": key_id,
+            "public_key": base64.b64encode(public_key).decode("ascii"),
+        }),
+        encoding="utf-8",
+    )
+    registry = ModelRegistry(
+        models_root / "registry",
+        trusted_publishers_dir=trusted_dir,
+        require_signatures=True,
+    )
     app = create_app(api_token=API_TOKEN, backend_service=service, model_registry=registry)
-    yield app, registry, models_root
+    yield app, registry, models_root, private_key
     engine.dispose()
 
 
 def test_model_import_streams_verifies_and_registers_package(model_api, tmp_path: Path) -> None:
-    app, registry, models_root = model_api
-    archive = _model_zip(tmp_path / "model.zip")
+    app, registry, models_root, private_key = model_api
+    archive = _model_zip(tmp_path / "model.zip", private_key)
 
     response = _request(app, archive)
 
@@ -88,7 +131,8 @@ def test_model_import_streams_verifies_and_registers_package(model_api, tmp_path
     assert result["package_id"] == "vehicle-detector"
     assert result["version"] == "1.0.0"
     assert result["integrity_verified"] is True
-    assert result["publisher_authenticated"] is False
+    assert result["publisher_authenticated"] is True
+    assert result["publisher_id"] == "test-publisher"
     assert result["license_approved"] is False
     assert result["inference_runtime_reloaded"] is False
     assert [item.version for item in registry.list_versions("vehicle-detector")] == ["1.0.0"]
@@ -98,7 +142,7 @@ def test_model_import_streams_verifies_and_registers_package(model_api, tmp_path
 def test_model_import_rejects_bad_weights_hash_and_cleans_staging(model_api, tmp_path: Path) -> None:
     app, registry, models_root = model_api
     archive_path = tmp_path / "model.zip"
-    _model_zip(archive_path, weights=b"actual")
+    _model_zip(archive_path, private_key, weights=b"actual")
     # Replace the manifest's expected digest without changing the weights.
     with ZipFile(archive_path, "w", compression=ZIP_DEFLATED) as archive:
         manifest = {
@@ -121,7 +165,7 @@ def test_model_import_rejects_bad_weights_hash_and_cleans_staging(model_api, tmp
 
 
 def test_model_import_requires_bearer_authentication(model_api, tmp_path: Path) -> None:
-    app, _, _ = model_api
+    app, _, _, private_key = model_api
     archive = _model_zip(tmp_path / "model.zip")
     response = _request(app, archive, headers={"Content-Type": "application/zip"})
     assert response.status_code == 401
