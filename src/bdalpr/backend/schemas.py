@@ -102,6 +102,16 @@ class ModelActivationCreate(RequestModel):
     version: str = Field(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 
 
+class PublisherKeyInspect(RequestModel):
+    publisher_id: str = Field(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+    public_key_pem: str = Field(min_length=1, max_length=16384)
+
+
+class PublisherKeyTrust(PublisherKeyInspect):
+    expected_key_id: str = Field(min_length=64, max_length=64, pattern=r"^[0-9a-f]{64}$")
+    confirmed: bool
+
+
 class AssetCleanupApproval(RequestModel):
     relative_path: str = Field(min_length=1, max_length=1024)
     expected_sha256: str = Field(
