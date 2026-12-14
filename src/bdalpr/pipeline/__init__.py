@@ -7,6 +7,12 @@ from bdalpr.pipeline.contracts import (
     StageResult,
     StageStatus,
 )
+from bdalpr.pipeline.visualization import (
+    StageVisualization,
+    VisualizationValidationError,
+    render_stage_overlay,
+    validate_stage_visualization,
+)
 from bdalpr.pipeline.registry import (
     DEFAULT_STAGES,
     PipelineRunner,
@@ -24,6 +30,10 @@ __all__ = [
     "StageRegistry",
     "StageResult",
     "StageStatus",
+    "StageVisualization",
+    "VisualizationValidationError",
     "build_default_registry",
     "create_bangladesh_plate_validation_handler",
+    "render_stage_overlay",
+    "validate_stage_visualization",
 ]
