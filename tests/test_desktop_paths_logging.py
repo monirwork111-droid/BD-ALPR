@@ -16,7 +16,10 @@ def test_app_paths_use_xdg_data_home_as_non_windows_fallback(monkeypatch, tmp_pa
     monkeypatch.delenv("LOCALAPPDATA", raising=False)
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "xdg"))
     result = paths.get_app_paths()
-    assert result.root == tmp_path / "xdg" / "BD-ALPR"
+    if paths.os.name == "nt":
+        assert result.root == Path.home() / "AppData" / "Local" / "BD-ALPR"
+    else:
+        assert result.root == tmp_path / "xdg" / "BD-ALPR"
 
 
 def test_ensure_app_directories_creates_only_expected_tree(tmp_path) -> None:
