@@ -10,7 +10,7 @@ from typing import Callable
 def create_live_recognition_page(parent=None):
     """Build a non-blocking media upload, pipeline-run and persisted-history page."""
     try:
-        from PySide6.QtCore import QThread, Signal
+        from PySide6.QtCore import QThread, Signal, Qt
         from PySide6.QtWidgets import (
             QFileDialog,
             QHBoxLayout,
@@ -67,6 +67,12 @@ def create_live_recognition_page(parent=None):
             self._endpoint = QLineEdit("http://127.0.0.1:8765")
             self._endpoint.setPlaceholderText("http://127.0.0.1:8765")
             endpoint_row.addWidget(self._endpoint, 1)
+            endpoint_row.addWidget(QLabel("Optional API token"))
+            self._token = QLineEdit()
+            self._token.setEchoMode(QLineEdit.EchoMode.Password)
+            self._token.setPlaceholderText("Uses current user's Credential Manager when blank")
+            self._token.setToolTip("Token is used for this session only and is never saved in settings.")
+            endpoint_row.addWidget(self._token, 1)
             layout.addLayout(endpoint_row)
 
             media_row = QHBoxLayout()
@@ -124,7 +130,8 @@ def create_live_recognition_page(parent=None):
             layout.addWidget(self._details, 2)
 
         def _client(self) -> LocalApiClient:
-            return LocalApiClient(base_url=self._endpoint.text().strip())
+            token = self._token.text().strip() or None
+            return LocalApiClient(base_url=self._endpoint.text().strip(), token=token)
 
         def _choose_media(self) -> None:
             filename, _ = QFileDialog.getOpenFileName(
@@ -173,16 +180,18 @@ def create_live_recognition_page(parent=None):
                 return
             path = self._selected_path
             endpoint = self._endpoint.text().strip()
+            token = self._token.text().strip() or None
             self._start_task(
-                lambda: LocalApiClient(base_url=endpoint).process_media(path),
+                lambda: LocalApiClient(base_url=endpoint, token=token).process_media(path),
                 self._show_run,
                 "Uploading media and executing the 14-stage workflow...",
             )
 
         def _refresh_history(self) -> None:
             endpoint = self._endpoint.text().strip()
+            token = self._token.text().strip() or None
             self._start_task(
-                lambda: LocalApiClient(base_url=endpoint).list_runs(limit=50),
+                lambda: LocalApiClient(base_url=endpoint, token=token).list_runs(limit=50),
                 self._show_history,
                 "Loading persisted run history...",
             )
@@ -210,8 +219,9 @@ def create_live_recognition_page(parent=None):
                 return
             run_id = self._history.item(selected[0].row(), 0).text()
             endpoint = self._endpoint.text().strip()
+            token = self._token.text().strip() or None
             self._start_task(
-                lambda: LocalApiClient(base_url=endpoint).get_run(run_id),
+                lambda: LocalApiClient(base_url=endpoint, token=token).get_run(run_id),
                 self._show_run,
                 f"Loading run {run_id}...",
             )
@@ -238,6 +248,20 @@ def create_live_recognition_page(parent=None):
                 f"{len(stages)} persisted stage record(s)."
             )
             self._details.setPlainText(json.dumps(payload, ensure_ascii=False, indent=2))
-            self._refresh_history()
+            if self._last_run_id and self._history.findItems(
+                self._last_run_id, Qt.MatchFlag.MatchExactly
+            ):
+                return
+            asset = payload.get("asset", {})
+            values = [
+                self._last_run_id or "",
+                status,
+                asset.get("relative_path", ""),
+                payload.get("created_at", ""),
+                payload.get("pipeline_version", ""),
+            ]
+            self._history.insertRow(0)
+            for column, value in enumerate(values):
+                self._history.setItem(0, column, QTableWidgetItem(str(value or "")))
 
     return LiveRecognitionPage(parent)
