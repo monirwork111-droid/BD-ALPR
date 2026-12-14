@@ -317,6 +317,20 @@ def test_publisher_key_trust_rejects_fingerprint_mismatch(model_api) -> None:
 
 
 
+
+def _upload_license_evidence(app, package_id: str, version: str, document: bytes) -> dict:
+    async def run():
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            response = await client.post(
+                f"/api/v1/models/{package_id}/{version}/license-evidence/document",
+                content=document,
+                headers={**AUTH_HEADERS, "Content-Type": "application/pdf"},
+            )
+            assert response.status_code == 201, response.text
+            return response.json()
+    return asyncio.run(run())
+
 def test_license_evidence_requires_independent_approval_before_activation(model_api, tmp_path: Path) -> None:
     app, registry, _, private_key = model_api
     imported = _request(app, _model_zip(tmp_path / "license-gated.zip", private_key))
@@ -330,6 +344,12 @@ def test_license_evidence_requires_independent_approval_before_activation(model_
     assert blocked.status_code == 409
     assert "approved license evidence" in blocked.json()["detail"]
 
+    uploaded = _upload_license_evidence(
+        app,
+        "vehicle-detector",
+        "1.0.0",
+        b"%PDF-1.7\\nSigned test license evidence\\n%%EOF\\n",
+    )
     evidence = _json_request(
         app,
         "/api/v1/models/vehicle-detector/1.0.0/license-evidence",
@@ -341,8 +361,8 @@ def test_license_evidence_requires_independent_approval_before_activation(model_
             "commercial_use_allowed": True,
             "redistribution_allowed": True,
             "attribution_required": False,
-            "evidence_reference": "https://evidence.example.test/license-proof.pdf",
-            "evidence_sha256": "a" * 64,
+            "evidence_reference": uploaded["evidence_reference"],
+            "evidence_sha256": uploaded["evidence_sha256"],
             "submitted_by": "submitter-01",
         },
     )
