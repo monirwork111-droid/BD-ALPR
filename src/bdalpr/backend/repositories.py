@@ -82,9 +82,13 @@ _SHA256_PATTERN = re.compile(r"[0-9a-f]{64}")
 
 
 def _validate_visualization_asset(
-    session: Session, *, data: Mapping[str, Any], status: str
+    session: Session,
+    *,
+    run_id: UUID,
+    data: Mapping[str, Any],
+    status: str,
 ) -> None:
-    """Require visual evidence to point to a registered image with the same hash."""
+    """Require visual evidence to reference a hash-matched image linked to this run."""
     try:
         visualization = validate_stage_visualization(data, status)
     except VisualizationValidationError as exc:
@@ -98,6 +102,22 @@ def _validate_visualization_asset(
         raise RepositoryError("Stage visualization must reference a registered image asset.")
     if asset.sha256 != visualization.image_sha256:
         raise AssetConflictError("Stage visualization image SHA-256 does not match the registered asset.")
+    run = session.get(ProcessingRun, run_id)
+    if run is None:
+        raise RecordNotFoundError("Processing run was not found.")
+    source_id = str(run.asset_id)
+    metadata = asset.metadata_json or {}
+    linked_sources = set(metadata.get("source_asset_ids", []))
+    linked_sources.add(metadata.get("source_asset_id"))
+    linked_sources.update(
+        item.get("source_asset_id")
+        for item in metadata.get("derivations", [])
+        if isinstance(item, Mapping)
+    )
+    if asset.id != run.asset_id and source_id not in linked_sources:
+        raise RepositoryError(
+            "Stage visualization image asset is not provenance-linked to this processing run."
+        )
 
 
 def normalize_relative_asset_path(value: str) -> str:
@@ -270,7 +290,7 @@ def record_stage_execution(
     if data is not None and not isinstance(data, Mapping):
         raise RepositoryError("Stage data must be an object.")
     _validate_visualization_asset(
-        session, data=data or {}, status=status
+        session, run_id=run_id, data=data or {}, status=status
     )
     if metrics is not None and not isinstance(metrics, Mapping):
         raise RepositoryError("Stage metrics must be an object.")
@@ -402,7 +422,7 @@ def persist_pipeline_report(
         if not isinstance(data, Mapping) or not isinstance(metrics, Mapping):
             raise RepositoryError("Stage data and metrics must be objects.")
         _validate_visualization_asset(
-            session, data=data, status=stage_status
+            session, run_id=run_id, data=data, status=stage_status
         )
         try:
             payload_json = json.dumps(
