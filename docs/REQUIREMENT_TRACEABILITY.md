@@ -9,7 +9,9 @@
 | ENV-001c | hardware.py:get_gpu_info; Windows CIM adapter discovery | Mocked NVIDIA, AMD, Intel, Apple and Windows CIM tests | Existing candidate probes covered by run 49186157887; new Windows CIM integration requires fresh CI; no physical GPU verified | IN PROGRESS |
 | ENV-001d | windows_inventory.py driver version and WMI adapter memory field | CIM parsing tests | Driver version and adapter memory are best-effort; WMI AdapterRAM explicitly not trusted as VRAM. New tests pending CI. | IN PROGRESS |
 | ENV-001e | Not implemented | Runtime compatibility tests TBD | CUDA/ROCm/Intel framework checks not run | NOT STARTED |
-| ENV-001f | platform_profile.py | tests/test_platform_profile.py | 17/17 tests passed on windows-2022 and windows-2025 in run 49186157887; Ruff passed on both | TESTED |
+| ENV-001f | platform_profile.py | tests/test_platform_profile.py | Platform-profile tests passed in run 49186157887 on windows-2022 and windows-2025; later full CI run 49186771644 also passed 27 tests and Ruff on both | TESTED |
+| ENV-001g | windows_prerequisites.py runtime command inventory | tests/test_windows_prerequisites.py | Implemented; Windows CI runs 49186848570 and 49186868651 are pending verification | IN PROGRESS |
+| ENV-001h | windows_prerequisites.py service/listener inventory and find_port_conflicts | tests/test_windows_prerequisites.py | Read-only selected-service and TCP-listener inventory; conflicts require an explicit required-port list. CI pending | IN PROGRESS |
 | ENV-002 | Installer design not implemented | TBD | TBD | NOT STARTED |
 | COMPUTE-* | Not implemented | TBD | TBD | NOT STARTED |
 | HUB-* | Not implemented | TBD | TBD | NOT STARTED |
