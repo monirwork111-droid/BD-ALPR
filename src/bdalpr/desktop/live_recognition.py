@@ -88,6 +88,10 @@ def create_live_recognition_page(parent=None):
             self._run_button.setEnabled(False)
             self._run_button.clicked.connect(self._process_media)
             media_row.addWidget(self._run_button)
+            self._sample_button = QPushButton("Sample video frames")
+            self._sample_button.setEnabled(False)
+            self._sample_button.clicked.connect(self._sample_video_frames)
+            media_row.addWidget(self._sample_button)
             layout.addLayout(media_row)
 
             history_row = QHBoxLayout()
@@ -124,6 +128,13 @@ def create_live_recognition_page(parent=None):
             self._stages.horizontalHeader().setStretchLastSection(True)
             layout.addWidget(self._stages, 2)
 
+            self._frames = QTableWidget(0, 5)
+            self._frames.setHorizontalHeaderLabels(
+                ["Frame", "Timestamp (ms)", "Dimensions", "SHA-256", "Stored asset"]
+            )
+            self._frames.horizontalHeader().setStretchLastSection(True)
+            layout.addWidget(self._frames, 1)
+
             self._details = QPlainTextEdit()
             self._details.setReadOnly(True)
             self._details.setPlaceholderText(
@@ -152,10 +163,13 @@ def create_live_recognition_page(parent=None):
                 f"{self._selected_path.name} ({self._selected_path.stat().st_size:,} bytes)"
             )
             self._run_button.setEnabled(True)
+            self._sample_button.setEnabled(self._selected_path.suffix.lower() in {".mp4", ".avi"})
 
         def _set_busy(self, busy: bool, message: str) -> None:
             self._choose_button.setEnabled(not busy)
             self._run_button.setEnabled(not busy and self._selected_path is not None)
+            is_video = self._selected_path is not None and self._selected_path.suffix.lower() in {".mp4", ".avi"}
+            self._sample_button.setEnabled(not busy and is_video)
             self._refresh_button.setEnabled(not busy)
             self._open_button.setEnabled(not busy and bool(self._history.selectedItems()))
             self._status.setText(message)
@@ -192,6 +206,42 @@ def create_live_recognition_page(parent=None):
                 self._show_run,
                 "Uploading media and executing the 14-stage workflow...",
             )
+
+        def _sample_video_frames(self) -> None:
+            if self._selected_path is None or self._selected_path.suffix.lower() not in {".mp4", ".avi"}:
+                return
+            path = self._selected_path
+            endpoint = self._endpoint.text().strip()
+            token = self._token.text().strip() or None
+            self._start_task(
+                lambda: LocalApiClient(base_url=endpoint, token=token).process_video_frames(path),
+                self._show_sampled_frames,
+                "Uploading video, decoding bounded frames and saving derived assets...",
+            )
+
+        def _show_sampled_frames(self, payload: dict) -> None:
+            frames = payload.get("frames", [])
+            self._frames.setRowCount(len(frames))
+            for row, frame in enumerate(frames):
+                dimensions = f"{frame.get('width', '?')} × {frame.get('height', '?')}"
+                values = [
+                    frame.get("frame_index", ""),
+                    frame.get("timestamp_ms"),
+                    dimensions,
+                    frame.get("sha256", ""),
+                    frame.get("relative_path", ""),
+                ]
+                for column, value in enumerate(values):
+                    self._frames.setItem(
+                        row,
+                        column,
+                        QTableWidgetItem("—" if value is None else str(value)),
+                    )
+            self._status.setText(
+                f"Video sampling completed: {len(frames)} derived frame asset(s) registered. "
+                "This is frame extraction, not ALPR inference."
+            )
+            self._details.setPlainText(json.dumps(payload, ensure_ascii=False, indent=2))
 
         def _refresh_history(self) -> None:
             endpoint = self._endpoint.text().strip()
