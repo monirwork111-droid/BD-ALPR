@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import logging
 
+from bdalpr.desktop.diagnostics import create_diagnostics_worker
 from bdalpr.desktop.health import DesktopHealthSnapshot, get_desktop_health_snapshot
 from bdalpr.desktop.paths import AppPaths, get_app_paths
 from bdalpr.desktop.settings import DesktopSettings, SettingsError, save_settings
+from bdalpr.environment.windows_prerequisites import WindowsPrerequisiteInventory
 
 
 class MainWindow:
@@ -21,6 +23,7 @@ class MainWindow:
                 QMainWindow,
                 QPushButton,
                 QTabWidget,
+                QTextEdit,
                 QVBoxLayout,
                 QWidget,
             )
@@ -38,6 +41,8 @@ class MainWindow:
                 super().__init__()
                 self._settings = initial_settings or DesktopSettings()
                 self._app_paths = app_paths or get_app_paths()
+                self._diagnostics_worker = None
+                self._close_after_diagnostics = False
                 self.setWindowTitle("BD-ALPR Autonomous Learning AI")
                 self.resize(1120, 760)
                 self._tabs = QTabWidget()
@@ -67,7 +72,6 @@ class MainWindow:
                     ("Training", "Training jobs, datasets and checkpoints are not implemented in this build."),
                     ("Human Review", "Review queues and verified corrections are not implemented in this build."),
                     ("Model & Dataset Hub", "Model and dataset import, validation and versioning are not implemented in this build."),
-                    ("Diagnostics", "Detailed runtime compatibility and service diagnostics are not yet connected to this UI."),
                 )
                 for title, message in placeholders:
                     page = QWidget()
@@ -77,6 +81,27 @@ class MainWindow:
                     page_layout.addWidget(label)
                     page_layout.addStretch(1)
                     self._tabs.addTab(page, title)
+
+                diagnostics_page = QWidget()
+                diagnostics_layout = QVBoxLayout(diagnostics_page)
+                diagnostics_layout.addWidget(
+                    QLabel("Read-only Windows runtime, service and TCP listener inventory")
+                )
+                self._diagnostics_button = QPushButton("Run read-only diagnostics")
+                self._diagnostics_button.clicked.connect(self._start_diagnostics)
+                diagnostics_layout.addWidget(self._diagnostics_button)
+                self._diagnostics_status = QLabel(
+                    "Diagnostics have not been run. No services or network settings will be changed."
+                )
+                self._diagnostics_status.setWordWrap(True)
+                diagnostics_layout.addWidget(self._diagnostics_status)
+                self._diagnostics_output = QTextEdit()
+                self._diagnostics_output.setReadOnly(True)
+                self._diagnostics_output.setPlaceholderText(
+                    "Runtime commands, selected service metadata and TCP listeners will appear here."
+                )
+                diagnostics_layout.addWidget(self._diagnostics_output)
+                self._tabs.addTab(diagnostics_page, "Diagnostics")
 
                 settings_page = QWidget()
                 settings_layout = QVBoxLayout(settings_page)
@@ -107,6 +132,77 @@ class MainWindow:
                     "Desktop shell active — AI pipeline is not implemented; no camera or image is processed."
                 )
                 self._refresh_health()
+
+            def _start_diagnostics(self) -> None:
+                if self._diagnostics_worker is not None and self._diagnostics_worker.isRunning():
+                    self._diagnostics_status.setText("Diagnostics are already running.")
+                    return
+
+                self._diagnostics_button.setEnabled(False)
+                self._diagnostics_status.setText(
+                    "Collecting read-only Windows inventory in the background..."
+                )
+                self._diagnostics_output.clear()
+                worker = create_diagnostics_worker()
+                self._diagnostics_worker = worker
+                worker.completed.connect(self._show_diagnostics)
+                worker.failed.connect(self._show_diagnostics_error)
+                worker.finished.connect(self._diagnostics_finished)
+                worker.start()
+
+            def _show_diagnostics(self, inventory: WindowsPrerequisiteInventory | None) -> None:
+                if inventory is None:
+                    self._diagnostics_status.setText(
+                        "Windows inventory is unavailable on this host or the bounded PowerShell probe failed."
+                    )
+                    self._diagnostics_output.setPlainText(
+                        "No diagnostic data was returned. This probe does not install runtimes, "
+                        "start/stop services, or change firewall/network configuration."
+                    )
+                    return
+
+                lines = [
+                    f"Runtime/tool commands found: {len(inventory.runtimes)}",
+                    *(
+                        f"  {item.name}: {item.path}"
+                        for item in inventory.runtimes
+                    ),
+                    "",
+                    f"Selected services found: {len(inventory.services)}",
+                    *(
+                        f"  {item.name} | {item.status or 'Unknown'} | "
+                        f"start: {item.start_type or 'Unknown'} | "
+                        f"{item.display_name or 'No display name'}"
+                        for item in inventory.services
+                    ),
+                    "",
+                    f"TCP listeners found: {len(inventory.listeners)}",
+                ]
+                lines.extend(
+                    f"  {item.address}:{item.port} | PID {item.process_id or 'Unknown'} | "
+                    f"{item.process_name or 'Unknown process'}"
+                    for item in inventory.listeners[:50]
+                )
+                if len(inventory.listeners) > 50:
+                    lines.append(
+                        f"  ... {len(inventory.listeners) - 50} additional listeners omitted from display."
+                    )
+                self._diagnostics_status.setText(
+                    "Read-only inventory completed. Presence does not certify runtime compatibility."
+                )
+                self._diagnostics_output.setPlainText("\\n".join(lines))
+
+            def _show_diagnostics_error(self, message: str) -> None:
+                self._diagnostics_status.setText(message)
+
+            def _diagnostics_finished(self) -> None:
+                worker = self._diagnostics_worker
+                self._diagnostics_worker = None
+                self._diagnostics_button.setEnabled(True)
+                if worker is not None:
+                    worker.deleteLater()
+                if self._close_after_diagnostics:
+                    self.close()
 
             def _apply_theme(self) -> None:
                 from PySide6.QtWidgets import QApplication
@@ -152,6 +248,12 @@ class MainWindow:
                 self._health_label.setText(_format_health(snapshot))
 
             def closeEvent(self, event) -> None:
+                worker = self._diagnostics_worker
+                if worker is not None and worker.isRunning():
+                    self._close_after_diagnostics = True
+                    self.setEnabled(False)
+                    event.ignore()
+                    return
                 logging.getLogger("bdalpr").info("Desktop window close requested")
                 super().closeEvent(event)
 
