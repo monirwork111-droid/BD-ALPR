@@ -9,11 +9,10 @@
 Deliver one integrated Windows application through EXE and MSI. Both installers must install the same application version. Linux, macOS, Docker/cloud, web deployment and mobile targets are deferred until Windows release acceptance passes.
 
 ## Latest verified CI
-- GitHub Actions run 49192758915 (run 121) passed the standard Windows test and lint jobs on Windows Server 2022 and 2025: 55 pytest tests passed, 1 optional Qt test skipped, and Ruff reported "All checks passed" on each runner.
-- Dedicated PySide6 GUI smoke run 49192758915 passed 1/1 on both Windows Server 2022 and 2025; it verified seven-tab navigation, settings persistence and the Diagnostics tab's background inventory display.
-- Windows prerequisite inventory was separately verified in run 62 with 36/36 tests on both runners.
-- Standard tests: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49192758915
-- PySide6 GUI smoke: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49192758915
+- GitHub Actions run 49193741543 (run 136) passed the standard Windows test and lint jobs on Windows Server 2022 and 2025: 68 pytest tests passed, 2 optional tests skipped, and Ruff reported "All checks passed" on each runner.
+- Dedicated PySide6 GUI smoke run 49193741543 passed 1/1 on both Windows Server 2022 and 2025; it verified seven-tab navigation, settings persistence and the Diagnostics tab's background inventory display.
+- Dedicated PostgreSQL 16 integration job in run 49193741543 passed 1/1 against a disposable service database using the real psycopg 3 driver and SELECT 1.
+- Standard tests and PostgreSQL integration: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49193741543
 
 ## Implemented foundation
 - Read-only host profile detection for OS family, architecture and environment.
@@ -32,7 +31,8 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - The Settings tab now provides theme and log-level controls; startup loads saved preferences and uses safe defaults without overwriting invalid settings.
 - Rotating UTF-8 logs are bounded to 5 MiB per file with three backup files; startup, shutdown and window-close lifecycle events are logged.
 - Diagnostics tab runs the existing read-only Windows runtime/service/TCP listener inventory on a QThread worker, displays a bounded summary, and leaves the UI thread responsive. It performs no service, firewall or network changes.
-- Run 121 standard CI passed 55 tests and Ruff on both Windows runners; dedicated GUI smoke passed 1/1 on both runners, including background diagnostics and settings interaction.
+- Optional FastAPI backend added with loopback-only API launch, liveness/readiness endpoints, environment-only PostgreSQL URL configuration and a bounded SQLAlchemy/psycopg connection probe.
+- Run 136 standard CI passed 68 tests, 2 optional skips and Ruff on both Windows runners; dedicated GUI smoke passed 1/1 on both; PostgreSQL 16 integration passed 1/1.
 - Project requirements, architecture, traceability, security, dashboard and 14-module specifications.
 
 ## Current unverified changes
@@ -44,7 +44,7 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - Full Windows runtime compatibility checks for CUDA, ROCm, Intel and CPU inference; executable presence alone is not runtime compatibility.
 - Native Windows 10/11 validation of runtime/service/port inventory and real-world port ownership.
 - Production dashboard, analytics and diagnostic interpretation. The Diagnostics tab currently displays observed inventory only; it does not certify runtime compatibility or infer required-port conflicts.
-- Backend orchestration, PostgreSQL data layer, safe migrations and managed media/model storage.
+- SQLAlchemy application models, Alembic schema migrations, backend orchestration and managed media/model storage. PostgreSQL connection/readiness foundation is present, but no application schema is created yet.
 - Backup/restore and recovery workflows.
 - Adaptive CPU/GPU inference and training runtime, job queue and checkpoints.
 - Production implementations of all 14 independent AI modules.
@@ -54,10 +54,10 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - Clean Windows 10/11 x64 acceptance and release artifact verification.
 
 ## Next incomplete milestone
-1. Perform native Windows 10/11 x64 acceptance and verify user-profile permissions, settings persistence, log rotation and diagnostics.
-2. Add diagnostic interpretation only against explicit, documented application requirements; keep compatibility claims evidence-based.
-3. Add persistent database/backend orchestration, backup/recovery, adaptive inference and the 14 AI modules.
-4. Build and test EXE and MSI only after the application lifecycle and data safety are in place.
+1. Add SQLAlchemy models and Alembic migrations for immutable source assets, processing runs, stage evidence, review decisions and audit events; verify migration/rollback against PostgreSQL 16.
+2. Add managed filesystem media/model storage with content hashes, path containment and atomic writes, then backup/restore preflight.
+3. Perform native Windows 10/11 x64 acceptance for permissions, settings, logs and diagnostics.
+4. Continue backend orchestration, adaptive inference and the 14 AI modules; build EXE/MSI after lifecycle and data safety are in place.
 
 ## Safety and verification
 - Environment inspection is read-only by default.
