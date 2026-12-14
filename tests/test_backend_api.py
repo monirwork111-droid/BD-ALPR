@@ -444,3 +444,53 @@ def test_upload_returns_orphan_details_when_compensating_cleanup_fails(
             assert orphan.read() == content
     finally:
         engine.dispose()
+
+
+
+def test_authenticated_reconciliation_report_is_read_only(tmp_path) -> None:
+    engine, service = create_test_backend()
+    store = AssetStore(tmp_path / "assets")
+    orphan = store.store_bytes("orphan/orphan.jpg", b"orphan-data")
+    modified = store.store_bytes("modified/frame.jpg", b"actual-image")
+    service.register_asset(
+        sha256="a" * 64,
+        relative_path="missing/missing.jpg",
+        media_type="image/jpeg",
+        size_bytes=12,
+    )
+    service.register_asset(
+        sha256="b" * 64,
+        relative_path=modified.relative_path,
+        media_type="image/jpeg",
+        size_bytes=999,
+    )
+    app = create_app(
+        backend_service=service,
+        api_token=API_TOKEN,
+        asset_store=store,
+    )
+    try:
+        unauthorized = request_response(
+            app,
+            "/api/v1/assets/reconciliation",
+            headers={},
+        )
+        assert unauthorized.status_code == 401
+
+        response = request_response(app, "/api/v1/assets/reconciliation")
+        assert response.status_code == 200, response.json()
+        report = response.json()
+        assert report["is_clean"] is False
+        assert report["orphaned_files_count"] == 1
+        assert report["orphaned_files"][0]["relative_path"] == orphan.relative_path
+        assert report["missing_files_count"] == 1
+        assert report["missing_files"][0]["relative_path"] == "missing/missing.jpg"
+        assert report["mismatched_files_count"] == 1
+        assert report["mismatched_files"][0]["relative_path"] == modified.relative_path
+
+        with store.open_asset(orphan.relative_path) as source:
+            assert source.read() == b"orphan-data"
+        with store.open_asset(modified.relative_path) as source:
+            assert source.read() == b"actual-image"
+    finally:
+        engine.dispose()
