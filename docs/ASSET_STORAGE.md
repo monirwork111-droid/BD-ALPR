@@ -60,3 +60,14 @@ The authenticated `GET /api/v1/assets/reconciliation?limit=100` endpoint exposes
 - `tests/test_asset_store.py`: streaming round-trip, SHA-256, no-overwrite behavior, size limits, invalid streams, unsafe paths, missing-root reads, symlink rejection and hash-guarded cleanup.
 - `tests/test_asset_ingestion.py`: still-image signature/decoder validation, unknown-type rejection, hash/metadata registration, database-conflict cleanup, orphan reporting when cleanup fails, and size-limit enforcement.
 - `tests/test_video_ingestion.py`: AVI/MP4 container matching, first-frame decoding, duration/dimension metadata, empty streams, invalid frames, pixel limits and missing-decoder behavior.
+
+
+## Derived video-frame persistence
+
+`VideoFramePersistenceService` persists output from `sample_video_frames()` as ordinary immutable PNG media assets. It verifies the PNG bytes with the image decoder, checks the recorded dimensions and SHA-256, enforces a total derived-byte budget, and stores provenance metadata (`source_asset_id`, frame index and decoder timestamp) in the asset record. The original video is never modified.
+
+Derived paths are content-addressed within the source-video namespace. Identical frame bytes from different timestamps share one immutable stored asset, while the returned frame references retain their individual frame index and timestamp. Repeated calls verify and reuse existing content instead of overwriting it.
+
+Each frame's file and database registration use the existing filesystem/database compensation pattern and commit independently. A failure part-way through a batch can leave earlier frames registered; retrying the same batch is idempotent. A failed database registration triggers hash-guarded cleanup, and an unsafe/failed cleanup reports the orphan for manual reconciliation. This service is a storage-layer capability only: no API endpoint or desktop action invokes it yet, and automated retention/deletion is not provided.
+
+Tests are committed in `tests/test_video_frame_persistence.py`; runner-backed CI verification is pending.
