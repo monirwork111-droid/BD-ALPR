@@ -18,7 +18,6 @@ from bdalpr.backend.models import (
 )
 from bdalpr.backend.services import BackendService
 
-
 API_TOKEN = "bdalpr-test-api-token-" + ("x" * 40)
 AUTH_HEADERS = {"Authorization": f"Bearer {API_TOKEN}"}
 
