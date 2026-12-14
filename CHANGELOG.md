@@ -19,3 +19,7 @@ All notable project changes are recorded here. This project is under active deve
 - Added BackendService transaction ownership for asset registration, processing runs, stage evidence, human review and audit events.
 - Run 49196268807 passed 97 tests, 2 optional skips and Ruff on both Windows Server 2022 and 2025. PostgreSQL 16 integration passed 1/1 and verified service transactions with schema upgrade/downgrade; PySide6 GUI smoke passed 1/1 on both Windows runners.
 - Added strict FastAPI request schemas and loopback workflow routes for asset, run, stage, review and audit creation. Route-specific CI tests are pending; authentication/authorization, managed file storage and backup/restore remain unimplemented.
+
+- Added bearer-token protection for workflow write routes using environment-only BDALPR_API_TOKEN, minimum token length and constant-time comparison. Individual user identity/RBAC is still outstanding.
+- Added an atomic human-review-plus-audit service operation; review and audit records share one commit/rollback boundary.
+- Added AssetStore with bounded streaming writes, SHA-256, path containment, symlink rejection, fsync and atomic no-overwrite publication. API/database ingestion integration and CI verification remain pending.

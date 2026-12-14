@@ -34,9 +34,11 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - Optional FastAPI backend added with loopback-only API launch, liveness/readiness endpoints, environment-only PostgreSQL URL configuration and a bounded SQLAlchemy/psycopg connection probe.
 - Initial SQLAlchemy models and Alembic migration now cover media asset metadata, processing runs, per-stage evidence, human review decisions and audit events.
 - Transaction-scoped repository functions register assets idempotently, validate relative paths, create processing runs, record stage evidence/reviews and append audit events. Repositories flush but do not commit; the caller owns transaction boundaries.
-- BackendService now owns commit/rollback boundaries for each core operation using expire_on_commit=False sessions.
-- Initial FastAPI workflow routes and strict request schemas now expose asset registration, processing-run creation, stage evidence, human review and audit-event append. Conflict, missing-record, invalid-input and missing-database errors map to explicit HTTP responses; API remains loopback-only and has no authentication/authorization yet.
-- Run 168 verified the service workflow against PostgreSQL 16 and both Windows CI test suites; the newly added route-specific tests are queued for the next CI run.
+- BackendService owns commit/rollback boundaries for core operations using expire_on_commit=False sessions; human review and its audit event are written atomically.
+- FastAPI workflow routes and strict request schemas expose asset registration, processing-run creation, stage evidence, human review and audit-event append. Repository conflicts, missing records and invalid input map to explicit HTTP errors.
+- Every workflow write route requires an environment-provisioned bearer token (minimum 32 characters, constant-time comparison); health endpoints remain read-only. Audit actor is currently the service identity local-user; per-user identity and RBAC are not implemented.
+- Added AssetStore for bounded streaming writes, SHA-256 calculation, path containment, symlink rejection and atomic no-overwrite publication. It is not yet integrated with the asset API/database transaction or retention management.
+- Run 168 verified the service workflow against PostgreSQL 16 and both Windows CI test suites. New API authentication/routes, atomic review audit and AssetStore tests are awaiting CI verification.
 - Asset path validation rejects absolute paths, traversal, NUL/control characters, Windows reserved device names and ambiguous trailing dot/space segments.
 - A transaction-owning BackendService facade now commits successful operations and rolls back failures; it requires a session factory configured with expire_on_commit=False.
 - Run 168 standard CI passed 97 tests, 2 optional skips and Ruff on both Windows runners; dedicated GUI smoke passed 1/1 on both; PostgreSQL 16 integration verified the complete repository/service flow and migration rollback.
@@ -46,6 +48,7 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - Real Qt window creation is verified on Windows Server 2022/2025 CI runners, but clean native Windows 10 and Windows 11 client acceptance has not yet been performed.
 - Native physical Windows 10/11 host inventory has not yet been manually validated; CI tests run on Windows Server 2022/2025 and use mocked PowerShell/CIM payloads.
 - Executable discovery confirms only command presence/path; CUDA, ROCm, Intel and CPU inference framework compatibility remains unverified.
+- Newly added authenticated workflow API and atomic AssetStore tests are pending CI; managed storage is not yet connected to database asset registration.
 
 ## Not implemented
 - Full Windows runtime compatibility checks for CUDA, ROCm, Intel and CPU inference; executable presence alone is not runtime compatibility.

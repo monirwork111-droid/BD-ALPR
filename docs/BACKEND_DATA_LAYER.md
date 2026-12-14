@@ -90,25 +90,26 @@ The local FastAPI app exposes these initial JSON routes:
 
 Request schemas reject unknown fields and enforce bounds before service calls. Repository errors map to HTTP 409 for asset conflicts, 404 for missing records and 422 for invalid repository input. Database configuration absence fails closed with HTTP 503. API tests use an isolated SQLite database; PostgreSQL CI separately verifies the service transaction workflow against PostgreSQL 16.
 
-These routes are initial local workflow primitives, not a complete production API: authentication/authorization, user identity, pagination/query routes, processing orchestration, atomic multi-record business workflows and API rate limiting remain outstanding.
+All write routes require Authorization: Bearer <token>. The token is read from BDALPR_API_TOKEN and must be at least 32 characters; comparisons use constant-time comparison. Health routes are read-only and do not require the token. The current bearer token is a local service credential, not individual user authentication: review reviewer_id remains supplied as review metadata, while audit actor identity is recorded as local-user. RBAC, per-user identity, pagination/query routes, processing orchestration and API rate limiting remain outstanding.
 
 ## Safety and current limitations
 
 - The API starts only when explicitly launched; the desktop application does not auto-start it.
-- The service binds to loopback only. Do not change this to a public/LAN bind without authentication, authorization, TLS and an explicit security review.
+- The service binds to loopback only. Write routes require the environment-provisioned bearer token. Do not change this to a public/LAN bind without user authentication, authorization, TLS and an explicit security review.
+- bd-alpr-api refuses to start if BDALPR_API_TOKEN is missing or shorter than 32 characters. bdalpr.backend.auth.generate_api_token() can create a high-entropy token; secure provisioning through Windows Credential Manager is not yet integrated.
 - The service does not create databases, install PostgreSQL, create Windows services, run migrations or modify firewall rules.
 - Readiness proves only that a configured database answers `SELECT 1`; it does not prove that the application schema is migrated or usable.
 - Windows CI validates URL policy, engine options and health behavior. Run 49193741543 also passed a dedicated PostgreSQL 16 service integration test (1/1) using the real psycopg 3 driver and `SELECT 1`.
 - The PostgreSQL integration job is infrastructure testing only; it does not make Linux a supported application delivery target.
 - PostgreSQL 16 CI verifies connectivity and the initial schema upgrade/downgrade. It does not verify full processing workflows, concurrency behavior, backups, recovery or production database provisioning.
 - Audit events are append-oriented by application design; database-level immutability enforcement is not implemented.
-- Media asset paths are stored as validated relative references, but actual filesystem path containment, symlink defense, atomic file writes and content verification are not implemented yet.
-- The transaction-owning service facade is implemented, but its operations are not yet exposed through production API routes.
-- Local API authentication/authorization for write operations is not implemented; the current health-only API remains loopback-only.
+- bdalpr.storage.AssetStore now supports bounded streaming writes (2 GiB default limit), SHA-256 calculation, normalized relative paths, root/parent symlink rejection, same-directory temporary files, fsync and atomic no-overwrite publication. Read paths are checked for symlink/path escape. These storage tests are awaiting CI verification.
+- AssetStore is not yet integrated with an upload endpoint or the database asset-registration transaction; orphan reconciliation, content-type verification, retention and model/dataset storage remain outstanding.
+- Initial service operations are exposed through authenticated local API routes. The routes are not a complete production API and do not yet orchestrate the ALPR pipeline.
 
 ## Next data-layer work
 
-1. Design local API authentication and expose service operations through validated loopback routes.
-2. Add managed filesystem storage with path containment, symlink defense, content hashes, atomic no-overwrite writes and retention policy.
+1. Verify authenticated API routes and AssetStore tests in Windows CI; integrate streaming ingestion with database registration and orphan reconciliation.
+2. Add managed model/dataset storage, content-type verification and retention policy.
 3. Implement encrypted backup/restore with preflight validation and explicit approval before overwrite.
 4. Decide and test the Windows local PostgreSQL provisioning and lifecycle model before packaging it in EXE/MSI.

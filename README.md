@@ -19,6 +19,8 @@ Latest CI run 49196268807 passed: Windows Server 2022/2025 each passed 97 tests,
 - [Windows release plan](docs/WINDOWS_RELEASE_PLAN.md)
 - [Windows desktop shell](docs/WINDOWS_DESKTOP_SHELL.md)
 - [Backend and PostgreSQL data layer](docs/BACKEND_DATA_LAYER.md)
+- [Security and data protection](docs/SECURITY.md)
+- [Managed asset storage](docs/ASSET_STORAGE.md)
 - [Project state](docs/PROJECT_STATE.md)
 - [Requirements](docs/REQUIREMENTS.md)
 - [Requirement traceability](docs/REQUIREMENT_TRACEABILITY.md)
