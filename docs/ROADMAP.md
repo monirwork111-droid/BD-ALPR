@@ -61,7 +61,8 @@ Each module requires its own model/config/dataset/version, training and evaluati
 
 ## Phase 6 — Unified product experience
 - [ ] Complete the remaining 15 dashboard areas/pages; the initial AI Pipeline page and 14 module View dialogs are implemented but await CI verification.
-- [ ] Live image/video/camera ingestion and stage-by-stage visual evidence.
+- [x] Desktop image/video file upload and persisted stage-status/detail inspection (CI verification pending).
+- [ ] Camera capture, decoded frame sampling and stage-by-stage visual evidence previews.
 - [ ] Training Center, Learning Center, Human Review, Dataset Manager and Universal Model Hub.
 - [ ] Performance analytics, diagnostics, logs/audit, settings and notifications.
 - [ ] Adaptive CPU/GPU runtime selection only after backend compatibility checks.
