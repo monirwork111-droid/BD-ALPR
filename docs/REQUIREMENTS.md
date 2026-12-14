@@ -2,6 +2,15 @@
 
 Statuses: NOT STARTED, IN PROGRESS, IMPLEMENTED, TESTED, BLOCKED, NOT APPLICABLE. TESTED requires evidence.
 
+## Windows packaging and release
+- WIN-PACK-001: Produce a standalone Windows x64 desktop executable that bundles the required Python and Qt runtime dependencies.
+- WIN-PACK-002: Produce an EXE setup installer for the same application payload.
+- WIN-PACK-003: Produce an x64 MSI installer from the same application payload and version.
+- WIN-PACK-004: Support installation to Program Files, Start Menu shortcuts, repair/upgrade and clean uninstall without deleting user data.
+- WIN-PACK-005: Generate SHA-256 checksums and retain release artifacts in CI.
+- WIN-PACK-006: Verify fresh installation and application launch on clean Windows 10 and Windows 11 x64 systems.
+- WIN-PACK-007: Sign installers only when an authorized code-signing identity is available.
+
 ## Windows desktop shell
 - DESKTOP-001: Provide a launchable Windows desktop shell with startup/shutdown lifecycle, host health summary, navigation, settings/log integration and explicit feature readiness states. The initial shell must not imply that unimplemented ALPR features are operational.
 
