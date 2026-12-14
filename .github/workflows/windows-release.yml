@@ -23,6 +23,7 @@ jobs:
     env:
       QT_QPA_PLATFORM: offscreen
       APP_VERSION: "0.1.0"
+      UPGRADE_TEST_VERSION: "0.1.1"
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -74,48 +75,59 @@ jobs:
           if (-not (Test-Path $iscc)) { throw "Inno Setup compiler not found: $iscc" }
           & $iscc "/DAppVersion=$env:APP_VERSION" "packaging/BD-ALPR.iss"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $iscc "/DAppVersion=$env:UPGRADE_TEST_VERSION" "packaging/BD-ALPR.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Install WiX Toolset v5 and build MSI
         shell: pwsh
         run: |
           dotnet tool install --global wix --version 5.0.2
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $env:PATH += ";$env:USERPROFILE\.dotnet\tools"
-          wix build -arch x64 -d AppVersion=$env:APP_VERSION -d PublishDir="$((Resolve-Path 'dist/app/BD-ALPR').Path)" -o "dist/installer/BD-ALPR-$env:APP_VERSION-x64.msi" packaging/Product.wxs
+          $payload = "$((Resolve-Path 'dist/app/BD-ALPR').Path)"
+          wix build -arch x64 -d AppVersion=$env:APP_VERSION -d PublishDir="$payload" -o "dist/installer/BD-ALPR-$env:APP_VERSION-x64.msi" packaging/Product.wxs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Install, launch and uninstall setup EXE
+          wix build -arch x64 -d AppVersion=$env:UPGRADE_TEST_VERSION -d PublishDir="$payload" -o "dist/installer/BD-ALPR-$env:UPGRADE_TEST_VERSION-x64.msi" packaging/Product.wxs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Install, upgrade, launch and uninstall setup EXE
         shell: pwsh
         run: |
           $setup = (Resolve-Path "dist/installer/BD-ALPR-Setup-$env:APP_VERSION.exe").Path
+          $upgradeSetup = (Resolve-Path "dist/installer/BD-ALPR-Setup-$env:UPGRADE_TEST_VERSION.exe").Path
           $installDir = "C:\BDALPR-Setup-Install-Test"
           $installer = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/DIR=$installDir" -Wait -PassThru
           if ($installer.ExitCode -ne 0) { throw "Setup EXE installation failed: $($installer.ExitCode)" }
+          $upgrade = Start-Process -FilePath $upgradeSetup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/DIR=$installDir" -Wait -PassThru
+          if ($upgrade.ExitCode -ne 0) { throw "Setup EXE in-place upgrade failed: $($upgrade.ExitCode)" }
           $installedExe = Join-Path $installDir "BD-ALPR.exe"
-          if (-not (Test-Path $installedExe)) { throw "Setup EXE did not install the application executable." }
+          if (-not (Test-Path $installedExe)) { throw "Setup EXE upgrade did not retain the application executable." }
           $app = Start-Process -FilePath $installedExe -PassThru
           Start-Sleep -Seconds 6
           $app.Refresh()
-          if ($app.HasExited) { throw "Application failed to start from the setup EXE installation." }
+          if ($app.HasExited) { throw "Application failed to start after setup EXE upgrade." }
           Stop-Process -Id $app.Id -Force
           $uninstaller = Join-Path $installDir "unins000.exe"
           if (-not (Test-Path $uninstaller)) { throw "Setup EXE uninstaller was not installed." }
           $remove = Start-Process -FilePath $uninstaller -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
           if ($remove.ExitCode -ne 0 -or (Test-Path $installDir)) { throw "Setup EXE uninstall verification failed." }
-      - name: Install, repair, launch and uninstall MSI
+      - name: Install, upgrade, repair, launch and uninstall MSI
         shell: pwsh
         run: |
           $msi = (Resolve-Path "dist/installer/BD-ALPR-$env:APP_VERSION-x64.msi").Path
+          $upgradeMsi = (Resolve-Path "dist/installer/BD-ALPR-$env:UPGRADE_TEST_VERSION-x64.msi").Path
           $install = Start-Process msiexec.exe -ArgumentList "/i", $msi, "/qn", "/norestart" -Wait -PassThru
           if ($install.ExitCode -notin @(0, 3010)) { throw "MSI installation failed: $($install.ExitCode)" }
+          $upgrade = Start-Process msiexec.exe -ArgumentList "/i", $upgradeMsi, "/qn", "/norestart" -Wait -PassThru
+          if ($upgrade.ExitCode -notin @(0, 3010)) { throw "MSI major upgrade failed: $($upgrade.ExitCode)" }
           $installedExe = "$env:ProgramFiles\BD-ALPR\BD-ALPR.exe"
-          if (-not (Test-Path $installedExe)) { throw "MSI did not install the application executable." }
-          $repair = Start-Process msiexec.exe -ArgumentList "/famus", $msi, "/qn", "/norestart" -Wait -PassThru
+          if (-not (Test-Path $installedExe)) { throw "MSI upgrade did not install the application executable." }
+          $repair = Start-Process msiexec.exe -ArgumentList "/famus", $upgradeMsi, "/qn", "/norestart" -Wait -PassThru
           if ($repair.ExitCode -notin @(0, 3010)) { throw "MSI repair failed: $($repair.ExitCode)" }
           $app = Start-Process -FilePath $installedExe -PassThru
           Start-Sleep -Seconds 6
           $app.Refresh()
-          if ($app.HasExited) { throw "Application failed to start from MSI installation." }
+          if ($app.HasExited) { throw "Application failed to start after MSI upgrade." }
           Stop-Process -Id $app.Id -Force
-          $remove = Start-Process msiexec.exe -ArgumentList "/x", $msi, "/qn", "/norestart" -Wait -PassThru
+          $remove = Start-Process msiexec.exe -ArgumentList "/x", $upgradeMsi, "/qn", "/norestart" -Wait -PassThru
           if ($remove.ExitCode -notin @(0, 3010)) { throw "MSI uninstall failed: $($remove.ExitCode)" }
           if (Test-Path "$env:ProgramFiles\BD-ALPR") { throw "MSI uninstall left the application installation directory." }
       - name: Verify installer outputs and generate checksums
@@ -128,6 +140,8 @@ jobs:
             if ((Get-Item $file).Length -lt 100KB) { throw "Artifact is unexpectedly small: $file" }
           }
           Get-FileHash $setup,$msi -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  $($_.Path | Split-Path -Leaf)" } | Set-Content dist/installer/SHA256SUMS.txt
+          Remove-Item "dist/installer/BD-ALPR-Setup-$env:UPGRADE_TEST_VERSION.exe" -ErrorAction SilentlyContinue
+          Remove-Item "dist/installer/BD-ALPR-$env:UPGRADE_TEST_VERSION-x64.msi" -ErrorAction SilentlyContinue
       - name: Upload Windows release artifacts
         uses: actions/upload-artifact@v4
         with:
