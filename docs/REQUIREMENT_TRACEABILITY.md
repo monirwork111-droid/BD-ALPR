@@ -7,7 +7,8 @@
 | ENV-001a | `system_info.py` | `tests/test_system_info.py` | CI run pending for latest change; prior baseline CI passed | IMPLEMENTED |
 | ENV-001b | `hardware.py:get_storage_info` | Storage success and unavailable-path unit tests | CI run pending | IMPLEMENTED |
 | ENV-001c | `hardware.py:get_gpu_info` | NVIDIA, AMD, Intel Linux, Apple Silicon candidate, no-tool and probe-failure unit tests | CI run pending; tests use mocked OS utilities, not physical hardware | IMPLEMENTED |
-| ENV-001d | Partial NVIDIA driver/VRAM; AMD/Intel/Apple details may be unavailable | Vendor-specific tests | Runtime utility output only; coverage and platform matrix incomplete | IN PROGRESS |\n| ENV-001f | `platform_profile.py` | `tests/test_platform_profile.py` | Six mocked tests added for Windows/Linux/WSL/container/macOS/unknown profile behavior; CI pending | IMPLEMENTED |
+| ENV-001d | Partial NVIDIA driver/VRAM; AMD/Intel/Apple details may be unavailable | Vendor-specific tests | Runtime utility output only; coverage and platform matrix incomplete | IN PROGRESS |
+| ENV-001f | `platform_profile.py` | `tests/test_platform_profile.py` | Six mocked tests added for Windows/Linux/WSL/container/macOS/unknown profile behavior; CI pending | IMPLEMENTED |
 | ENV-001e | Not implemented | Runtime compatibility tests TBD | CUDA/ROCm/MPS/Intel framework checks not yet run | NOT STARTED |
 | ENV-002 | Installer design not implemented | TBD | TBD | NOT STARTED |
 | COMPUTE-* | Not implemented | TBD | TBD | NOT STARTED |
