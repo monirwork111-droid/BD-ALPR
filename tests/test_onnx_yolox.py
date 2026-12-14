@@ -4,13 +4,19 @@ from __future__ import annotations
 
 from io import BytesIO
 from pathlib import Path
+from uuid import uuid4
+import hashlib
 
 import numpy as np
 import pytest
 from PIL import Image
 
 from bdalpr.alpr.detection.onnx_yolox import OnnxRuntimeYoloXPredictor
-from bdalpr.alpr.detection.vehicle_detection import VehicleDetectionError
+from bdalpr.alpr.detection.vehicle_detection import (
+    VehicleDetectionError,
+    VehicleDetectionService,
+)
+from bdalpr.pipeline import StageStatus
 from bdalpr.hub.manifest import ModelPackageManifest, PackageFormat
 
 
@@ -85,7 +91,7 @@ def _manifest() -> ModelPackageManifest:
         package_id="bd-vehicle-yolox",
         version="1.0.0-test",
         format=PackageFormat.ONNX,
-        architecture="yolo",
+        architecture="yolox",
         runtime="onnxruntime",
         weights_path="vehicle.onnx",
         weights_sha256="a" * 64,
@@ -227,3 +233,38 @@ def test_model_input_schema_must_declare_supported_preprocessing():
     predictor = OnnxRuntimeYoloXPredictor(ort_module=FakeOrt(_output()))
     with pytest.raises(VehicleDetectionError, match="NCHW"):
         predictor.load(Path("model.onnx"), manifest=invalid, requested_device="cpu")
+
+
+
+def test_verified_onnx_predictor_integrates_with_vehicle_detection_stage(tmp_path):
+    weights = b"verified-test-onnx"
+    weights_path = tmp_path / "vehicle.onnx"
+    weights_path.write_bytes(weights)
+    manifest = _manifest()
+    from dataclasses import replace
+    manifest = replace(
+        manifest,
+        weights_sha256=hashlib.sha256(weights).hexdigest(),
+    )
+    ort = FakeOrt(_output())
+    predictor = OnnxRuntimeYoloXPredictor(ort_module=ort)
+    service = VehicleDetectionService(
+        manifest=manifest,
+        weights_root=tmp_path,
+        predictor=predictor,
+        requested_device="cpu",
+        available_devices=("cpu",),
+    )
+    image = _png()
+    result = service.detect(
+        image,
+        image_asset_id=str(uuid4()),
+        image_sha256=hashlib.sha256(image).hexdigest(),
+    )
+    assert result.status is StageStatus.COMPLETED
+    assert result.stage_key == "vehicle_detection"
+    assert result.model_version == manifest.version
+    assert result.metrics["detection_count"] == 2
+    assert result.metrics["device"] == "cpu"
+    assert result.data["detections"][0]["label"] == "car"
+    assert result.data["visualization"]["image_sha256"] == hashlib.sha256(image).hexdigest()
