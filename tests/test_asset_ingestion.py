@@ -80,7 +80,7 @@ def test_database_conflict_rolls_back_stored_file(tmp_path) -> None:
     content = b"\x89PNG\r\n\x1a\n" + b"same-image-bytes"
     try:
         first = ingestion.ingest_stream("incoming/first.png", io.BytesIO(content))
-        with pytest.raises(AssetConflictError, match="already assigned"):
+        with pytest.raises(AssetConflictError, match="another path"):
             ingestion.ingest_stream("incoming/second.png", io.BytesIO(content))
 
         store = AssetStore(tmp_path / "assets")
