@@ -149,7 +149,7 @@ class VehicleDetectionService:
         maximum_input_bytes: int = 64 * 1024 * 1024,
         maximum_detections: int = 500,
         supported_runtimes: Sequence[str] = ("onnxruntime",),
-        supported_architectures: Sequence[str] = ("yolo",),
+        supported_architectures: Sequence[str] = ("yolo", "yolox"),
     ) -> None:
         if (
             isinstance(confidence_threshold, bool)
