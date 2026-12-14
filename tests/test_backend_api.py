@@ -34,7 +34,13 @@ def request_response(
     async def request():
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
-            return await client.request(method, path, json=payload, headers=headers)
+            request_headers = AUTH_HEADERS if headers is None else headers
+            return await client.request(
+                method,
+                path,
+                json=payload,
+                headers=request_headers,
+            )
 
     return asyncio.run(request())
 
@@ -90,6 +96,7 @@ def test_default_workflow_routes_fail_closed_without_api_token(monkeypatch) -> N
         create_app(),
         "/api/v1/assets",
         method="POST",
+        headers={},
         payload={
             "sha256": "a" * 64,
             "relative_path": "input/a.jpg",
@@ -248,5 +255,45 @@ def test_api_maps_conflict_missing_records_and_validation_errors() -> None:
         assert invalid.status_code == 422
         with Session(engine) as session:
             assert session.scalar(select(func.count()).select_from(MediaAsset)) == 1
+    finally:
+        engine.dispose()
+
+
+
+def test_workflow_routes_reject_missing_and_invalid_bearer_tokens() -> None:
+    engine, service = create_test_backend()
+    app = create_app(backend_service=service, api_token=API_TOKEN)
+    payload = {
+        "sha256": "e" * 64,
+        "relative_path": "incoming/auth-test.jpg",
+        "media_type": "image/jpeg",
+        "size_bytes": 1,
+    }
+    try:
+        missing = request_response(
+            app,
+            "/api/v1/assets",
+            method="POST",
+            headers={},
+            payload=payload,
+        )
+        invalid = request_response(
+            app,
+            "/api/v1/assets",
+            method="POST",
+            headers={"Authorization": "Bearer incorrect-token"},
+            payload=payload,
+        )
+        accepted = request_response(
+            app,
+            "/api/v1/assets",
+            method="POST",
+            headers=AUTH_HEADERS,
+            payload=payload,
+        )
+
+        assert missing.status_code == 401
+        assert invalid.status_code == 401
+        assert accepted.status_code == 201
     finally:
         engine.dispose()
