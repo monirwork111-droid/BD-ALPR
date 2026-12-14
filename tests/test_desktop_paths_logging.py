@@ -1,4 +1,3 @@
-import logging
 from pathlib import Path
 
 from bdalpr.desktop import logging_config, paths
