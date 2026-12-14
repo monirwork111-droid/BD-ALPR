@@ -100,6 +100,17 @@
 - Production API routes/authentication, managed file storage, backup/restore and native Windows 10/11 acceptance remain outstanding.
 - Next: design local API authentication, then expose validated service operations and implement safe filesystem asset storage.
 
+## 2026-12-14 — Authenticated local workflow API and AssetStore
+- Added environment-provisioned bearer authentication to all workflow write routes. Tokens must be at least 32 characters and are checked with a constant-time comparison; health endpoints remain unauthenticated.
+- The local API refuses to start without `BDALPR_API_TOKEN` and binds to `127.0.0.1` only. Windows Credential Manager and per-user identity/RBAC are not implemented.
+- Removed client-supplied audit actor identity; the current audit actor is the fixed `local-user` service identity. Review decisions and their audit event are committed atomically.
+- Added a streaming AssetStore with SHA-256 calculation, a 2 GiB default size limit, relative path containment, symlink rejection, temporary-file fsync and atomic no-overwrite publication.
+- Added AssetStore tests for streaming/readback, conflict/no-overwrite, size limits, empty/non-bytes input, path traversal and symlink escapes.
+- Fixed FastAPI test database isolation with SQLite StaticPool and verified authenticated API routes on both Windows runners.
+- Run 49198166372 passed 113 tests, 2 optional skips and Ruff on Windows Server 2022/2025; PySide6 GUI smoke passed 1/1 on both; PostgreSQL 16 integration passed.
+- AssetStore is not yet joined transactionally with database metadata registration; no API file-upload route, orphan cleanup, retention or backup/restore exists yet.
+- Next: integrate streamed file storage and metadata registration with cleanup/rollback, then add secure Windows token provisioning and per-user authorization.
+
 ## Log template
 ### YYYY-MM-DD — Milestone
 - Scope:
