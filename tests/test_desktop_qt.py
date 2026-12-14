@@ -24,7 +24,7 @@ def test_qt_desktop_window_creates_navigation_and_honest_placeholders(tmp_path) 
     )
     logger = configure_logging(app_paths)
     application = QApplication.instance() or QApplication([])
-    window = MainWindow()
+    window = MainWindow(paths=app_paths)
     tabs = window.findChild(QTabWidget)
 
     assert window.windowTitle() == "BD-ALPR Autonomous Learning AI"
