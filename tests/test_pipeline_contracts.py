@@ -16,7 +16,11 @@ from bdalpr.pipeline import (
 )
 
 
-def _complete(stage_key: str, context: PipelineContext, previous: dict[str, StageResult]) -> StageResult:
+def _complete(
+    stage_key: str,
+    context: PipelineContext,
+    previous: dict[str, StageResult],
+) -> StageResult:
     return StageResult(
         stage_key=stage_key,
         status=StageStatus.COMPLETED,
