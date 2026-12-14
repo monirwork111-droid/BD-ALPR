@@ -1,7 +1,7 @@
 # Changelog
 
 ## 2026-12-14 — Windows acceptance policy correction
-- Fixed the read-only acceptance probe so only Windows 10/11 x64 is accepted; Windows Server, ARM64, x86 and unknown OS captions are rejected. Added an eight-case self-test and wired it into the Windows release workflow. Runner execution is pending; no test pass is claimed.
+- Fixed the read-only acceptance probe so only Windows 10/11 x64 is accepted; Windows Server, ARM64, x86 and unknown OS captions are rejected. Added an eight-case self-test and wired it into the Windows release workflow. The workflow now parses the script's JSON output without relying on `$LASTEXITCODE`, which is not set by a successful PowerShell script invocation. Runner execution is pending; no test pass is claimed.
 
 ## 2026-12-14 — read-only Windows acceptance probe
 - Added `scripts/windows_acceptance_probe.ps1` and `docs/WINDOWS_ACCEPTANCE_PROBE.md` for repeatable Windows 10/11 x64 acceptance preparation. The probe reads CIM, registry and filesystem metadata only; it does not install software or modify services, drivers, firewall or security settings. No native Windows 10/11 acceptance result is claimed by this change.
