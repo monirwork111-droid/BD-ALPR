@@ -92,3 +92,12 @@ def test_registry_rejects_symlink_in_unlisted_package_content(tmp_path: Path) ->
         pytest.skip("Symlink creation is not available on this host.")
     with pytest.raises(ModelRegistryError, match="Symlinks are forbidden"):
         registry.install(source)
+
+
+def test_registry_ignores_incomplete_hidden_staging_directories(tmp_path: Path) -> None:
+    registry = ModelRegistry(tmp_path / "registry")
+    registry.install(_package(tmp_path / "source", "1.0.0"))
+    staging = registry.packages / "vehicle-detector" / ".install-interrupted"
+    staging.mkdir()
+    (staging / "partial.bin").write_bytes(b"incomplete")
+    assert [item.version for item in registry.list_versions("vehicle-detector")] == ["1.0.0"]
