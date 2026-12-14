@@ -239,6 +239,12 @@ def _safe_relative_path(value: str) -> bool:
         return False
     if str(posix) == ".":
         return False
+    reserved_names = {"CON", "PRN", "AUX", "NUL"}
+    reserved_names.update(f"COM{index}" for index in range(1, 10))
+    reserved_names.update(f"LPT{index}" for index in range(1, 10))
+    for part in posix.parts:
+        if part.endswith((" ", ".")) or part.split(".", 1)[0].upper() in reserved_names:
+            return False
     return all(part not in {"", ".", ".."} for part in posix.parts)
 
 
