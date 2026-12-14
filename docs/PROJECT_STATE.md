@@ -220,3 +220,31 @@
 
 
 - Latest source/test commit for this publisher-trust milestone: `1616435eceb6376741593f9011f8c61896d3b2c4`. Windows CI run 49290276373 and Windows EXE/MSI release run 49290276422 both failed immediately on attempt 1 with all jobs reporting runner_id=0, empty steps and no runner name. Failed jobs were re-run; attempt 2 also failed without runner allocation. Attempt 3 also completed as a runnerless failure with runner_id=0 and empty steps. No test, Ruff, PySide6, PostgreSQL, PyInstaller, EXE or MSI result is established. Do not infer source failure or success from these runnerless job conclusions.
+
+
+## Model license evidence and approval workflow (source committed; CI pending)
+
+- Added a version-scoped model_license_reviews table and Alembic migration 0003_model_license_reviews. Evidence is keyed by exact package ID/version and stores the signed manifest license identifier, license name/HTTPS URL, rights summary, commercial-use/redistribution/attribution declarations, evidence reference and SHA-256, submitter label, review state, reviewer label, rationale and timestamps.
+- Authenticated local API endpoints support evidence submission, review-state retrieval, and approve/reject decisions. Submitted license identifiers must match the signed package manifest. Re-submission resets the state to pending and clears prior review metadata.
+- Review decisions and their audit events are committed in one database transaction. The submitter label cannot approve/reject its own submission; only pending evidence can receive a decision.
+- Model version listing reports license state. Activation is blocked unless the exact target version has approved evidence. Rollback is blocked unless the previous target version has approved evidence. Publisher signature verification and SHA-256 integrity remain separate checks.
+- The Model Hub desktop page now exposes evidence submission and approve/reject actions and displays each version's license state. The UI warns that external evidence content is not downloaded or legally assessed automatically.
+- Important limitation: submitted_by and reviewer_id are caller-supplied labels protected only by the shared local API bearer token. This is not per-user authentication/RBAC and does not prove reviewer identity or legal authority. Do not treat the workflow as a substitute for a qualified legal review.
+- Evidence reference and SHA-256 are recorded declarations; the application does not fetch the external document, verify that hash against document bytes, establish copyright ownership, or infer redistribution rights. A human reviewer must inspect the actual evidence independently.
+- Added API regression coverage for manifest/license-ID matching, submitter self-review rejection, approval gating and activation after approval. Migration coverage includes the new table. These tests have not yet been executed by a GitHub Actions runner.
+
+
+## License evidence document ingestion follow-up (source committed; CI pending)
+
+- Added an authenticated API upload endpoint for PDF, UTF-8 TXT, PNG and JPEG evidence documents, with a 25 MiB streaming limit, content-type allowlist, basic file-signature checks for PDF/PNG/JPEG and UTF-8 validation for text.
+- Documents are stored under the application model-data directory using content-addressed SHA-256 filenames and atomic publication. The API returns the server-computed digest and local evidence reference. A separate authenticated endpoint serves only validated content-addressed filenames and re-hashes the document before returning it.
+- The license submission API verifies locally uploaded evidence references against the stored bytes and declared SHA-256. The Model Hub desktop flow now selects and uploads the evidence document on its background worker, then submits the server-generated reference/hash.
+- Added API tests for successful upload/download, authentication, unsupported signatures and unknown model versions, plus desktop client streaming tests. CI has not executed these tests.
+- Limitations: only PDF/TXT/PNG/JPEG are accepted; the implementation performs basic signature/encoding checks, not malware scanning, PDF structural validation or legal interpretation. Per-user reviewer authentication/RBAC, evidence retention/revocation and qualified legal review remain outstanding.
+
+
+## Latest license-workflow CI attempt
+
+- Current PR #3 head: `41971d216c194f4189a870d4e989f0ba71eb9e21`; base `main` remains `239a0e3c62489e364c51106e15ce50d9daf56660`.
+- Windows CI run `49298040936`, attempts 1 and 2, failed before runner allocation. All five jobs report `steps=null` and `logs_url=null`; no runner-backed test, PostgreSQL integration, PySide6 smoke or build evidence exists. The failure is infrastructure/runnerless metadata, not a demonstrated source failure or success.
+- A local container clone attempt could not resolve github.com, so no alternate local test execution was possible. Do not merge or claim this milestone tested until a runner-backed CI execution succeeds.

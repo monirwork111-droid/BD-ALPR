@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
+import re
 import tempfile
 from collections.abc import Callable, Generator
 from datetime import datetime
@@ -11,7 +13,7 @@ from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, status
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 
@@ -44,6 +46,8 @@ from bdalpr.backend.schemas import (
     ReviewDecisionCreate,
     StageExecutionCreate,
     ModelActivationCreate,
+    ModelLicenseEvidenceCreate,
+    ModelLicenseDecisionCreate,
     PublisherKeyInspect,
     PublisherKeyTrust,
 )
@@ -968,6 +972,221 @@ def create_app(
         )
         return {"publisher_id": payload.publisher_id, "key_id": key_id, "algorithm": "Ed25519", "trusted": True}
 
+
+    def license_review_payload(record) -> dict[str, Any]:
+        return {
+            "package_id": record.package_id,
+            "version": record.version,
+            "license_id": record.license_id,
+            "license_name": record.license_name,
+            "license_url": record.license_url,
+            "rights_summary": record.rights_summary,
+            "commercial_use_allowed": record.commercial_use_allowed,
+            "redistribution_allowed": record.redistribution_allowed,
+            "attribution_required": record.attribution_required,
+            "evidence_reference": record.evidence_reference,
+            "evidence_sha256": record.evidence_sha256,
+            "status": record.status,
+            "submitted_by": record.submitted_by,
+            "submitted_at": _timestamp(record.submitted_at),
+            "reviewed_by": record.reviewed_by,
+            "reviewed_at": _timestamp(record.reviewed_at),
+            "review_comment": record.review_comment,
+        }
+
+    @workflow_router.post("/models/{package_id}/{version}/license-evidence/document", status_code=201, tags=["models"])
+    async def upload_model_license_evidence_document(
+        package_id: str,
+        version: str,
+        request: Request,
+        service: Annotated[BackendService, Depends(_get_backend_service)],
+    ) -> dict[str, Any]:
+        """Store a bounded evidence document and return its server-computed SHA-256."""
+        registry = resolve_model_registry()
+        try:
+            registered = await run_in_threadpool(registry.list_versions, package_id)
+        except ModelRegistryError as exc:
+            raise HTTPException(status_code=404, detail="Registered model package was not found.") from exc
+        if not any(item.version == version for item in registered):
+            raise HTTPException(status_code=404, detail="Registered model version was not found.")
+
+        media_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+        extensions = {
+            "application/pdf": ".pdf",
+            "text/plain": ".txt",
+            "image/png": ".png",
+            "image/jpeg": ".jpg",
+        }
+        extension = extensions.get(media_type)
+        if extension is None:
+            raise HTTPException(status_code=415, detail="Evidence must be a PDF, UTF-8 text, PNG or JPEG document.")
+
+        max_evidence_bytes = 25 * 1024 * 1024
+        content_length = request.headers.get("content-length")
+        if content_length is not None:
+            try:
+                declared_size = int(content_length)
+            except ValueError as exc:
+                raise HTTPException(status_code=400, detail="Invalid Content-Length header.") from exc
+            if declared_size < 1 or declared_size > max_evidence_bytes:
+                raise HTTPException(status_code=413, detail="License evidence document exceeds the 25 MiB limit.")
+
+        evidence_root = get_app_paths().models / "license_evidence"
+        try:
+            evidence_root.mkdir(parents=True, exist_ok=True)
+            if evidence_root.is_symlink() or not evidence_root.is_dir():
+                raise OSError("Evidence storage root is not a safe directory.")
+            with tempfile.TemporaryDirectory(prefix="license-evidence-", dir=evidence_root) as temporary:
+                temporary_path = Path(temporary)
+                staged = temporary_path / "document"
+                digest = hashlib.sha256()
+                received = 0
+                prefix = bytearray()
+                with staged.open("xb") as output:
+                    async for chunk in request.stream():
+                        received += len(chunk)
+                        if received > max_evidence_bytes:
+                            raise HTTPException(status_code=413, detail="License evidence document exceeds the 25 MiB limit.")
+                        if len(prefix) < 16:
+                            prefix.extend(chunk[: 16 - len(prefix)])
+                        digest.update(chunk)
+                        output.write(chunk)
+                if received == 0:
+                    raise HTTPException(status_code=400, detail="The license evidence document is empty.")
+                if media_type == "application/pdf" and not prefix.startswith(b"%PDF-"):
+                    raise HTTPException(status_code=415, detail="The uploaded document is not a valid PDF signature.")
+                if media_type == "image/png" and not prefix.startswith(b"\x89PNG\r\n\x1a\n"):
+                    raise HTTPException(status_code=415, detail="The uploaded document is not a valid PNG signature.")
+                if media_type == "image/jpeg" and not prefix.startswith(b"\xff\xd8\xff"):
+                    raise HTTPException(status_code=415, detail="The uploaded document is not a valid JPEG signature.")
+                if media_type == "text/plain":
+                    try:
+                        staged.read_text(encoding="utf-8")
+                    except UnicodeDecodeError as exc:
+                        raise HTTPException(status_code=415, detail="Text evidence must be valid UTF-8.") from exc
+
+                sha256 = digest.hexdigest()
+                filename = f"{sha256}{extension}"
+                destination = evidence_root / filename
+                if destination.exists() or destination.is_symlink():
+                    if destination.is_symlink() or not destination.is_file():
+                        raise HTTPException(status_code=409, detail="Evidence storage contains an unsafe existing entry.")
+                    existing_digest = hashlib.sha256(destination.read_bytes()).hexdigest()
+                    if existing_digest != sha256:
+                        raise HTTPException(status_code=409, detail="Existing evidence storage entry failed integrity verification.")
+                else:
+                    os.replace(staged, destination)
+                service.append_audit_event(
+                    actor_id="local-user",
+                    action="model.license_evidence_document_uploaded",
+                    target_type="model_package_version",
+                    target_id=f"{package_id}@{version}",
+                    details={"evidence_sha256": sha256, "size_bytes": received, "media_type": media_type},
+                )
+                return {
+                    "evidence_reference": f"license-evidence://sha256/{filename}",
+                    "evidence_sha256": sha256,
+                    "size_bytes": received,
+                    "media_type": media_type,
+                }
+        except HTTPException:
+            raise
+        except OSError as exc:
+            raise HTTPException(status_code=507, detail="Unable to store the license evidence document.") from exc
+
+    @workflow_router.get("/models/license-evidence/{filename}", tags=["models"])
+    def get_model_license_evidence_document(filename: str) -> FileResponse:
+        """Serve only content-addressed evidence files after verifying their digest."""
+        import re
+
+        if not re.fullmatch(r"[0-9a-f]{64}\.(pdf|txt|png|jpg)", filename):
+            raise HTTPException(status_code=404, detail="License evidence document was not found.")
+        evidence_root = get_app_paths().models / "license_evidence"
+        path = evidence_root / filename
+        if evidence_root.is_symlink() or path.is_symlink() or not path.is_file():
+            raise HTTPException(status_code=404, detail="License evidence document was not found.")
+        expected = filename.split(".", 1)[0]
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        if digest != expected:
+            raise HTTPException(status_code=409, detail="License evidence document failed integrity verification.")
+        media_type = {
+            ".pdf": "application/pdf",
+            ".txt": "text/plain; charset=utf-8",
+            ".png": "image/png",
+            ".jpg": "image/jpeg",
+        }[path.suffix]
+        return FileResponse(path, media_type=media_type, filename=filename)
+
+    @workflow_router.post("/models/{package_id}/{version}/license-evidence", status_code=201, tags=["models"])
+    def submit_model_license_evidence(
+        package_id: str,
+        version: str,
+        payload: ModelLicenseEvidenceCreate,
+        service: Annotated[BackendService, Depends(_get_backend_service)],
+    ) -> dict[str, Any]:
+        """Attach license evidence to one registered package version."""
+        try:
+            registry = resolve_model_registry()
+            registered = registry.list_versions(package_id)
+        except ModelRegistryError as exc:
+            raise HTTPException(status_code=404, detail="Registered model package was not found.") from exc
+        registered_version = next((item for item in registered if item.version == version), None)
+        if registered_version is None:
+            raise HTTPException(status_code=404, detail="Registered model version was not found.")
+        if registered_version.license_id != payload.license_id:
+            raise HTTPException(status_code=409, detail="Submitted license ID does not match the trusted signed model manifest.")
+        if payload.evidence_reference.startswith("license-evidence://"):
+            filename = payload.evidence_reference.removeprefix("license-evidence://sha256/")
+            if not re.fullmatch(r"[0-9a-f]{64}\\.(pdf|txt|png|jpg)", filename):
+                raise HTTPException(status_code=422, detail="License evidence reference is invalid.")
+            evidence_path = get_app_paths().models / "license_evidence" / filename
+            if evidence_path.is_symlink() or not evidence_path.is_file():
+                raise HTTPException(status_code=422, detail="Uploaded license evidence document is missing.")
+            actual_digest = hashlib.sha256(evidence_path.read_bytes()).hexdigest()
+            if actual_digest != payload.evidence_sha256 or filename.split(".", 1)[0] != actual_digest:
+                raise HTTPException(status_code=409, detail="Uploaded license evidence document does not match its declared SHA-256.")
+        try:
+            record = service.submit_model_license_evidence(
+                package_id=package_id,
+                version=version,
+                **payload.model_dump(),
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        return license_review_payload(record)
+
+    @workflow_router.get("/models/{package_id}/{version}/license-review", tags=["models"])
+    def get_model_license_review(
+        package_id: str,
+        version: str,
+        service: Annotated[BackendService, Depends(_get_backend_service)],
+    ) -> dict[str, Any]:
+        record = service.get_model_license_review(package_id=package_id, version=version)
+        if record is None:
+            return {"package_id": package_id, "version": version, "status": "missing", "license_approved": False}
+        return {**license_review_payload(record), "license_approved": record.status == "approved"}
+
+    @workflow_router.post("/models/{package_id}/{version}/license-review", tags=["models"])
+    def decide_model_license_review(
+        package_id: str,
+        version: str,
+        payload: ModelLicenseDecisionCreate,
+        service: Annotated[BackendService, Depends(_get_backend_service)],
+    ) -> dict[str, Any]:
+        try:
+            record = service.decide_model_license_review(
+                package_id=package_id,
+                version=version,
+                decision=payload.decision,
+                reviewer_id=payload.reviewer_id,
+                comment=payload.comment,
+            )
+        except RecordNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        return {**license_review_payload(record), "license_approved": record.status == "approved"}
+
     @workflow_router.get("/models/{package_id}/versions", tags=["models"])
     async def list_model_versions(
         package_id: str,
@@ -988,8 +1207,13 @@ def create_app(
             "versions": [
                 {
                     "version": item.version,
+                    "license_id": item.license_id,
                     "file_hashes": dict(item.file_hashes),
                     "integrity_verified": True,
+                    "license_status": (
+                        review.status if (review := service.get_model_license_review(package_id=package_id, version=item.version)) is not None
+                        else "missing"
+                    ),
                 }
                 for item in versions
             ],
@@ -1089,6 +1313,9 @@ def create_app(
     ) -> dict[str, Any]:
         """Activate a verified package version; this does not load it into inference."""
         registry = resolve_model_registry()
+        license_review = service.get_model_license_review(package_id=package_id, version=payload.version)
+        if license_review is None or license_review.status != "approved":
+            raise HTTPException(status_code=409, detail="Model activation is blocked until this exact version has approved license evidence.")
         service.append_audit_event(
             actor_id="local-user",
             action="model.activation_requested",
@@ -1128,6 +1355,14 @@ def create_app(
     ) -> dict[str, Any]:
         """Roll back the active pointer after recording an append-only audit intent."""
         registry = resolve_model_registry()
+        current_activation = await run_in_threadpool(registry.get_activation, package_id)
+        rollback_target = current_activation.history[-1] if current_activation.history else None
+        license_review = (
+            service.get_model_license_review(package_id=package_id, version=rollback_target)
+            if rollback_target is not None else None
+        )
+        if license_review is None or license_review.status != "approved":
+            raise HTTPException(status_code=409, detail="Model rollback is blocked because the previous version lacks approved license evidence.")
         service.append_audit_event(
             actor_id="local-user",
             action="model.rollback_requested",

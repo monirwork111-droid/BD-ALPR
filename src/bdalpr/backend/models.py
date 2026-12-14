@@ -187,3 +187,37 @@ class AuditEvent(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+
+
+class ModelLicenseReview(Base):
+    """Version-specific license evidence and append-audited approval state."""
+
+    __tablename__ = "model_license_reviews"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending', 'approved', 'rejected')",
+            name="ck_model_license_reviews_status",
+        ),
+        CheckConstraint("length(evidence_sha256) = 64", name="ck_model_license_reviews_evidence_sha256"),
+        UniqueConstraint("package_id", "version", name="uq_model_license_reviews_package_version"),
+        Index("ix_model_license_reviews_status", "status"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    package_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    version: Mapped[str] = mapped_column(String(128), nullable=False)
+    license_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    license_name: Mapped[str] = mapped_column(String(256), nullable=False)
+    license_url: Mapped[str] = mapped_column(String(2048), nullable=False)
+    rights_summary: Mapped[str] = mapped_column(Text, nullable=False)
+    commercial_use_allowed: Mapped[bool] = mapped_column(nullable=False)
+    redistribution_allowed: Mapped[bool] = mapped_column(nullable=False)
+    attribution_required: Mapped[bool] = mapped_column(nullable=False)
+    evidence_reference: Mapped[str] = mapped_column(String(2048), nullable=False)
+    evidence_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="pending")
+    submitted_by: Mapped[str] = mapped_column(String(128), nullable=False)
+    reviewed_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    review_comment: Mapped[str | None] = mapped_column(Text, nullable=True)
+    submitted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

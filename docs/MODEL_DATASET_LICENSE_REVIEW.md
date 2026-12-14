@@ -38,3 +38,10 @@ This is an engineering due-diligence record, not legal advice. Recheck upstream 
 ## Adapter implementation update
 
 The project now has an ONNX Runtime CPU adapter for a manifest-declared YOLOX decoded tensor contract. This is an inference-runtime implementation only; it does not grant checkpoint rights or provide a trained model. No official YOLOX checkpoint or benchmark dataset is bundled. The adapter's tensor format and preprocessing contract are documented in [VEHICLE_DETECTION_ONNX_CONTRACT.md](VEHICLE_DETECTION_ONNX_CONTRACT.md).
+
+
+## Application evidence workflow
+
+The Model Hub records evidence separately for each signed package version. The desktop can upload PDF, UTF-8 TXT, PNG or JPEG evidence through the authenticated local API (25 MiB maximum). The server computes SHA-256, stores the file content-addressed, and verifies the stored bytes again when a license declaration references the uploaded document. The review record binds to the exact license ID declared in the signed model manifest. Activation and rollback require approved evidence for the exact target version.
+
+This is an evidence-management control, not an automated legal opinion. Basic file-signature/UTF-8 checks do not provide malware scanning or full document validation. A qualified reviewer must inspect the evidence and establish that the rights cover the exact model checkpoint, training data, commercial use, attribution and redistribution. The current reviewer ID is a caller-supplied label behind a shared local API token, not a verified personal identity or RBAC role. Legal approval, per-user identity/RBAC, revocation/expiry and evidence retention policies remain release requirements.

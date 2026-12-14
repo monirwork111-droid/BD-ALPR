@@ -121,3 +121,22 @@ class AssetCleanupApproval(RequestModel):
     )
     approved: bool
     reason: str = Field(min_length=10, max_length=1000)
+
+
+class ModelLicenseEvidenceCreate(RequestModel):
+    license_id: str = Field(min_length=1, max_length=128)
+    license_name: str = Field(min_length=1, max_length=256)
+    license_url: str = Field(min_length=8, max_length=2048, pattern=r"^https://")
+    rights_summary: str = Field(min_length=20, max_length=10000)
+    commercial_use_allowed: bool
+    redistribution_allowed: bool
+    attribution_required: bool
+    evidence_reference: str = Field(min_length=1, max_length=2048)
+    evidence_sha256: str = Field(min_length=64, max_length=64, pattern=r"^[0-9a-f]{64}$")
+    submitted_by: str = Field(min_length=1, max_length=128)
+
+
+class ModelLicenseDecisionCreate(RequestModel):
+    decision: Literal["approved", "rejected"]
+    reviewer_id: str = Field(min_length=1, max_length=128)
+    comment: str = Field(min_length=10, max_length=10000)

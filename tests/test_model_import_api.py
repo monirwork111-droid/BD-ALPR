@@ -314,3 +314,203 @@ def test_publisher_key_trust_rejects_fingerprint_mismatch(model_api) -> None:
     )
     assert response.status_code == 422
     assert not (models_root / "trusted_publishers" / f"{expected_key_id}.json").exists()
+
+
+
+
+def _upload_license_evidence(app, package_id: str, version: str, document: bytes) -> dict:
+    async def run():
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            response = await client.post(
+                f"/api/v1/models/{package_id}/{version}/license-evidence/document",
+                content=document,
+                headers={**AUTH_HEADERS, "Content-Type": "application/pdf"},
+            )
+            assert response.status_code == 201, response.text
+            return response.json()
+    return asyncio.run(run())
+
+def test_license_evidence_requires_independent_approval_before_activation(model_api, tmp_path: Path) -> None:
+    app, registry, _, private_key = model_api
+    imported = _request(app, _model_zip(tmp_path / "license-gated.zip", private_key))
+    assert imported.status_code == 201
+
+    blocked = _json_request(
+        app,
+        "/api/v1/models/vehicle-detector/activate",
+        {"version": "1.0.0"},
+    )
+    assert blocked.status_code == 409
+    assert "approved license evidence" in blocked.json()["detail"]
+
+    uploaded = _upload_license_evidence(
+        app,
+        "vehicle-detector",
+        "1.0.0",
+        b"%PDF-1.7\nSigned test license evidence\n%%EOF\n",
+    )
+    evidence = _json_request(
+        app,
+        "/api/v1/models/vehicle-detector/1.0.0/license-evidence",
+        {
+            "license_id": "unreviewed-test-license",
+            "license_name": "Test License",
+            "license_url": "https://licenses.example.test/model",
+            "rights_summary": "Allows commercial use and redistribution of this test model package.",
+            "commercial_use_allowed": True,
+            "redistribution_allowed": True,
+            "attribution_required": False,
+            "evidence_reference": uploaded["evidence_reference"],
+            "evidence_sha256": uploaded["evidence_sha256"],
+            "submitted_by": "submitter-01",
+        },
+    )
+    assert evidence.status_code == 201
+    assert evidence.json()["status"] == "pending"
+
+    self_review = _json_request(
+        app,
+        "/api/v1/models/vehicle-detector/1.0.0/license-review",
+        {"decision": "approved", "reviewer_id": "submitter-01", "comment": "I reviewed my own evidence."},
+    )
+    assert self_review.status_code == 409
+
+    approved = _json_request(
+        app,
+        "/api/v1/models/vehicle-detector/1.0.0/license-review",
+        {"decision": "approved", "reviewer_id": "independent-reviewer", "comment": "Rights evidence reviewed and accepted."},
+    )
+    assert approved.status_code == 200
+    assert approved.json()["license_approved"] is True
+    assert approved.json()["reviewed_by"] == "independent-reviewer"
+
+    activated = _json_request(
+        app,
+        "/api/v1/models/vehicle-detector/activate",
+        {"version": "1.0.0"},
+    )
+    assert activated.status_code == 200
+    assert activated.json()["active_version"] == "1.0.0"
+    assert activated.json()["inference_runtime_reloaded"] is False
+
+
+def test_license_evidence_must_match_signed_manifest_license_id(model_api, tmp_path: Path) -> None:
+    app, _, _, private_key = model_api
+    imported = _request(app, _model_zip(tmp_path / "license-mismatch.zip", private_key))
+    assert imported.status_code == 201
+    response = _json_request(
+        app,
+        "/api/v1/models/vehicle-detector/1.0.0/license-evidence",
+        {
+            "license_id": "different-license",
+            "license_name": "Different License",
+            "license_url": "https://licenses.example.test/other",
+            "rights_summary": "This declaration intentionally does not match the signed manifest license identifier.",
+            "commercial_use_allowed": True,
+            "redistribution_allowed": True,
+            "attribution_required": False,
+            "evidence_reference": "https://evidence.example.test/proof.pdf",
+            "evidence_sha256": "b" * 64,
+            "submitted_by": "submitter-02",
+        },
+    )
+    assert response.status_code == 409
+
+
+
+def test_license_evidence_upload_computes_digest_and_serves_verified_document(model_api, tmp_path: Path) -> None:
+    app, _, models_root, private_key = model_api
+    imported = _request(app, _model_zip(tmp_path / "evidence-model.zip", private_key))
+    assert imported.status_code == 201
+    document = b"%PDF-1.7\nBD-ALPR license evidence fixture\n%%EOF\n"
+
+    async def upload_and_download():
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            uploaded = await client.post(
+                "/api/v1/models/vehicle-detector/1.0.0/license-evidence/document",
+                content=document,
+                headers={**AUTH_HEADERS, "Content-Type": "application/pdf"},
+            )
+            assert uploaded.status_code == 201, uploaded.text
+            details = uploaded.json()
+            expected = hashlib.sha256(document).hexdigest()
+            assert details["evidence_sha256"] == expected
+            assert details["evidence_reference"] == f"license-evidence://sha256/{expected}.pdf"
+            assert details["size_bytes"] == len(document)
+            filename = f"{expected}.pdf"
+            downloaded = await client.get(
+                f"/api/v1/models/license-evidence/{filename}",
+                headers=AUTH_HEADERS,
+            )
+            assert downloaded.status_code == 200
+            assert downloaded.content == document
+            denied = await client.get(f"/api/v1/models/license-evidence/{filename}")
+            assert denied.status_code == 401
+            return details
+
+    details = asyncio.run(upload_and_download())
+    stored = models_root / "license_evidence" / details["evidence_reference"].rsplit("/", 1)[-1]
+    assert stored.read_bytes() == document
+
+
+def test_license_evidence_upload_rejects_invalid_signature_and_unknown_version(model_api, tmp_path: Path) -> None:
+    app, _, _, private_key = model_api
+    imported = _request(app, _model_zip(tmp_path / "bad-evidence-model.zip", private_key))
+    assert imported.status_code == 201
+
+    async def send(path: str, body: bytes, content_type: str):
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            return await client.post(
+                path,
+                content=body,
+                headers={**AUTH_HEADERS, "Content-Type": content_type},
+            )
+
+    invalid = asyncio.run(send(
+        "/api/v1/models/vehicle-detector/1.0.0/license-evidence/document",
+        b"not really a PDF",
+        "application/pdf",
+    ))
+    assert invalid.status_code == 415
+    missing = asyncio.run(send(
+        "/api/v1/models/vehicle-detector/9.9.9/license-evidence/document",
+        b"%PDF-1.7\nfixture\n",
+        "application/pdf",
+    ))
+    assert missing.status_code == 404
+
+
+
+def test_license_submission_rejects_tampered_uploaded_document(model_api, tmp_path: Path) -> None:
+    app, _, models_root, private_key = model_api
+    imported = _request(app, _model_zip(tmp_path / "tamper-evidence-model.zip", private_key))
+    assert imported.status_code == 201
+    uploaded = _upload_license_evidence(
+        app,
+        "vehicle-detector",
+        "1.0.0",
+        b"%PDF-1.7\nOriginal evidence\n%%EOF\n",
+    )
+    filename = uploaded["evidence_reference"].rsplit("/", 1)[-1]
+    (models_root / "license_evidence" / filename).write_bytes(b"%PDF-1.7\nTampered evidence\n%%EOF\n")
+    response = _json_request(
+        app,
+        "/api/v1/models/vehicle-detector/1.0.0/license-evidence",
+        {
+            "license_id": "unreviewed-test-license",
+            "license_name": "Test License",
+            "license_url": "https://licenses.example.test/model",
+            "rights_summary": "Allows commercial use and redistribution of this test model package.",
+            "commercial_use_allowed": True,
+            "redistribution_allowed": True,
+            "attribution_required": False,
+            "evidence_reference": uploaded["evidence_reference"],
+            "evidence_sha256": uploaded["evidence_sha256"],
+            "submitted_by": "submitter-03",
+        },
+    )
+    assert response.status_code == 409
+    assert "does not match" in response.json()["detail"]

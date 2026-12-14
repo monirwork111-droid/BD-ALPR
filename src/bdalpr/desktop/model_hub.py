@@ -32,6 +32,7 @@ def create_model_hub_page(parent=None):
             self._task = None
             self._active = None
             self._history = []
+            self._versions_by_version = {}
             self._pending_publisher_trust = None
             layout = QVBoxLayout(self)
             heading = QLabel("Model Hub — Registered Model Versions")
@@ -66,8 +67,8 @@ def create_model_hub_page(parent=None):
             self._trust_button.clicked.connect(self._trust_publisher)
             row.addWidget(self._trust_button)
             layout.addLayout(row)
-            self._table = QTableWidget(0, 4)
-            self._table.setHorizontalHeaderLabels(["Version", "Integrity", "SHA-256 files", "Active"])
+            self._table = QTableWidget(0, 5)
+            self._table.setHorizontalHeaderLabels(["Version", "Integrity", "SHA-256 files", "License", "Active"])
             self._table.horizontalHeader().setStretchLastSection(True)
             self._table.itemSelectionChanged.connect(self._update_actions)
             layout.addWidget(self._table, 1)
@@ -80,6 +81,14 @@ def create_model_hub_page(parent=None):
             self._rollback_button.setEnabled(False)
             self._rollback_button.clicked.connect(self._rollback)
             row.addWidget(self._rollback_button)
+            self._license_submit_button = QPushButton("Submit license evidence...")
+            self._license_submit_button.setEnabled(False)
+            self._license_submit_button.clicked.connect(self._submit_license_evidence)
+            row.addWidget(self._license_submit_button)
+            self._license_review_button = QPushButton("Review license...")
+            self._license_review_button.setEnabled(False)
+            self._license_review_button.clicked.connect(self._review_license)
+            row.addWidget(self._license_review_button)
             row.addStretch(1)
             layout.addLayout(row)
             self._status = QLabel("Enter a package ID and refresh. Local API and PostgreSQL must be running.")
@@ -103,10 +112,12 @@ def create_model_hub_page(parent=None):
             version = self._selected_version()
             self._activate_button.setEnabled(not self.is_busy() and version is not None and version != self._active)
             self._rollback_button.setEnabled(not self.is_busy() and self._active is not None and bool(self._history))
+            self._license_submit_button.setEnabled(not self.is_busy() and version is not None)
+            self._license_review_button.setEnabled(not self.is_busy() and version is not None)
         def _start(self, operation, success, message):
             if self.is_busy():
                 return
-            for control in (self._endpoint, self._token, self._package_id, self._refresh_button, self._import_button, self._trust_button):
+            for control in (self._endpoint, self._token, self._package_id, self._refresh_button, self._import_button, self._trust_button, self._license_submit_button, self._license_review_button):
                 control.setEnabled(False)
             self._activate_button.setEnabled(False)
             self._rollback_button.setEnabled(False)
@@ -196,6 +207,7 @@ def create_model_hub_page(parent=None):
             self._active = result.get("active_version")
             self._history = list(result.get("history", []))
             versions = [item for item in result.get("versions", []) if isinstance(item, dict) and isinstance(item.get("version"), str)]
+            self._versions_by_version = {item["version"]: item for item in versions}
             self._table.setRowCount(len(versions))
             for row, item in enumerate(sorted(versions, key=lambda value: value["version"])):
                 version = item["version"]
@@ -203,10 +215,97 @@ def create_model_hub_page(parent=None):
                 self._table.setItem(row, 1, QTableWidgetItem("SHA-256 verified" if item.get("integrity_verified") is True else "Unverified"))
                 hashes = item.get("file_hashes", {})
                 self._table.setItem(row, 2, QTableWidgetItem(f"{len(hashes) if isinstance(hashes, dict) else 0} file(s)"))
-                self._table.setItem(row, 3, QTableWidgetItem("Yes" if version == self._active else ""))
+                self._table.setItem(row, 3, QTableWidgetItem(item.get("license_status", "missing")))
+                self._table.setItem(row, 4, QTableWidgetItem("Yes" if version == self._active else ""))
             publisher = "signature verification enforced" if result.get("publisher_authenticated") is True else ("not authenticated" if result.get("publisher_authenticated") is False else "status unknown")
-            self._status.setText(f"{len(versions)} registered version(s). Active: {self._active or 'None'}. Publisher: {publisher}. Registered package signatures are re-verified before activation.")
+            self._status.setText(f"{len(versions)} registered version(s). Active: {self._active or 'None'}. Publisher: {publisher}. Activation and rollback require approved version-specific license evidence.")
             self._update_actions()
+        def _submit_license_evidence(self):
+            package, version = self._package(), self._selected_version()
+            if not package or not version:
+                return
+            license_id = self._versions_by_version.get(version, {}).get("license_id")
+            if not license_id:
+                QMessageBox.warning(self, "License evidence", "The signed manifest license identifier is unavailable.")
+                return
+            evidence_path, _ = QFileDialog.getOpenFileName(
+                self, "Select license evidence document", "", "Evidence documents (*.pdf *.txt *.png *.jpg *.jpeg)"
+            )
+            if not evidence_path:
+                return
+            prompts = [
+                ("License name", "License name:"),
+                ("License URL", "Official HTTPS license URL:"),
+                ("Rights summary", "Rights summary (include commercial use and redistribution scope):"),
+                ("Submitter ID", "Submitter identity:"),
+            ]
+            values = []
+            for _title, prompt in prompts:
+                value, accepted = QInputDialog.getText(self, "Submit model license evidence", prompt)
+                if not accepted or not value.strip():
+                    return
+                values.append(value.strip())
+            license_name, license_url, rights_summary, submitted_by = values
+            commercial = self._confirm("Commercial use", "Does the declared license explicitly permit commercial use?")
+            redistribution = self._confirm("Redistribution", "Does the declared license explicitly permit redistribution?")
+            attribution = self._confirm("Attribution", "Does the declared license require attribution?")
+            payload = {
+                "license_id": license_id, "license_name": license_name, "license_url": license_url,
+                "rights_summary": rights_summary, "commercial_use_allowed": commercial,
+                "redistribution_allowed": redistribution, "attribution_required": attribution,
+                "submitted_by": submitted_by,
+            }
+            base_url, token = self._endpoint.text().strip(), self._token.text().strip() or None
+            def upload_and_submit():
+                client = LocalApiClient(base_url=base_url, token=token)
+                document = client.upload_model_license_evidence(package, version, evidence_path)
+                payload["evidence_reference"] = document["evidence_reference"]
+                payload["evidence_sha256"] = document["evidence_sha256"]
+                return client.submit_model_license_evidence(package, version, payload)
+            self._start(
+                upload_and_submit,
+                self._license_operation_succeeded,
+                f"Uploading evidence and submitting license declaration for {package} {version}...",
+            )
+
+        def _review_license(self):
+            package, version = self._package(), self._selected_version()
+            if not package or not version:
+                return
+            decision, accepted = QInputDialog.getItem(
+                self, "Review model license", "Decision:", ["approved", "rejected"], 0, False
+            )
+            if not accepted:
+                return
+            reviewer_id, accepted = QInputDialog.getText(self, "Review model license", "Reviewer identity:")
+            if not accepted or not reviewer_id.strip():
+                return
+            comment, accepted = QInputDialog.getText(self, "Review model license", "Review rationale (minimum 10 characters):")
+            if not accepted or len(comment.strip()) < 10:
+                return
+            base_url, token = self._endpoint.text().strip(), self._token.text().strip() or None
+            self._start(
+                lambda: LocalApiClient(base_url=base_url, token=token).decide_model_license_review(
+                    package, version, decision=decision, reviewer_id=reviewer_id.strip(), comment=comment.strip()
+                ),
+                self._license_operation_succeeded,
+                f"Recording {decision} license review for {package} {version}...",
+            )
+
+        def _license_operation_succeeded(self, result):
+            version = result.get("version")
+            if isinstance(version, str) and version in self._versions_by_version:
+                self._versions_by_version[version]["license_status"] = result.get("status", "unknown")
+                for row in range(self._table.rowCount()):
+                    if self._table.item(row, 0).text() == version:
+                        self._table.setItem(row, 3, QTableWidgetItem(result.get("status", "unknown")))
+                        break
+            self._status.setText(
+                f"License review status for {result.get('package_id')} {version}: "
+                f"{result.get('status')}. Reviewer: {result.get('reviewed_by') or 'not reviewed'}. "
+                "External evidence content is not fetched or legally validated automatically; reviewer must inspect it."
+            )
+
         def _confirm(self, title, message):
             answer = QMessageBox.question(self, title, message, QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
             return answer == QMessageBox.StandardButton.Yes
@@ -227,7 +326,7 @@ def create_model_hub_page(parent=None):
             self._history = list(result.get("history", self._history))
             for row in range(self._table.rowCount()):
                 version = self._table.item(row, 0).text()
-                self._table.setItem(row, 3, QTableWidgetItem("Yes" if version == self._active else ""))
+                self._table.setItem(row, 4, QTableWidgetItem("Yes" if version == self._active else ""))
             self._status.setText(f"Registry operation completed. Active version: {self._active or 'None'}. Inference runtime was not reloaded.")
         def _finished(self):
             task = self._task
@@ -236,7 +335,7 @@ def create_model_hub_page(parent=None):
                 task.deleteLater()
             pending = self._pending_publisher_trust
             self._pending_publisher_trust = None
-            for control in (self._endpoint, self._token, self._package_id, self._refresh_button, self._import_button, self._trust_button):
+            for control in (self._endpoint, self._token, self._package_id, self._refresh_button, self._import_button, self._trust_button, self._license_submit_button, self._license_review_button):
                 control.setEnabled(True)
             self._update_actions()
             if pending is not None:

@@ -35,6 +35,7 @@ class RegisteredModelVersion:
     version: str
     package_path: Path
     file_hashes: dict[str, str]
+    license_id: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -117,6 +118,7 @@ class ModelRegistry:
                 version=version,
                 package_path=destination,
                 file_hashes=dict(verified.file_hashes),
+                license_id=verified.manifest.license_id,
             )
 
     def list_versions(self, package_id: str) -> tuple[RegisteredModelVersion, ...]:
@@ -141,6 +143,7 @@ class ModelRegistry:
                     version=entry.name,
                     package_path=entry,
                     file_hashes=dict(verified.file_hashes),
+                    license_id=verified.manifest.license_id,
                 )
             )
         return tuple(versions)
