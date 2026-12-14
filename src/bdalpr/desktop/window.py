@@ -77,8 +77,9 @@ class MainWindow:
                 pipeline_page = QWidget()
                 pipeline_layout = QVBoxLayout(pipeline_page)
                 pipeline_notice = QLabel(
-                    "Fourteen independent module slots are registered. Model handlers are not "
-                    "installed in this build; no inference is claimed or run."
+                    "Fourteen independent module slots are registered. A rule-based plate "
+                    "format validator is wired; trained detection/OCR models are not installed. "
+                    "No full image inference is run."
                 )
                 pipeline_notice.setWordWrap(True)
                 pipeline_layout.addWidget(pipeline_notice)
@@ -104,7 +105,7 @@ class MainWindow:
                 for row, stage in enumerate(pipeline_registry.stages):
                     self._pipeline_table.setItem(row, 0, QTableWidgetItem(stage.name))
                     readiness = (
-                        "HANDLER READY"
+                        "RULE HANDLER READY"
                         if pipeline_registry.handler_for(stage.key) is not None
                         else "NOT IMPLEMENTED"
                     )
@@ -188,7 +189,7 @@ class MainWindow:
                 self._apply_theme()
 
                 self.statusBar().showMessage(
-                    "Desktop shell active — AI pipeline is not implemented; no camera or image is processed."
+                    "Desktop shell active — AI pipeline is incomplete; no camera or image is processed."
                 )
                 self._refresh_health()
 
@@ -198,7 +199,7 @@ class MainWindow:
                 dialog.resize(520, 320)
                 layout = QVBoxLayout(dialog)
                 readiness = (
-                    "HANDLER READY"
+                    "RULE HANDLER READY"
                     if build_default_registry().handler_for(stage.key) is not None
                     else "NOT IMPLEMENTED"
                 )
