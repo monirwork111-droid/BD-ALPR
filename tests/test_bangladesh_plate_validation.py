@@ -127,3 +127,10 @@ def test_class_specific_series_range_from_seventh_schedule() -> None:
     legacy = validator.validate("ঢাকা মেট্রো-ঈ", "০৫-১২২৯")
     assert legacy.status is PlateValidationStatus.REVIEW_REQUIRED
     assert "reserved_legacy_replacement_series" in legacy.warnings
+
+
+
+def test_agricultural_class_series_is_limited_to_11_through_60() -> None:
+    validator = build_official_2022_validator()
+    assert validator.validate("ঢাকা মেট্রো-ই", "১১-১২২৯").status is PlateValidationStatus.ACCEPTED
+    assert validator.validate("ঢাকা মেট্রো-ই", "৬১-১২২৯").status is PlateValidationStatus.REJECTED
