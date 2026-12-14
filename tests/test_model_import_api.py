@@ -348,7 +348,7 @@ def test_license_evidence_requires_independent_approval_before_activation(model_
         app,
         "vehicle-detector",
         "1.0.0",
-        b"%PDF-1.7\\nSigned test license evidence\\n%%EOF\\n",
+        b"%PDF-1.7\nSigned test license evidence\n%%EOF\n",
     )
     evidence = _json_request(
         app,
@@ -481,3 +481,36 @@ def test_license_evidence_upload_rejects_invalid_signature_and_unknown_version(m
         "application/pdf",
     ))
     assert missing.status_code == 404
+
+
+
+def test_license_submission_rejects_tampered_uploaded_document(model_api, tmp_path: Path) -> None:
+    app, _, models_root, private_key = model_api
+    imported = _request(app, _model_zip(tmp_path / "tamper-evidence-model.zip", private_key))
+    assert imported.status_code == 201
+    uploaded = _upload_license_evidence(
+        app,
+        "vehicle-detector",
+        "1.0.0",
+        b"%PDF-1.7\nOriginal evidence\n%%EOF\n",
+    )
+    filename = uploaded["evidence_reference"].rsplit("/", 1)[-1]
+    (models_root / "license_evidence" / filename).write_bytes(b"%PDF-1.7\nTampered evidence\n%%EOF\n")
+    response = _json_request(
+        app,
+        "/api/v1/models/vehicle-detector/1.0.0/license-evidence",
+        {
+            "license_id": "unreviewed-test-license",
+            "license_name": "Test License",
+            "license_url": "https://licenses.example.test/model",
+            "rights_summary": "Allows commercial use and redistribution of this test model package.",
+            "commercial_use_allowed": True,
+            "redistribution_allowed": True,
+            "attribution_required": False,
+            "evidence_reference": uploaded["evidence_reference"],
+            "evidence_sha256": uploaded["evidence_sha256"],
+            "submitted_by": "submitter-03",
+        },
+    )
+    assert response.status_code == 409
+    assert "does not match" in response.json()["detail"]
