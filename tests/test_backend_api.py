@@ -2,7 +2,6 @@ import asyncio
 import hashlib
 import io
 import uuid
-from types import SimpleNamespace
 
 import httpx
 import pytest
