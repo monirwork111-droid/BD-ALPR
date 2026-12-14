@@ -3,6 +3,7 @@ import hashlib
 import uuid
 
 import httpx
+from PIL import Image
 import pytest
 from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session
@@ -20,6 +21,13 @@ from bdalpr.backend.models import (
 )
 from bdalpr.backend.services import BackendService
 from bdalpr.storage.asset_store import AssetStorageError, AssetStore
+
+def make_test_image(size: tuple[int, int] = (20, 10), image_format: str = "JPEG") -> bytes:
+    buffer = io.BytesIO()
+    Image.new("RGB", size, color=(24, 48, 72)).save(buffer, format=image_format)
+    return buffer.getvalue()
+
+
 
 API_TOKEN = "bdalpr-test-api-token-" + ("x" * 40)
 AUTH_HEADERS = {"Authorization": f"Bearer {API_TOKEN}"}
@@ -119,7 +127,7 @@ def test_api_runs_asset_stage_review_and_audit_workflow(tmp_path) -> None:
     store = AssetStore(tmp_path / "assets")
     stored = store.store_bytes(
         "incoming/source-b.jpg",
-        b"\xff\xd8\xff" + b"metadata-route-image",
+        make_test_image((20, 10)),
     )
     app = create_app(
         database_probe=lambda: True,
@@ -215,7 +223,7 @@ def test_api_runs_asset_stage_review_and_audit_workflow(tmp_path) -> None:
 def test_api_maps_conflict_missing_records_and_validation_errors(tmp_path) -> None:
     engine, service = create_test_backend()
     store = AssetStore(tmp_path / "assets")
-    content = b"\xff\xd8\xff" + b"conflict-test-image"
+    content = make_test_image((20, 10))
     first_stored = store.store_bytes("incoming/first.jpg", content)
     second_stored = store.store_bytes("incoming/second.jpg", content)
     app = create_app(backend_service=service, api_token=API_TOKEN, asset_store=store)
@@ -277,7 +285,7 @@ def test_api_maps_conflict_missing_records_and_validation_errors(tmp_path) -> No
 def test_workflow_routes_reject_missing_and_invalid_bearer_tokens(tmp_path) -> None:
     engine, service = create_test_backend()
     store = AssetStore(tmp_path / "assets")
-    stored = store.store_bytes("incoming/auth-test.jpg", b"\xff\xd8\xff" + b"auth-test")
+    stored = store.store_bytes("incoming/auth-test.jpg", make_test_image((20, 10)))
     app = create_app(
         backend_service=service,
         api_token=API_TOKEN,
@@ -329,7 +337,7 @@ def test_authenticated_upload_sniffs_media_and_registers_file_and_metadata(tmp_p
         asset_store=store,
         max_upload_bytes=1024,
     )
-    content = b"\xff\xd8\xff" + b"jpeg-upload-body"
+    content = make_test_image((64, 48))
     try:
         response = request_response(
             app,
@@ -345,8 +353,8 @@ def test_authenticated_upload_sniffs_media_and_registers_file_and_metadata(tmp_p
         result = response.json()
         assert result["media_type"] == "image/jpeg"
         assert result["size_bytes"] == len(content)
-        assert result["width"] is None
-        assert result["height"] is None
+        assert result["width"] == 64
+        assert result["height"] == 48
         with store.open_asset(result["relative_path"]) as stored:
             assert stored.read() == content
         with Session(engine) as session:
@@ -428,7 +436,7 @@ def test_upload_returns_orphan_details_when_compensating_cleanup_fails(
         asset_store=store,
         max_upload_bytes=1024,
     )
-    content = b"\xff\xd8\xff" + b"orphan-on-cleanup-failure"
+    content = make_test_image((16, 12))
     digest = hashlib.sha256(content).hexdigest()
     try:
         service.register_asset(
