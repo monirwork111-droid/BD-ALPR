@@ -2,12 +2,19 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any, TypeVar
+from uuid import UUID
 
 from sqlalchemy.orm import Session, sessionmaker
 
-from bdalpr.backend.models import AuditEvent, MediaAsset, ProcessingRun, ReviewDecision, StageExecution
+from bdalpr.backend.models import (
+    AuditEvent,
+    MediaAsset,
+    ProcessingRun,
+    ReviewDecision,
+    StageExecution,
+)
 from bdalpr.backend.repositories import (
     append_audit_event as append_audit_event_record,
     create_processing_run as create_processing_run_record,
@@ -34,17 +41,108 @@ class BackendService:
         with self._session_factory.begin() as session:
             return operation(session, **arguments)
 
-    def register_asset(self, **arguments: Any) -> MediaAsset:
-        return self._execute(register_asset_record, **arguments)
+    def register_asset(
+        self,
+        *,
+        sha256: str,
+        relative_path: str,
+        media_type: str,
+        size_bytes: int,
+        width: int | None = None,
+        height: int | None = None,
+        duration_ms: int | None = None,
+        metadata: Mapping[str, Any] | None = None,
+    ) -> MediaAsset:
+        return self._execute(
+            register_asset_record,
+            sha256=sha256,
+            relative_path=relative_path,
+            media_type=media_type,
+            size_bytes=size_bytes,
+            width=width,
+            height=height,
+            duration_ms=duration_ms,
+            metadata=metadata,
+        )
 
-    def create_processing_run(self, **arguments: Any) -> ProcessingRun:
-        return self._execute(create_processing_run_record, **arguments)
+    def create_processing_run(
+        self,
+        *,
+        asset_id: UUID,
+        pipeline_version: str,
+        metadata: Mapping[str, Any] | None = None,
+    ) -> ProcessingRun:
+        return self._execute(
+            create_processing_run_record,
+            asset_id=asset_id,
+            pipeline_version=pipeline_version,
+            metadata=metadata,
+        )
 
-    def record_stage_execution(self, **arguments: Any) -> StageExecution:
-        return self._execute(record_stage_execution_record, **arguments)
+    def record_stage_execution(
+        self,
+        *,
+        run_id: UUID,
+        stage_index: int,
+        module_key: str,
+        status: str,
+        input_ref: str | None = None,
+        output_ref: str | None = None,
+        model_version: str | None = None,
+        confidence: float | None = None,
+        quality: float | None = None,
+        processing_ms: int | None = None,
+        warnings: Sequence[Mapping[str, Any]] | None = None,
+        error: Mapping[str, Any] | None = None,
+    ) -> StageExecution:
+        return self._execute(
+            record_stage_execution_record,
+            run_id=run_id,
+            stage_index=stage_index,
+            module_key=module_key,
+            status=status,
+            input_ref=input_ref,
+            output_ref=output_ref,
+            model_version=model_version,
+            confidence=confidence,
+            quality=quality,
+            processing_ms=processing_ms,
+            warnings=warnings,
+            error=error,
+        )
 
-    def record_review_decision(self, **arguments: Any) -> ReviewDecision:
-        return self._execute(record_review_decision_record, **arguments)
+    def record_review_decision(
+        self,
+        *,
+        run_id: UUID,
+        decision: str,
+        reviewer_id: str,
+        corrected_plate: str | None = None,
+        comment: str | None = None,
+    ) -> ReviewDecision:
+        return self._execute(
+            record_review_decision_record,
+            run_id=run_id,
+            decision=decision,
+            reviewer_id=reviewer_id,
+            corrected_plate=corrected_plate,
+            comment=comment,
+        )
 
-    def append_audit_event(self, **arguments: Any) -> AuditEvent:
-        return self._execute(append_audit_event_record, **arguments)
+    def append_audit_event(
+        self,
+        *,
+        actor_id: str,
+        action: str,
+        target_type: str,
+        target_id: str,
+        details: Mapping[str, Any] | None = None,
+    ) -> AuditEvent:
+        return self._execute(
+            append_audit_event_record,
+            actor_id=actor_id,
+            action=action,
+            target_type=target_type,
+            target_id=target_id,
+            details=details,
+        )
