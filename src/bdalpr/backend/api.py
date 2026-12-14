@@ -62,8 +62,9 @@ from bdalpr.storage.cleanup import (
 from bdalpr.storage.ingestion import (
     AssetIngestionError,
     AssetIngestionService,
+    MediaDecoderUnavailableError,
     UnsupportedMediaTypeError,
-    detect_media_type,
+    inspect_media,
 )
 from bdalpr.storage.reconciliation import AssetReconciliationService
 
@@ -209,6 +210,12 @@ def create_app(
     ) -> JSONResponse:
         return JSONResponse(status_code=415, content={"detail": str(exc)})
 
+    @app.exception_handler(MediaDecoderUnavailableError)
+    async def media_decoder_unavailable_handler(
+        request: Request, exc: MediaDecoderUnavailableError
+    ) -> JSONResponse:
+        return JSONResponse(status_code=503, content={"detail": str(exc)})
+
     @app.exception_handler(AssetIngestionError)
     async def asset_ingestion_error_handler(
         request: Request, exc: AssetIngestionError
@@ -293,8 +300,8 @@ def create_app(
                     detail="Asset metadata does not match the stored file.",
                 )
             with store.open_asset(payload.relative_path) as source:
-                detected_media_type = detect_media_type(source.read(32))
-            if detected_media_type != payload.media_type:
+                inspection = inspect_media(source)
+            if inspection.media_type != payload.media_type:
                 raise HTTPException(
                     status_code=409,
                     detail="Asset media type does not match its file signature.",
@@ -302,11 +309,11 @@ def create_app(
             asset = service.register_asset(
                 sha256=payload.sha256,
                 relative_path=payload.relative_path,
-                media_type=detected_media_type,
+                media_type=inspection.media_type,
                 size_bytes=payload.size_bytes,
-                width=payload.width,
-                height=payload.height,
-                duration_ms=payload.duration_ms,
+                width=inspection.width,
+                height=inspection.height,
+                duration_ms=inspection.duration_ms,
                 metadata=payload.metadata,
             )
         return {
