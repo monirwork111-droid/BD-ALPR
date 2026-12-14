@@ -132,6 +132,30 @@ class AssetStore:
         destination = self._prepare_existing_file(safe_path)
         return destination.open("rb")
 
+    def inspect_asset(self, relative_path: str) -> StoredAsset:
+        """Hash one existing regular file without changing the filesystem."""
+        safe_path = normalize_relative_asset_path(relative_path)
+        destination = self._prepare_existing_file(safe_path)
+        before = destination.stat()
+        digest = hashlib.sha256()
+        size_bytes = 0
+        with destination.open("rb") as source:
+            for chunk in iter(lambda: source.read(_CHUNK_SIZE), b""):
+                digest.update(chunk)
+                size_bytes += len(chunk)
+        after = destination.stat()
+        if (
+            before.st_size != after.st_size
+            or before.st_mtime_ns != after.st_mtime_ns
+            or size_bytes != after.st_size
+        ):
+            raise AssetStorageError("Asset changed while it was being inspected.")
+        return StoredAsset(
+            relative_path=safe_path,
+            sha256=digest.hexdigest(),
+            size_bytes=size_bytes,
+        )
+
     def scan(self) -> AssetStoreInventory:
         """Return a read-only, symlink-aware inventory of files below the storage root."""
         if self._root.is_symlink():
