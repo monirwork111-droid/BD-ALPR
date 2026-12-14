@@ -34,7 +34,7 @@ def create_model_hub_page(parent=None):
             heading = QLabel("Model Hub — Registered Model Versions")
             heading.setStyleSheet("font-size: 18px; font-weight: 600;")
             layout.addWidget(heading)
-            notice = QLabel("Manage already-registered model versions. Package hashes are re-verified before activation. Publisher signatures and legal license approval are not verified here; activation does not load a model into inference.")
+            notice = QLabel("Manage already-registered model versions. Package hashes are re-verified before activation. ZIP imports require a trusted Ed25519 publisher signature. A valid signature does not approve legal licensing; activation does not load a model into inference.")
             notice.setWordWrap(True)
             layout.addWidget(notice)
             row = QHBoxLayout()
@@ -126,7 +126,7 @@ def create_model_hub_page(parent=None):
             self._status.setText(
                 f"Imported {result['package_id']} version {result['version']}. "
                 f"{len(result.get('file_hashes', {}))} artifact hash(es) verified. "
-                "Publisher is not authenticated; license approval is not verified; model is not activated."
+                f"Publisher signature verified for {result.get('publisher_id', 'unknown publisher')}; legal license approval is not verified; model is not activated."
             )
         def _refresh(self):
             package = self._package()
