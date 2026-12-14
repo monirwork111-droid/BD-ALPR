@@ -89,6 +89,14 @@ def sign_model_package(
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
+    if (
+        not publisher_id
+        or len(publisher_id) > 128
+        or not publisher_id[0].isascii()
+        or not publisher_id[0].isalnum()
+        or any(not (character.isascii() and (character.isalnum() or character in "._-")) for character in publisher_id)
+    ):
+        raise ValueError("Publisher ID must be 1-128 safe ASCII letters, digits, dot, underscore or hyphen.")
     root = Path(package_root)
     key_path = Path(private_key_path)
     if key_path.is_symlink() or not key_path.is_file() or key_path.stat().st_size > 64 * 1024:
