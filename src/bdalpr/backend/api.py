@@ -50,6 +50,7 @@ from bdalpr.desktop.paths import get_app_paths
 from bdalpr.hub.archive import PackageArchiveError, safe_extract_archive
 from bdalpr.hub.model_package import ModelPackageError, verify_model_package
 from bdalpr.hub.model_registry import ModelRegistry, ModelRegistryError
+from bdalpr.hub.publisher_trust import PublisherSignatureError, verify_publisher_signature
 from bdalpr.pipeline import PipelineContext, PipelineRunner, build_default_registry
 from bdalpr.storage.asset_store import (
     DEFAULT_MAX_ASSET_BYTES,
@@ -905,7 +906,12 @@ def create_app(
     def resolve_model_registry() -> ModelRegistry:
         registry = app.state.model_registry
         if registry is None:
-            registry = ModelRegistry(get_app_paths().models / "registry")
+            models_root = get_app_paths().models
+            registry = ModelRegistry(
+                models_root / "registry",
+                trusted_publishers_dir=models_root / "trusted_publishers",
+                require_signatures=True,
+            )
             app.state.model_registry = registry
         return registry
 
@@ -978,16 +984,22 @@ def create_app(
                         max_compression_ratio=200,
                     )
                     verified = verify_model_package(extracted_path)
+                    publisher = verify_publisher_signature(
+                        verified,
+                        models_root / "trusted_publishers",
+                    )
                     registered = resolve_model_registry().install(extracted_path)
                     return {
                         "package_id": registered.package_id,
                         "version": registered.version,
                         "file_hashes": dict(registered.file_hashes),
                         "license_id": verified.manifest.license_id,
+                        "publisher_id": publisher.publisher_id,
+                        "publisher_key_id": publisher.key_id,
                     }
                 try:
                     result = await run_in_threadpool(install_package)
-                except (PackageArchiveError, ModelPackageError, ModelRegistryError, OSError, ValueError) as exc:
+                except (PackageArchiveError, ModelPackageError, PublisherSignatureError, ModelRegistryError, OSError, ValueError) as exc:
                     service.append_audit_event(
                         actor_id="local-user",
                         action="model.import_failed",
@@ -1002,12 +1014,12 @@ def create_app(
                 action="model.imported",
                 target_type="model_package",
                 target_id=result["package_id"],
-                details={"version": result["version"], "file_count": len(result["file_hashes"]), "received_bytes": received},
+                details={"version": result["version"], "publisher_id": result["publisher_id"], "publisher_key_id": result["publisher_key_id"], "file_count": len(result["file_hashes"]), "received_bytes": received},
             )
             return {
                 **result,
                 "integrity_verified": True,
-                "publisher_authenticated": False,
+                "publisher_authenticated": True,
                 "license_approved": False,
                 "inference_runtime_reloaded": False,
             }
