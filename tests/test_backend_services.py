@@ -359,3 +359,49 @@ def test_pipeline_report_rejects_unregistered_stage_visualization_asset_atomical
             assert session.get(ProcessingRun, run.id).status == "queued"
     finally:
         engine.dispose()
+
+
+
+def test_model_license_approval_requires_commercial_redistribution_rights_and_audits() -> None:
+    engine = create_engine("sqlite+pysqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    service = BackendService(create_session_factory(engine))
+    try:
+        service.submit_model_license_evidence(
+            package_id="vehicle-detector",
+            version="1.0.0",
+            license_id="restricted",
+            license_name="Research Only",
+            license_url="https://licenses.example.test/research",
+            rights_summary="Research-only permission without commercial redistribution rights.",
+            commercial_use_allowed=False,
+            redistribution_allowed=False,
+            attribution_required=True,
+            evidence_reference="https://evidence.example.test/research.pdf",
+            evidence_sha256="d" * 64,
+            submitted_by="submitter-01",
+        )
+        with pytest.raises(ValueError, match="commercial-use and redistribution"):
+            service.decide_model_license_review(
+                package_id="vehicle-detector",
+                version="1.0.0",
+                decision="approved",
+                reviewer_id="reviewer-01",
+                comment="Reviewed but rights do not cover distribution.",
+            )
+        pending = service.get_model_license_review(package_id="vehicle-detector", version="1.0.0")
+        assert pending is not None and pending.status == "pending"
+        rejected = service.decide_model_license_review(
+            package_id="vehicle-detector",
+            version="1.0.0",
+            decision="rejected",
+            reviewer_id="reviewer-01",
+            comment="Rights do not permit commercial redistribution.",
+        )
+        assert rejected.status == "rejected"
+        with Session(engine) as session:
+            actions = list(session.scalars(select(AuditEvent.action)))
+        assert "model.license_rejected" in actions
+        assert "model.license_approved" not in actions
+    finally:
+        engine.dispose()
