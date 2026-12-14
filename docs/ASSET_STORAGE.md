@@ -1,10 +1,12 @@
-# Managed Asset Storage
+# Managed Asset Storage and Ingestion
 
 ## Scope
 
-The bdalpr.storage.AssetStore class is the first managed-file-storage primitive for immutable source media. It is separate from PostgreSQL: the database stores metadata and a relative storage reference; the binary stays on disk.
+`bdalpr.storage.AssetStore` stores immutable source media on disk. PostgreSQL stores metadata and a relative storage reference; binary content remains outside the database.
 
-## Current behavior
+`AssetIngestionService` coordinates AssetStore with `BackendService.register_asset` as a filesystem/database saga. The authenticated API does not yet expose an upload endpoint; `POST /api/v1/assets` currently registers metadata only.
+
+## AssetStore behavior
 
 - Accepts a binary file-like object or iterable of byte chunks.
 - Streams in 1 MiB chunks and calculates SHA-256 while writing.
@@ -15,21 +17,35 @@ The bdalpr.storage.AssetStore class is the first managed-file-storage primitive 
 - Writes to a same-directory temporary file, flushes and fsyncs it, then publishes using a no-overwrite hard link.
 - Existing targets are never replaced. A failed write removes its temporary file.
 - Reads verify path containment and reject symlink components; opening a missing file does not create the storage root.
+- `remove_if_matches` removes a file only when its current SHA-256 matches the expected value; this is intended for safe compensation/reconciliation, not general user deletion.
+
+## Ingestion saga
+
+`AssetIngestionService.ingest_stream(relative_path, source, ...)`:
+1. Requires a seekable binary stream and inspects the first 32 bytes.
+2. Detects supported signatures: JPEG, PNG, GIF, WebP, AVI and MP4. Client MIME types are not trusted.
+3. Streams the source into AssetStore with SHA-256 and a maximum-size limit.
+4. Registers the detected media type, hash, relative path, size and optional dimensions/duration/metadata through BackendService.
+5. Asset metadata and its `asset.registered` audit event are committed in the same database transaction.
+
+Filesystem and PostgreSQL cannot share one atomic transaction. If metadata registration fails, ingestion attempts hash-guarded file cleanup. If cleanup fails or the file hash changed, it raises `AssetIngestionError` containing the orphan's relative path and SHA-256 for manual reconciliation. No silent orphan deletion or unsafe overwrite is performed.
 
 ## Example
 
-Use AssetStore(Path(<application data root> / 'assets')), then call store_stream('camera-01/frame-0001.jpg', file_object). The returned record contains the canonical relative path, SHA-256 digest and byte size. Use open_asset(relative_path) to read a stored file.
+Use `AssetIngestionService(AssetStore(Path(<application data root> / "assets")), backend_service)`, then call `ingest_stream("camera-01/frame-0001.jpg", file_object)`. The result contains the database asset record and stored-file metadata.
 
 ## Safety and limitations
 
-- The store does not overwrite an existing path. It uses a same-filesystem hard-link publication step; filesystems that do not support this operation fail closed.
-- The root directory is an application-owned path. Restrict its Windows ACL to the application user and administrators.
-- The default 2 GiB limit is a technical ceiling, not a recommended upload size. Product-level per-camera limits and quotas remain to be defined.
-- File extension and client-provided MIME type are not proof of actual content type; content sniffing/decoding validation is not implemented.
-- The store is not yet integrated with an authenticated upload endpoint or the database asset-registration transaction. A database failure after a successful file write may leave an orphan that a future reconciliation task must detect.
-- Retention, deletion approvals, model/dataset package storage and encrypted backup/restore remain outstanding.
-- Run 49198166372 passed AssetStore tests on Windows Server 2022 and 2025. Native Windows 10/11 filesystem acceptance remains outstanding; do not treat this module as production-accepted yet.
+- AssetStore uses a same-filesystem hard-link publication step; filesystems that do not support it fail closed.
+- The root directory is application-owned. Restrict its Windows ACL to the application user and administrators.
+- The 2 GiB limit is a technical ceiling, not a recommended upload size. Product-level per-camera limits and quotas remain to be defined.
+- Signature detection is not full media decoding or malware scanning. Corrupt/polyglot media and decompression bombs require further validation before production.
+- The ingestion service is not yet exposed through an authenticated streaming upload API. The current API asset route registers metadata only.
+- Automated orphan reconciliation, retention, deletion approvals, model/dataset package storage and encrypted backup/restore remain outstanding.
+- Run 49199240440 passed 120 tests, 2 optional skips and Ruff on Windows Server 2022/2025; AssetStore/ingestion tests passed. PostgreSQL 16 integration and PySide6 GUI smoke passed.
+- Native Windows 10/11 filesystem acceptance remains outstanding.
 
 ## Tests
 
-tests/test_asset_store.py covers streaming round-trip, SHA-256, no-overwrite behavior, size limits, empty/invalid streams, unsafe paths, missing-root read behavior and symlink rejection where supported.
+- `tests/test_asset_store.py`: streaming round-trip, SHA-256, no-overwrite behavior, size limits, invalid streams, unsafe paths, missing-root reads, symlink rejection and hash-guarded cleanup.
+- `tests/test_asset_ingestion.py`: media signature detection, unknown-type rejection, hash/metadata registration, database-conflict cleanup, orphan reporting when cleanup fails, and size-limit enforcement.
