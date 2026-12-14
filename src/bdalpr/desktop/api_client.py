@@ -253,6 +253,44 @@ class LocalApiClient:
             raise LocalApiError("Model import endpoint returned an unexpected response.")
         return result
 
+    def inspect_publisher_key(self, publisher_id: str, public_key_pem: bytes) -> dict:
+        """Inspect an Ed25519 PEM fingerprint without trusting or persisting it."""
+        if not 1 <= len(public_key_pem) <= 16 * 1024:
+            raise LocalApiError("Publisher public key must be between 1 byte and 16 KiB.")
+        try:
+            pem_text = public_key_pem.decode("ascii")
+        except UnicodeDecodeError as exc:
+            raise LocalApiError("Publisher public key must be ASCII PEM text.") from exc
+        return self._request(
+            "POST",
+            "/api/v1/models/publishers/inspect",
+            payload={"publisher_id": publisher_id, "public_key_pem": pem_text},
+        )
+
+    def trust_publisher_key(
+        self,
+        publisher_id: str,
+        public_key_pem: bytes,
+        expected_key_id: str,
+    ) -> dict:
+        """Trust a publisher key only after the UI confirms its out-of-band fingerprint."""
+        if not 1 <= len(public_key_pem) <= 16 * 1024:
+            raise LocalApiError("Publisher public key must be between 1 byte and 16 KiB.")
+        try:
+            pem_text = public_key_pem.decode("ascii")
+        except UnicodeDecodeError as exc:
+            raise LocalApiError("Publisher public key must be ASCII PEM text.") from exc
+        return self._request(
+            "POST",
+            "/api/v1/models/publishers/trust",
+            payload={
+                "publisher_id": publisher_id,
+                "public_key_pem": pem_text,
+                "expected_key_id": expected_key_id,
+                "confirmed": True,
+            },
+        )
+
     def list_model_versions(self, package_id: str) -> dict:
         """List hash-verified versions for a model package."""
         return self._request("GET", f"/api/v1/models/{quote(package_id, safe='')}/versions")
