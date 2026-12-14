@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import warnings
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, BinaryIO
@@ -17,6 +18,10 @@ from bdalpr.storage.asset_store import (
 
 class UnsupportedMediaTypeError(ValueError):
     """Raised when file signatures do not identify a supported media type."""
+
+
+class MediaDecoderUnavailableError(RuntimeError):
+    """Raised when image decoding is requested without the Pillow backend extra."""
 
 
 class AssetIngestionError(RuntimeError):
@@ -52,6 +57,84 @@ def detect_media_type(prefix: bytes) -> str:
     raise UnsupportedMediaTypeError("Asset signature is not a supported image or video type.")
 
 
+@dataclass(frozen=True)
+class MediaInspection:
+    """Content-derived media metadata; unverified video dimensions remain unset."""
+
+    media_type: str
+    width: int | None = None
+    height: int | None = None
+    duration_ms: int | None = None
+
+
+MAX_IMAGE_PIXELS = 50_000_000
+_IMAGE_FORMATS = {
+    "image/jpeg": "JPEG",
+    "image/png": "PNG",
+    "image/gif": "GIF",
+    "image/webp": "WEBP",
+}
+
+
+def inspect_media(source: BinaryIO) -> MediaInspection:
+    """Sniff container signature and fully verify supported still-image files."""
+    try:
+        original_position = source.tell()
+        prefix = source.read(32)
+        source.seek(original_position)
+    except (AttributeError, OSError) as exc:
+        raise ValueError("Asset source must be a seekable binary stream.") from exc
+
+    media_type = detect_media_type(prefix)
+    expected_format = _IMAGE_FORMATS.get(media_type)
+    if expected_format is None:
+        return MediaInspection(media_type=media_type)
+
+    try:
+        from PIL import Image, UnidentifiedImageError
+    except ImportError as exc:
+        raise MediaDecoderUnavailableError(
+            "Install the backend extra to enable trusted image decoding."
+        ) from exc
+
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", Image.DecompressionBombWarning)
+            source.seek(original_position)
+            with Image.open(source) as image:
+                width, height = image.size
+                if image.format != expected_format:
+                    raise UnsupportedMediaTypeError(
+                        "Image decoder format does not match the file signature."
+                    )
+                if width <= 0 or height <= 0 or width * height > MAX_IMAGE_PIXELS:
+                    raise UnsupportedMediaTypeError(
+                        "Image dimensions are invalid or exceed the pixel limit."
+                    )
+                image.verify()
+    except UnsupportedMediaTypeError:
+        raise
+    except (
+        Image.DecompressionBombError,
+        Image.DecompressionBombWarning,
+        OSError,
+        SyntaxError,
+        UnidentifiedImageError,
+        ValueError,
+    ) as exc:
+        raise UnsupportedMediaTypeError(
+            "Image decoder rejected the uploaded file."
+        ) from exc
+    finally:
+        source.seek(original_position)
+
+    return MediaInspection(
+        media_type=media_type,
+        width=width,
+        height=height,
+    )
+
+
 class AssetIngestionService:
     """Store verified media, commit metadata, and compensate on database failure.
 
@@ -69,22 +152,12 @@ class AssetIngestionService:
         relative_path: str,
         source: BinaryIO,
         *,
-        width: int | None = None,
-        height: int | None = None,
-        duration_ms: int | None = None,
         metadata: Mapping[str, Any] | None = None,
         max_bytes: int = DEFAULT_MAX_ASSET_BYTES,
     ) -> IngestedAsset:
         """Sniff, stream/hash/store the file, then register its metadata."""
         with asset_registry_lock():
-            try:
-                original_position = source.tell()
-                prefix = source.read(32)
-                source.seek(original_position)
-            except (AttributeError, OSError) as exc:
-                raise ValueError("Asset source must be a seekable binary stream.") from exc
-
-            media_type = detect_media_type(prefix)
+            inspection = inspect_media(source)
             stored = self._store.store_stream(
                 relative_path,
                 source,
@@ -94,11 +167,11 @@ class AssetIngestionService:
                 asset = self._backend.register_asset(
                     sha256=stored.sha256,
                     relative_path=stored.relative_path,
-                    media_type=media_type,
+                    media_type=inspection.media_type,
                     size_bytes=stored.size_bytes,
-                    width=width,
-                    height=height,
-                    duration_ms=duration_ms,
+                    width=inspection.width,
+                    height=inspection.height,
+                    duration_ms=inspection.duration_ms,
                     metadata=metadata,
                 )
             except Exception as original_error:
