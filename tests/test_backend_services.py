@@ -147,3 +147,108 @@ def test_review_and_audit_are_committed_in_one_transaction() -> None:
             assert session.scalar(select(func.count()).select_from(AuditEvent)) == 2
     finally:
         engine.dispose()
+
+
+def test_pipeline_report_persists_all_stage_payloads_and_finalizes_run_atomically() -> None:
+    engine = create_engine("sqlite+pysqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    service = BackendService(create_session_factory(engine))
+    module_keys = [
+        "vehicle_detection",
+        "vehicle_tracking",
+        "plate_detection",
+        "plate_corner_detection",
+        "plate_rectification",
+        "image_quality",
+        "image_enhancement",
+        "character_detection",
+        "bangla_ocr",
+        "digit_ocr",
+        "ocr_fusion",
+        "bangladesh_plate_validation",
+        "temporal_recognition",
+        "final_decision",
+    ]
+    try:
+        asset = service.register_asset(
+            sha256="1" * 64,
+            relative_path="pipeline/asset.jpg",
+            media_type="image/jpeg",
+            size_bytes=42,
+        )
+        run = service.create_processing_run(
+            asset_id=asset.id,
+            pipeline_version="test-pipeline",
+        )
+        stages = [
+            {
+                "stage_index": index,
+                "module_key": key,
+                "status": "not_implemented" if index == 0 else "skipped",
+                "data": {"module": key},
+                "metrics": {"observations": 0},
+                "warnings": [],
+                "error": {"code": "not_implemented"} if index == 0 else None,
+            }
+            for index, key in enumerate(module_keys)
+        ]
+        completed = service.persist_pipeline_report(run_id=run.id, stages=stages)
+        assert completed.status == "not_implemented"
+        assert completed.finished_at is not None
+
+        detail = service.get_processing_run(run.id)
+        assert len(detail.stages) == 14
+        assert detail.stages[0].data_json == {"module": "vehicle_detection"}
+        assert detail.stages[0].metrics_json == {"observations": 0}
+        assert detail.stages[0].status == "not_implemented"
+        assert detail.stages[-1].status == "skipped"
+        assert service.list_processing_runs(limit=10)[0][0].id == run.id
+
+        with Session(engine) as session:
+            assert session.scalar(select(func.count()).select_from(StageExecution)) == 14
+            actions = list(session.scalars(select(AuditEvent.action)).all())
+            assert actions.count("pipeline.report_persisted") == 1
+    finally:
+        engine.dispose()
+
+
+def test_pipeline_report_and_audit_roll_back_together_on_invalid_actor() -> None:
+    engine = create_engine("sqlite+pysqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    service = BackendService(create_session_factory(engine))
+    module_keys = [
+        "vehicle_detection", "vehicle_tracking", "plate_detection",
+        "plate_corner_detection", "plate_rectification", "image_quality",
+        "image_enhancement", "character_detection", "bangla_ocr", "digit_ocr",
+        "ocr_fusion", "bangladesh_plate_validation", "temporal_recognition",
+        "final_decision",
+    ]
+    try:
+        asset = service.register_asset(
+            sha256="2" * 64,
+            relative_path="pipeline/rollback.jpg",
+            media_type="image/jpeg",
+            size_bytes=12,
+        )
+        run = service.create_processing_run(asset_id=asset.id, pipeline_version="test")
+        stages = [
+            {
+                "stage_index": index,
+                "module_key": key,
+                "status": "not_implemented" if index == 0 else "skipped",
+            }
+            for index, key in enumerate(module_keys)
+        ]
+        with pytest.raises(RepositoryError):
+            service.persist_pipeline_report(
+                run_id=run.id,
+                stages=stages,
+                actor_id="",
+            )
+        with Session(engine) as session:
+            assert session.scalar(select(func.count()).select_from(StageExecution)) == 0
+            assert session.get(ProcessingRun, run.id).status == "queued"
+            actions = list(session.scalars(select(AuditEvent.action)).all())
+            assert "pipeline.report_persisted" not in actions
+    finally:
+        engine.dispose()
