@@ -14,17 +14,16 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from bdalpr.pipeline.visualization import (
-    VisualizationValidationError,
-    validate_stage_visualization,
-)
-
 from bdalpr.backend.models import (
     AuditEvent,
     MediaAsset,
     ProcessingRun,
     ReviewDecision,
     StageExecution,
+)
+from bdalpr.pipeline.visualization import (
+    VisualizationValidationError,
+    validate_stage_visualization,
 )
 
 
