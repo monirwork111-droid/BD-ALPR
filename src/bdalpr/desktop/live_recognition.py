@@ -43,6 +43,8 @@ def create_live_recognition_page(parent=None):
                 self.failed.emit(str(exc))
 
     class LiveRecognitionPage(QWidget):
+        task_finished = Signal()
+
         def __init__(self, page_parent=None) -> None:
             super().__init__(page_parent)
             self._selected_path: Path | None = None
@@ -129,6 +131,9 @@ def create_live_recognition_page(parent=None):
             )
             layout.addWidget(self._details, 2)
 
+        def is_busy(self) -> bool:
+            return self._task is not None and self._task.isRunning()
+
         def _client(self) -> LocalApiClient:
             token = self._token.text().strip() or None
             return LocalApiClient(base_url=self._endpoint.text().strip(), token=token)
@@ -174,6 +179,7 @@ def create_live_recognition_page(parent=None):
             self._task = None
             if task is not None:
                 task.deleteLater()
+            self.task_finished.emit()
 
         def _process_media(self) -> None:
             if self._selected_path is None:
