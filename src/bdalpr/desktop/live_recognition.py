@@ -1,0 +1,243 @@
+"""Desktop Live Recognition workflow page backed by the authenticated local API."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Callable
+
+
+def create_live_recognition_page(parent=None):
+    """Build a non-blocking media upload, pipeline-run and persisted-history page."""
+    try:
+        from PySide6.QtCore import QThread, Signal
+        from PySide6.QtWidgets import (
+            QFileDialog,
+            QHBoxLayout,
+            QLabel,
+            QLineEdit,
+            QPushButton,
+            QPlainTextEdit,
+            QTableWidget,
+            QTableWidgetItem,
+            QVBoxLayout,
+            QWidget,
+        )
+    except ImportError as exc:
+        raise RuntimeError("The Live Recognition page requires PySide6.") from exc
+
+    from bdalpr.desktop.api_client import LocalApiClient
+
+    class _Task(QThread):
+        succeeded = Signal(object)
+        failed = Signal(str)
+
+        def __init__(self, operation: Callable[[], object], parent=None) -> None:
+            super().__init__(parent)
+            self._operation = operation
+
+        def run(self) -> None:
+            try:
+                self.succeeded.emit(self._operation())
+            except Exception as exc:
+                self.failed.emit(str(exc))
+
+    class LiveRecognitionPage(QWidget):
+        def __init__(self, page_parent=None) -> None:
+            super().__init__(page_parent)
+            self._selected_path: Path | None = None
+            self._task: _Task | None = None
+            self._last_run_id: str | None = None
+
+            layout = QVBoxLayout(self)
+            heading = QLabel("Live Recognition — Media Workflow")
+            heading.setStyleSheet("font-size: 18px; font-weight: 600;")
+            layout.addWidget(heading)
+
+            notice = QLabel(
+                "This page uploads source media, creates a persisted run and displays all 14 stage "
+                "results. The current default pipeline has no trained detection/OCR models, so it "
+                "will honestly report not_implemented/skipped; it does not recognize a plate yet."
+            )
+            notice.setWordWrap(True)
+            layout.addWidget(notice)
+
+            endpoint_row = QHBoxLayout()
+            endpoint_row.addWidget(QLabel("Local API"))
+            self._endpoint = QLineEdit("http://127.0.0.1:8765")
+            self._endpoint.setPlaceholderText("http://127.0.0.1:8765")
+            endpoint_row.addWidget(self._endpoint, 1)
+            layout.addLayout(endpoint_row)
+
+            media_row = QHBoxLayout()
+            self._choose_button = QPushButton("Choose image/video")
+            self._choose_button.clicked.connect(self._choose_media)
+            media_row.addWidget(self._choose_button)
+            self._selected_label = QLabel("No media selected.")
+            self._selected_label.setWordWrap(True)
+            media_row.addWidget(self._selected_label, 1)
+            self._run_button = QPushButton("Upload and run pipeline")
+            self._run_button.setEnabled(False)
+            self._run_button.clicked.connect(self._process_media)
+            media_row.addWidget(self._run_button)
+            layout.addLayout(media_row)
+
+            history_row = QHBoxLayout()
+            history_row.addWidget(QLabel("Saved runs"))
+            self._refresh_button = QPushButton("Refresh history")
+            self._refresh_button.clicked.connect(self._refresh_history)
+            history_row.addWidget(self._refresh_button)
+            self._open_button = QPushButton("Open selected run")
+            self._open_button.clicked.connect(self._open_selected_run)
+            self._open_button.setEnabled(False)
+            history_row.addWidget(self._open_button)
+            history_row.addStretch(1)
+            layout.addLayout(history_row)
+
+            self._history = QTableWidget(0, 5)
+            self._history.setHorizontalHeaderLabels(
+                ["Run ID", "Status", "Media", "Created", "Pipeline"]
+            )
+            self._history.setColumnWidth(0, 245)
+            self._history.horizontalHeader().setStretchLastSection(True)
+            self._history.itemSelectionChanged.connect(
+                lambda: self._open_button.setEnabled(bool(self._history.selectedItems()))
+            )
+            layout.addWidget(self._history, 1)
+
+            self._status = QLabel("Start the local API with 'bd-alpr-api' after configuring PostgreSQL.")
+            self._status.setWordWrap(True)
+            layout.addWidget(self._status)
+
+            self._stages = QTableWidget(0, 6)
+            self._stages.setHorizontalHeaderLabels(
+                ["Stage", "Status", "Confidence", "Quality", "Time (ms)", "Model"]
+            )
+            self._stages.horizontalHeader().setStretchLastSection(True)
+            layout.addWidget(self._stages, 2)
+
+            self._details = QPlainTextEdit()
+            self._details.setReadOnly(True)
+            self._details.setPlaceholderText(
+                "Select a saved run to inspect stage outputs, warnings, errors and metrics."
+            )
+            layout.addWidget(self._details, 2)
+
+        def _client(self) -> LocalApiClient:
+            return LocalApiClient(base_url=self._endpoint.text().strip())
+
+        def _choose_media(self) -> None:
+            filename, _ = QFileDialog.getOpenFileName(
+                self,
+                "Select source image or video",
+                "",
+                "Supported media (*.jpg *.jpeg *.png *.webp *.gif *.mp4 *.avi);;All files (*.*)",
+            )
+            if not filename:
+                return
+            self._selected_path = Path(filename)
+            self._selected_label.setText(
+                f"{self._selected_path.name} ({self._selected_path.stat().st_size:,} bytes)"
+            )
+            self._run_button.setEnabled(True)
+
+        def _set_busy(self, busy: bool, message: str) -> None:
+            self._choose_button.setEnabled(not busy)
+            self._run_button.setEnabled(not busy and self._selected_path is not None)
+            self._refresh_button.setEnabled(not busy)
+            self._open_button.setEnabled(not busy and bool(self._history.selectedItems()))
+            self._status.setText(message)
+
+        def _start_task(self, operation: Callable[[], object], on_success, label: str) -> None:
+            if self._task is not None and self._task.isRunning():
+                return
+            self._set_busy(True, label)
+            task = _Task(operation, self)
+            self._task = task
+            task.succeeded.connect(on_success)
+            task.failed.connect(self._task_failed)
+            task.finished.connect(self._task_finished)
+            task.start()
+
+        def _task_failed(self, message: str) -> None:
+            self._set_busy(False, f"Workflow failed: {message}")
+
+        def _task_finished(self) -> None:
+            task = self._task
+            self._task = None
+            if task is not None:
+                task.deleteLater()
+
+        def _process_media(self) -> None:
+            if self._selected_path is None:
+                return
+            path = self._selected_path
+            endpoint = self._endpoint.text().strip()
+            self._start_task(
+                lambda: LocalApiClient(base_url=endpoint).process_media(path),
+                self._show_run,
+                "Uploading media and executing the 14-stage workflow...",
+            )
+
+        def _refresh_history(self) -> None:
+            endpoint = self._endpoint.text().strip()
+            self._start_task(
+                lambda: LocalApiClient(base_url=endpoint).list_runs(limit=50),
+                self._show_history,
+                "Loading persisted run history...",
+            )
+
+        def _show_history(self, payload: dict) -> None:
+            runs = payload.get("runs", [])
+            self._history.setRowCount(len(runs))
+            for row, run in enumerate(runs):
+                values = [
+                    run.get("id", ""),
+                    run.get("status", ""),
+                    run.get("relative_path", ""),
+                    run.get("created_at", ""),
+                    run.get("pipeline_version", ""),
+                ]
+                for column, value in enumerate(values):
+                    self._history.setItem(row, column, QTableWidgetItem(str(value)))
+            self._status.setText(f"Loaded {len(runs)} saved run(s).")
+            self._stages.setRowCount(0)
+            self._details.clear()
+
+        def _open_selected_run(self) -> None:
+            selected = self._history.selectedItems()
+            if not selected:
+                return
+            run_id = self._history.item(selected[0].row(), 0).text()
+            endpoint = self._endpoint.text().strip()
+            self._start_task(
+                lambda: LocalApiClient(base_url=endpoint).get_run(run_id),
+                self._show_run,
+                f"Loading run {run_id}...",
+            )
+
+        def _show_run(self, payload: dict) -> None:
+            self._last_run_id = payload.get("id")
+            stages = payload.get("stages", [])
+            self._stages.setRowCount(len(stages))
+            for row, stage in enumerate(stages):
+                values = [
+                    stage.get("module_key", ""),
+                    stage.get("status", ""),
+                    stage.get("confidence"),
+                    stage.get("quality"),
+                    stage.get("processing_ms"),
+                    stage.get("model_version"),
+                ]
+                for column, value in enumerate(values):
+                    display = "—" if value is None else str(value)
+                    self._stages.setItem(row, column, QTableWidgetItem(display))
+            status = payload.get("status", "unknown")
+            self._status.setText(
+                f"Run {self._last_run_id or 'unknown'} — {status}. "
+                f"{len(stages)} persisted stage record(s)."
+            )
+            self._details.setPlainText(json.dumps(payload, ensure_ascii=False, indent=2))
+            self._refresh_history()
+
+    return LiveRecognitionPage(parent)
