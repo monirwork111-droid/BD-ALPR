@@ -210,3 +210,46 @@ def test_review_correction_requires_corrected_plate(session: Session) -> None:
             decision="correct",
             reviewer_id="operator-01",
         )
+
+
+def test_stage_visualization_requires_registered_image_and_matching_sha256(session: Session) -> None:
+    asset = register_sample_asset(session)
+    run = create_processing_run(session, asset_id=asset.id, pipeline_version="0.1.0")
+    evidence = {
+        "schema_version": 1,
+        "coordinate_space": "normalized",
+        "image_asset_id": str(asset.id),
+        "image_sha256": asset.sha256,
+        "boxes": [{"label": "plate", "x": 0.1, "y": 0.1, "width": 0.5, "height": 0.3}],
+    }
+    stage = record_stage_execution(
+        session,
+        run_id=run.id,
+        stage_index=0,
+        module_key="vehicle_detection",
+        status="completed",
+        data={"visualization": evidence},
+    )
+    assert stage.data_json["visualization"]["image_asset_id"] == str(asset.id)
+
+    missing_asset = {**evidence, "image_asset_id": str(uuid4())}
+    with pytest.raises(RecordNotFoundError, match="visualization image asset"):
+        record_stage_execution(
+            session,
+            run_id=run.id,
+            stage_index=1,
+            module_key="vehicle_tracking",
+            status="completed",
+            data={"visualization": missing_asset},
+        )
+
+    mismatched_hash = {**evidence, "image_sha256": "b" * 64}
+    with pytest.raises(AssetConflictError, match="SHA-256"):
+        record_stage_execution(
+            session,
+            run_id=run.id,
+            stage_index=2,
+            module_key="plate_detection",
+            status="completed",
+            data={"visualization": mismatched_hash},
+        )
