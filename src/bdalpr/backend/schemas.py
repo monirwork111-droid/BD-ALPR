@@ -1,0 +1,58 @@
+"""Validated request models for local backend workflow endpoints."""
+
+from __future__ import annotations
+
+from typing import Any, Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class RequestModel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class AssetCreate(RequestModel):
+    sha256: str = Field(min_length=64, max_length=64, pattern=r"^[0-9a-f]{64}$")
+    relative_path: str = Field(min_length=1, max_length=1024)
+    media_type: str = Field(min_length=1, max_length=128)
+    size_bytes: int = Field(ge=0)
+    width: int | None = Field(default=None, gt=0)
+    height: int | None = Field(default=None, gt=0)
+    duration_ms: int | None = Field(default=None, ge=0)
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+
+class ProcessingRunCreate(RequestModel):
+    asset_id: UUID
+    pipeline_version: str = Field(min_length=1, max_length=128)
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+
+class StageExecutionCreate(RequestModel):
+    stage_index: int = Field(ge=0)
+    module_key: str = Field(min_length=1, max_length=64)
+    status: Literal["pending", "running", "completed", "failed", "skipped", "review_required"]
+    input_ref: str | None = Field(default=None, max_length=1024)
+    output_ref: str | None = Field(default=None, max_length=1024)
+    model_version: str | None = Field(default=None, max_length=128)
+    confidence: float | None = Field(default=None, ge=0, le=1)
+    quality: float | None = Field(default=None, ge=0, le=1)
+    processing_ms: int | None = Field(default=None, ge=0)
+    warnings: list[dict[str, Any]] = Field(default_factory=list)
+    error: dict[str, Any] | None = None
+
+
+class ReviewDecisionCreate(RequestModel):
+    decision: Literal["approve", "correct", "reject", "need_review"]
+    reviewer_id: str = Field(min_length=1, max_length=128)
+    corrected_plate: str | None = Field(default=None, min_length=1, max_length=64)
+    comment: str | None = Field(default=None, max_length=10000)
+
+
+class AuditEventCreate(RequestModel):
+    actor_id: str = Field(min_length=1, max_length=128)
+    action: str = Field(min_length=1, max_length=128)
+    target_type: str = Field(min_length=1, max_length=64)
+    target_id: str = Field(min_length=1, max_length=128)
+    details: dict[str, Any] = Field(default_factory=dict)
