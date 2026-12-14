@@ -241,3 +241,10 @@
 - The license submission API verifies locally uploaded evidence references against the stored bytes and declared SHA-256. The Model Hub desktop flow now selects and uploads the evidence document on its background worker, then submits the server-generated reference/hash.
 - Added API tests for successful upload/download, authentication, unsupported signatures and unknown model versions, plus desktop client streaming tests. CI has not executed these tests.
 - Limitations: only PDF/TXT/PNG/JPEG are accepted; the implementation performs basic signature/encoding checks, not malware scanning, PDF structural validation or legal interpretation. Per-user reviewer authentication/RBAC, evidence retention/revocation and qualified legal review remain outstanding.
+
+
+## Latest license-workflow CI attempt
+
+- Current PR #3 head: `41971d216c194f4189a870d4e989f0ba71eb9e21`; base `main` remains `239a0e3c62489e364c51106e15ce50d9daf56660`.
+- Windows CI run `49298040936`, attempts 1 and 2, failed before runner allocation. All five jobs report `steps=null` and `logs_url=null`; no runner-backed test, PostgreSQL integration, PySide6 smoke or build evidence exists. The failure is infrastructure/runnerless metadata, not a demonstrated source failure or success.
+- A local container clone attempt could not resolve github.com, so no alternate local test execution was possible. Do not merge or claim this milestone tested until a runner-backed CI execution succeeds.
