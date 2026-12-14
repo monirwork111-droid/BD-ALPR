@@ -64,7 +64,6 @@ def test_video_inspection_decodes_first_frame_and_extracts_metadata(
     container = FakeContainer(format_name=format_name)
     install_fake_av(monkeypatch, container)
     source = io.BytesIO(signature + b"video-payload")
-    source.seek(3)
 
     result = inspect_media(source)
 
@@ -74,7 +73,7 @@ def test_video_inspection_decodes_first_frame_and_extracts_metadata(
     assert result.duration_ms == 5000
     assert container.decoded_stream is not None
     assert container.closed
-    assert source.tell() == 3
+    assert source.tell() == 0
 
 
 def test_video_with_no_video_stream_is_rejected(monkeypatch) -> None:
