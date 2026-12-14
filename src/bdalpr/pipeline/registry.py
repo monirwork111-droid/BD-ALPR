@@ -5,7 +5,6 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from time import perf_counter
-from typing import Any
 
 from bdalpr.pipeline.contracts import (
     PipelineContext,
@@ -158,7 +157,7 @@ class PipelineRunner:
                 if result.processing_ms is None:
                     result = replace(result, processing_ms=elapsed_ms)
                 results[stage.key] = result
-            except Exception as exc:  # isolate one module failure from the application
+            except Exception as exc:  # noqa: BLE001 - isolate plugin failures from the application
                 results[stage.key] = StageResult(
                     stage_key=stage.key,
                     status=StageStatus.FAILED,
