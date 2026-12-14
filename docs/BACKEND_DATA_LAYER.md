@@ -6,7 +6,7 @@ The Windows-targeted application now has an optional loopback FastAPI workflow A
 
 ## Install and launch
 
-Install optional backend dependencies in a development environment:
+Install optional backend dependencies (including Pillow and PyAV for media decoding) in a development environment:
 
 ```powershell
 python -m pip install -e ".[backend]"
@@ -20,7 +20,7 @@ Health endpoints:
 
 Workflow endpoints:
 - `POST /api/v1/assets`: register validated source-asset metadata (not the binary file).
-- `POST /api/v1/assets/upload?relative_path=...`: accept a raw image/video request body, enforce the configured size limit while streaming, sniff the file signature, store the binary and register metadata.
+- `POST /api/v1/assets/upload?relative_path=...`: accept a raw image/video request body, enforce the configured size limit while streaming, verify still-image decoding or AVI/MP4 container plus first-frame decoding, store the binary and register decoder-derived metadata.
 - `POST /api/v1/runs`: create a queued processing run for an existing asset.
 - `POST /api/v1/runs/{run_id}/stages`: record one independently inspectable stage result, including structured data and metrics.
 - `POST /api/v1/runs/{run_id}/execute`: execute the registered PipelineRunner stages for the run's source asset, then persist the complete report. Unregistered AI modules remain explicitly not_implemented and downstream stages are skipped.
@@ -101,7 +101,7 @@ Repository functions flush but never commit. The caller owns the SQLAlchemy tran
 - Writes to a same-directory temporary file, flushes and fsyncs it, then publishes with atomic no-overwrite hard-link creation. It fails closed if the filesystem cannot provide this operation.
 - Provides checked read access; no general overwrite/delete API is exposed. A narrow `remove_if_matches` operation deletes only when the current file hash matches the expected value.
 
-The service-level `AssetIngestionService` connects AssetStore with BackendService metadata registration. It sniffs JPEG/PNG/GIF/WebP/AVI/MP4 signatures, streams and hashes the file, then commits metadata and the `asset.registered` audit event. On database failure it attempts hash-guarded file cleanup; if cleanup fails or the file hash changed, it raises `AssetIngestionError`. The upload API returns the orphan's relative path, SHA-256 and size so it can be reconciled. The authenticated `POST /api/v1/assets/upload` route exposes this saga; `POST /api/v1/assets` remains metadata-only. Automated orphan reconciliation, full decoder validation, retention and model/dataset storage remain outstanding.
+The service-level `AssetIngestionService` connects AssetStore with BackendService metadata registration. It sniffs JPEG/PNG/GIF/WebP/AVI/MP4 signatures; Pillow fully verifies still images and PyAV validates AVI/MP4 containers and decodes the first video frame. It then streams and hashes the source file and commits metadata plus the `asset.registered` audit event. On database failure it attempts hash-guarded file cleanup; if cleanup fails or the file hash changed, it raises `AssetIngestionError`. The upload API returns the orphan's relative path, SHA-256 and size so it can be reconciled. The authenticated `POST /api/v1/assets/upload` route exposes this saga; `POST /api/v1/assets` remains metadata-only. Automated orphan reconciliation, full decoder validation, retention and model/dataset storage remain outstanding.
 
 ## Read-only asset reconciliation
 
