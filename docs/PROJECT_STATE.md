@@ -56,3 +56,19 @@ Never mark a requirement TESTED without a recorded test and result. Mocked hardw
 - Docker and Docker Compose are not installed.
 - This host is suitable for lightweight development, documentation, and small tests. It is not a suitable target for full multi-service deployment or substantial AI training with the currently reported 1.8 GiB RAM and older dual-core CPU.
 - Do not install Docker, databases, GPU drivers, or other long-running services on this host until existing Windows/WSL workloads and the user's intended deployment role are confirmed.
+
+
+## Platform-specific product architecture decision (2026-12-14)
+- User explicitly requested separate platform-specific builds while retaining one complete all-in-one software experience and automating routine work.
+- Target platforms: Windows 10/11 x64 (EXE/MSI), Linux x86_64/ARM64 (DEB/RPM/AppImage or guided installer), macOS Apple Silicon/Intel (DMG/PKG), Docker/VPS/cloud (versioned containers + Compose), responsive web, iOS/iPadOS and Android companion clients, and ARM64 edge Linux where dependencies/hardware are validated.
+- Shared AI/business logic, API contracts, database schema, model/dataset formats, and dashboard experience remain common. Platform-specific adapters handle OS services, permissions, package formats, hardware/runtime discovery and mobile capabilities.
+- Online and offline installation are required where technically and legally feasible. Mobile clients focus on monitoring, human review/correction, alerts and media submission; full model training runs on a supported desktop/server/remote worker.
+- Detailed target architecture is documented in docs/PLATFORM_SPECIFIC_ARCHITECTURE.md. Roadmap was expanded to separate shared architecture, platform installers, clients and production validation.
+- This is an architecture decision only. No platform-specific installer, desktop app, web/mobile client, production backend, or complete all-in-one application has been implemented yet.
+
+## User-provided development host report (2026-12-14)
+- Ubuntu 26.04.1 LTS x86_64 running under WSL2; CPU Intel Core i5-3427U, 2 cores/4 threads; RAM 1.8 GiB, swap 1 GiB.
+- WSL root filesystem reports approximately 955 GB free, but Windows C: backing volume has approximately 65 GB free; treat backing storage as the practical constraint.
+- No NVIDIA or AMD utility was found; GPU is UNKNOWN rather than proven absent. lspci is not installed. Docker/Compose are not installed.
+- Python 3.14.4 is present; compatibility with project dependencies is not yet validated.
+- Appropriate for lightweight coding and tests only. Do not use as the production training host or install long-running databases/containers/drivers before checking existing workloads and obtaining user approval.
