@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import Any, BinaryIO
 
 from bdalpr.backend.models import MediaAsset
-from bdalpr.backend.services import BackendService
+from bdalpr.backend.services import BackendService, asset_registry_lock
 from bdalpr.storage.asset_store import (
     DEFAULT_MAX_ASSET_BYTES,
     AssetStore,
@@ -76,47 +76,48 @@ class AssetIngestionService:
         max_bytes: int = DEFAULT_MAX_ASSET_BYTES,
     ) -> IngestedAsset:
         """Sniff, stream/hash/store the file, then register its metadata."""
-        try:
-            original_position = source.tell()
-            prefix = source.read(32)
-            source.seek(original_position)
-        except (AttributeError, OSError) as exc:
-            raise ValueError("Asset source must be a seekable binary stream.") from exc
-
-        media_type = detect_media_type(prefix)
-        stored = self._store.store_stream(
-            relative_path,
-            source,
-            max_bytes=max_bytes,
-        )
-        try:
-            asset = self._backend.register_asset(
-                sha256=stored.sha256,
-                relative_path=stored.relative_path,
-                media_type=media_type,
-                size_bytes=stored.size_bytes,
-                width=width,
-                height=height,
-                duration_ms=duration_ms,
-                metadata=metadata,
-            )
-        except Exception as original_error:
+        with asset_registry_lock():
             try:
-                removed = self._store.remove_if_matches(
-                    stored.relative_path,
-                    stored.sha256,
+                original_position = source.tell()
+                prefix = source.read(32)
+                source.seek(original_position)
+            except (AttributeError, OSError) as exc:
+                raise ValueError("Asset source must be a seekable binary stream.") from exc
+
+            media_type = detect_media_type(prefix)
+            stored = self._store.store_stream(
+                relative_path,
+                source,
+                max_bytes=max_bytes,
+            )
+            try:
+                asset = self._backend.register_asset(
+                    sha256=stored.sha256,
+                    relative_path=stored.relative_path,
+                    media_type=media_type,
+                    size_bytes=stored.size_bytes,
+                    width=width,
+                    height=height,
+                    duration_ms=duration_ms,
+                    metadata=metadata,
                 )
-            except Exception as cleanup_error:
-                raise AssetIngestionError(
-                    "Database registration failed and file cleanup failed; "
-                    "manual orphan reconciliation is required.",
-                    stored_asset=stored,
-                ) from cleanup_error
-            if not removed:
-                raise AssetIngestionError(
-                    "Database registration failed and the stored file hash changed; "
-                    "manual orphan reconciliation is required.",
-                    stored_asset=stored,
-                ) from original_error
-            raise
-        return IngestedAsset(asset=asset, stored=stored)
+            except Exception as original_error:
+                try:
+                    removed = self._store.remove_if_matches(
+                        stored.relative_path,
+                        stored.sha256,
+                    )
+                except Exception as cleanup_error:
+                    raise AssetIngestionError(
+                        "Database registration failed and file cleanup failed; "
+                        "manual orphan reconciliation is required.",
+                        stored_asset=stored,
+                    ) from cleanup_error
+                if not removed:
+                    raise AssetIngestionError(
+                        "Database registration failed and the stored file hash changed; "
+                        "manual orphan reconciliation is required.",
+                        stored_asset=stored,
+                    ) from original_error
+                raise
+            return IngestedAsset(asset=asset, stored=stored)
