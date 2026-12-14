@@ -152,3 +152,11 @@
 - If database registration fails, the service attempts hash-guarded file cleanup. If cleanup fails or the hash changes, the API returns the orphan relative path, SHA-256 and size for manual reconciliation.
 - GitHub Actions run 49199795441 (run 239) passed 124 tests, 2 optional skips and Ruff on Windows Server 2022/2025. PySide6 GUI smoke passed 1/1 on both runners; PostgreSQL 16 integration passed 1/1.
 - Next: automated orphan reconciliation, trusted image/video decoding, retention and encrypted backup/restore.
+
+
+## 2026-12-14 — Read-only asset reconciliation API
+- Added symlink-aware AssetStore inventory and BackendService asset metadata snapshots.
+- Added AssetReconciliationService to compare relative paths, SHA-256 and size, reporting matched, orphaned, missing, modified, temporary, unsafe and scan-error entries without modifying files or database rows.
+- Added authenticated GET /api/v1/assets/reconciliation with bounded response detail limit (1–500); the full scan runs off the event loop.
+- GitHub Actions run 49200600577 (run 247) passed 129 tests, 2 optional skips and Ruff on Windows Server 2022/2025; PostgreSQL 16 integration passed 1/1 and PySide6 GUI smoke passed 1/1 on each runner.
+- Next: scheduled scans, explicit-approval hash-guarded cleanup, trusted image/video decoder validation, retention and encrypted backup/restore.
