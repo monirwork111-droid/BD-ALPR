@@ -18,6 +18,16 @@
 3. Add platform-specific checks based on actual host facts; do not install drivers or services without approval.
 4. Continue installer/runtime architecture after hardware facts are available.
 
+## 2026-12-14 — Windows inventory hardening and prerequisites
+- Verified run 49186771644 (run 60): 27 pytest tests passed and Ruff passed on both Windows Server 2022 and Windows Server 2025.
+- Run 59 had 27 tests pass but failed Ruff due to import ordering in a test; moved imports to module scope and verified the correction in run 60.
+- Hardened the fixed PowerShell CIM probe with shell=False, an 8-second timeout, and no ExecutionPolicy override.
+- Added windows_prerequisites.py: read-only runtime/tool command discovery, selected service metadata, and TCP listening endpoint inventory.
+- Added explicit-port conflict matching; the module does not invent application ports or modify services, firewall, or network settings.
+- Added parser, malformed-data, singleton/list, port validation, conflict matching, non-Windows guard, timeout, and shell-free invocation tests.
+- Runs 49186848570 and 49186868651 are pending; prerequisite inventory is not marked TESTED until both Windows CI jobs pass.
+- Native Windows 10/11 physical-host validation remains outstanding. Current CI uses Windows Server runners and mocked PowerShell/CIM responses.
+
 ## Log template
 ### YYYY-MM-DD — Milestone
 - Scope:
