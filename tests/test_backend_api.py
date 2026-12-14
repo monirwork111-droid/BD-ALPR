@@ -910,3 +910,61 @@ def test_video_frame_sampling_requires_authentication(tmp_path) -> None:
         assert response.status_code == 401
     finally:
         engine.dispose()
+
+
+
+def test_authenticated_image_asset_content_stream_verifies_registered_hash(tmp_path) -> None:
+    engine, service = create_test_backend()
+    store = AssetStore(tmp_path / "assets")
+    image_bytes = make_test_image((24, 18), "PNG")
+    stored = store.store_bytes("derived/preview.png", image_bytes)
+    asset = service.register_asset(
+        sha256=stored.sha256,
+        relative_path=stored.relative_path,
+        media_type="image/png",
+        size_bytes=stored.size_bytes,
+        width=24,
+        height=18,
+    )
+    app = create_app(backend_service=service, api_token=API_TOKEN, asset_store=store)
+    try:
+        response = request_response(
+            app,
+            f"/api/v1/assets/{asset.id}/content",
+            method="GET",
+        )
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("image/png")
+        assert response.headers["x-content-type-options"] == "nosniff"
+        assert response.content == image_bytes
+
+        unauthorized = request_response(
+            app,
+            f"/api/v1/assets/{asset.id}/content",
+            headers={},
+        )
+        assert unauthorized.status_code == 401
+    finally:
+        engine.dispose()
+
+
+def test_image_asset_content_rejects_non_image_media(tmp_path) -> None:
+    engine, service = create_test_backend()
+    store = AssetStore(tmp_path / "assets")
+    video_bytes = b"\x00\x00\x00\x18ftypmp42" + (b"video" * 8)
+    stored = store.store_bytes("incoming/video.mp4", video_bytes)
+    asset = service.register_asset(
+        sha256=stored.sha256,
+        relative_path=stored.relative_path,
+        media_type="video/mp4",
+        size_bytes=stored.size_bytes,
+    )
+    app = create_app(backend_service=service, api_token=API_TOKEN, asset_store=store)
+    try:
+        response = request_response(
+            app,
+            f"/api/v1/assets/{asset.id}/content",
+        )
+        assert response.status_code == 415
+    finally:
+        engine.dispose()
