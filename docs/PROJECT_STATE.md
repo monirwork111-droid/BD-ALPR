@@ -2,17 +2,17 @@
 
 **Project:** BD-ALPR Autonomous Learning AI  
 **Active release target:** Windows 10/11 x64 EXE + MSI only  
-**Current phase:** Windows desktop shell and backend connectivity foundation  
+**Current phase:** Windows desktop, backend connectivity and initial schema foundation  
 **Last reviewed:** 2026-12-14
 
 ## Delivery priority
 Deliver one integrated Windows application through EXE and MSI. Both installers must install the same application version. Linux, macOS, Docker/cloud, web deployment and mobile targets are deferred until Windows release acceptance passes.
 
 ## Latest verified CI
-- GitHub Actions run 49193741543 (run 136) passed the standard Windows test and lint jobs on Windows Server 2022 and 2025: 68 pytest tests passed, 2 optional tests skipped, and Ruff reported "All checks passed" on each runner.
-- Dedicated PySide6 GUI smoke run 49193741543 passed 1/1 on both Windows Server 2022 and 2025; it verified seven-tab navigation, settings persistence and the Diagnostics tab's background inventory display.
-- Dedicated PostgreSQL 16 integration job in run 49193741543 passed 1/1 against a disposable service database using the real psycopg 3 driver and SELECT 1.
-- Standard tests and PostgreSQL integration: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49193741543
+- GitHub Actions run 49194644589 (run 146) passed the standard Windows test and lint jobs on Windows Server 2022 and 2025: 73 pytest tests passed, 2 optional tests skipped, and Ruff reported "All checks passed" on each runner.
+- Dedicated PySide6 GUI smoke run 49194644589 passed 1/1 on both Windows Server 2022 and 2025.
+- PostgreSQL 16 integration in run 49194644589 passed against a disposable service database using psycopg 3; it verified connection, initial schema upgrade, expected table creation and downgrade.
+- Standard tests and PostgreSQL migration integration: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49194644589
 
 ## Implemented foundation
 - Read-only host profile detection for OS family, architecture and environment.
@@ -32,7 +32,8 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - Rotating UTF-8 logs are bounded to 5 MiB per file with three backup files; startup, shutdown and window-close lifecycle events are logged.
 - Diagnostics tab runs the existing read-only Windows runtime/service/TCP listener inventory on a QThread worker, displays a bounded summary, and leaves the UI thread responsive. It performs no service, firewall or network changes.
 - Optional FastAPI backend added with loopback-only API launch, liveness/readiness endpoints, environment-only PostgreSQL URL configuration and a bounded SQLAlchemy/psycopg connection probe.
-- Run 136 standard CI passed 68 tests, 2 optional skips and Ruff on both Windows runners; dedicated GUI smoke passed 1/1 on both; PostgreSQL 16 integration passed 1/1.
+- Initial SQLAlchemy models and Alembic migration now cover media asset metadata, processing runs, per-stage evidence, human review decisions and audit events.
+- Run 146 standard CI passed 73 tests, 2 optional skips and Ruff on both Windows runners; dedicated GUI smoke passed 1/1 on both; PostgreSQL 16 migration upgrade/downgrade integration passed.
 - Project requirements, architecture, traceability, security, dashboard and 14-module specifications.
 
 ## Current unverified changes
@@ -44,7 +45,7 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - Full Windows runtime compatibility checks for CUDA, ROCm, Intel and CPU inference; executable presence alone is not runtime compatibility.
 - Native Windows 10/11 validation of runtime/service/port inventory and real-world port ownership.
 - Production dashboard, analytics and diagnostic interpretation. The Diagnostics tab currently displays observed inventory only; it does not certify runtime compatibility or infer required-port conflicts.
-- SQLAlchemy application models, Alembic schema migrations, backend orchestration and managed media/model storage. PostgreSQL connection/readiness foundation is present, but no application schema is created yet.
+- Repository/service APIs, processing orchestration and managed media/model file storage. The initial relational schema and migration exist, but no production workflows use them yet.
 - Backup/restore and recovery workflows.
 - Adaptive CPU/GPU inference and training runtime, job queue and checkpoints.
 - Production implementations of all 14 independent AI modules.
@@ -54,7 +55,7 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - Clean Windows 10/11 x64 acceptance and release artifact verification.
 
 ## Next incomplete milestone
-1. Add SQLAlchemy models and Alembic migrations for immutable source assets, processing runs, stage evidence, review decisions and audit events; verify migration/rollback against PostgreSQL 16.
+1. Add repository/service APIs for asset registration, processing-run lifecycle, stage evidence, human review and append-oriented audit events.
 2. Add managed filesystem media/model storage with content hashes, path containment and atomic writes, then backup/restore preflight.
 3. Perform native Windows 10/11 x64 acceptance for permissions, settings, logs and diagnostics.
 4. Continue backend orchestration, adaptive inference and the 14 AI modules; build EXE/MSI after lifecycle and data safety are in place.
