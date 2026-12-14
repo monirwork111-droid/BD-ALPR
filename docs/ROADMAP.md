@@ -23,7 +23,7 @@ The final scope is the complete integrated product, not only the Windows install
 - [x] Connect the desktop Live Recognition page to authenticated media upload, pipeline execution and persisted run history (Windows CI verification pending).
 - [x] Verify still-image decoding and AVI/MP4 container plus first-frame decoding during ingestion (CI verification pending).
 - [x] Add bounded deterministic AVI/MP4 frame sampling with stable frame indices, timestamps when supplied by the decoder, PNG bytes and SHA-256 (CI verification pending).
-- [ ] Persist sampled frame artifacts and metadata; add reproducible inference job records and stage-artifact retention.
+- [x] Add storage-layer persistence for sampled PNG frames with source provenance, content-addressed deduplication, byte limits and retry-safe compensation (CI verification pending).\n- [ ] Expose frame persistence through authenticated API and desktop; add reproducible inference job records and stage-artifact retention.
 
 ## Phase 3 — Data, dataset and model lifecycle
 - [x] Add dataset/model manifest validation contracts, group-level split-leakage checks and deterministic group split assignment.
