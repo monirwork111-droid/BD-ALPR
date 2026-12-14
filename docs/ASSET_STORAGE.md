@@ -38,7 +38,7 @@ Use `AssetIngestionService(AssetStore(Path(<application data root> / "assets")),
 
 `AssetStore.scan()` inventories regular files, temporary `.part` files, symlink/unsafe paths and scan errors without creating a missing root or following links. `AssetReconciliationService.reconcile()` compares that inventory with database asset metadata and reports matching files, orphans, missing files, hash/size mismatches and scan warnings. It is strictly report-only: no files or database rows are modified or deleted.
 
-There is not yet an API/CLI endpoint, scheduled scan or explicit-approval cleanup workflow for reconciliation.
+The authenticated `GET /api/v1/assets/reconciliation?limit=100` endpoint exposes the report with a bounded result limit of 1–500. There is no scheduled scan or explicit-approval cleanup workflow yet.
 
 ## Safety and limitations
 
