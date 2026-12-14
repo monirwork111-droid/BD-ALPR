@@ -2,7 +2,7 @@
 
 **Project:** BD-ALPR Autonomous Learning AI  
 **Active release target:** Windows 10/11 x64 EXE + MSI  
-**Current phase:** bounded video sampling, derived-frame persistence, authenticated API orchestration, desktop frame preview, validated stage-visualization viewer and Vehicle Detection model/artifact boundary implemented; production model inference, current-source CI verification and installer acceptance remain open  
+**Current phase:** bounded video sampling, derived-frame persistence, authenticated API orchestration, desktop frame preview, validated stage-visualization viewer and Vehicle Detection ONNX Runtime adapter implemented; licensed production weights/dataset, current-source CI verification and installer acceptance remain open  
 **Last reviewed:** 2026-12-14
 
 ## Latest source and CI
@@ -119,3 +119,15 @@
 - Device selection supports CPU, CUDA and auto modes; unavailable CUDA explicitly falls back to CPU and records the reason. GPU discovery is not treated as proof that a runtime can execute.
 - Tests use a clearly named stub predictor to exercise the adapter contract. No production ONNX Runtime adapter, trained weights, licensed training dataset, training/evaluation workflow or measured detection accuracy is included. The Vehicle Detection stage remains unregistered and therefore reports `not_implemented` until those items are delivered and validated.
 - New tests: `tests/test_vehicle_detection.py`. Current-source CI must execute them before this milestone is considered tested.
+
+
+## Vehicle Detection ONNX Runtime adapter (CI pending)
+
+- Added `OnnxRuntimeYoloXPredictor` with lazy ONNX Runtime/NumPy imports and a separately declared `inference` extra. The adapter loads only the weights path already verified by `VehicleDetectionService`.
+- The model manifest must explicitly declare one float32 NCHW RGB input, input width/height, zero-to-one normalization, letterbox resize and a YOLOX decoded output tensor. The output tensor is `[N, 5 + class_count]` or `[1, N, 5 + class_count]`; each row contains center-x, center-y, width, height in letterboxed input pixels, objectness probability and per-class probabilities.
+- The adapter decodes RGB images with Pillow, rejects images over 50 megapixels before pixel loading, letterboxes to the manifest input size, normalizes to float32, computes objectness × class confidence, applies deterministic class-wise NMS and maps boxes back to normalized coordinates on the original image.
+- Candidate count is bounded at 10,000, output detections at 500, ONNX intra/inter-op thread pools default to one thread, and invalid tensor shapes, non-finite values, invalid probabilities and malformed images fail closed.
+- CPUExecutionProvider is the default. CUDAExecutionProvider is attempted only when requested/automatic and available; initialization or execution failure recreates a CPU session and records the fallback in stage metrics.
+- Added fake-runtime tests for preprocessing, tensor decoding, NMS, source-coordinate mapping, CUDA initialization/runtime fallback, invalid image/tensor and end-to-end Vehicle Detection StageResult integration. These tests exercise adapter logic, not a trained detector.
+- The `inference` extra is installed in Windows CI and the Windows release build; PyInstaller explicitly collects ONNX Runtime and NumPy. Current-source workflow evidence is pending.
+- No trained weights, real-world dataset, training pipeline, accuracy metrics or default pipeline handler are included. Keep the Vehicle Detection stage unregistered until a licensed model package is evaluated on representative Bangladesh data.
