@@ -79,7 +79,7 @@ The signed message is domain-separated and binds the exact manifest bytes, the p
 
 ### Provision a trusted publisher key
 
-The publisher public key must be verified out-of-band before trusting it. Do not trust a key merely because it was included in the ZIP. Install the optional security dependency and add the public key to the per-user trust store:
+The publisher public key must be verified out-of-band before trusting it. Do not trust a key merely because it was included in the ZIP. The Model Hub desktop UI provides **Trust publisher key...**: it inspects the PEM key on the authenticated local API, displays the complete SHA-256 fingerprint, and requires explicit user confirmation after the fingerprint has been compared with a value obtained through an independent trusted channel. The API rejects trust requests without a matching expected fingerprint and a positive confirmation. The same operation is available from the CLI. Install the optional security dependency and add the public key to the per-user trust store:
 
 ```powershell
 python -m pip install -e ".[security]"
