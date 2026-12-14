@@ -204,6 +204,8 @@ class BackendService:
         processing_ms: int | None = None,
         warnings: Sequence[Mapping[str, Any]] | None = None,
         error: Mapping[str, Any] | None = None,
+        data: Mapping[str, Any] | None = None,
+        metrics: Mapping[str, Any] | None = None,
     ) -> StageExecution:
         return self._execute(
             record_stage_execution_record,
@@ -219,6 +221,8 @@ class BackendService:
             processing_ms=processing_ms,
             warnings=warnings,
             error=error,
+            data=data,
+            metrics=metrics,
         )
 
     def record_review_decision(
