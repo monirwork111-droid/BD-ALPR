@@ -212,19 +212,23 @@ def test_api_runs_asset_stage_review_and_audit_workflow(tmp_path) -> None:
         engine.dispose()
 
 
-def test_api_maps_conflict_missing_records_and_validation_errors() -> None:
+def test_api_maps_conflict_missing_records_and_validation_errors(tmp_path) -> None:
     engine, service = create_test_backend()
-    app = create_app(backend_service=service, api_token=API_TOKEN)
+    store = AssetStore(tmp_path / "assets")
+    content = b"\xff\xd8\xff" + b"conflict-test-image"
+    first_stored = store.store_bytes("incoming/first.jpg", content)
+    second_stored = store.store_bytes("incoming/second.jpg", content)
+    app = create_app(backend_service=service, api_token=API_TOKEN, asset_store=store)
     try:
         first = request_response(
             app,
             "/api/v1/assets",
             method="POST",
             payload={
-                "sha256": "c" * 64,
-                "relative_path": "incoming/first.jpg",
+                "sha256": first_stored.sha256,
+                "relative_path": first_stored.relative_path,
                 "media_type": "image/jpeg",
-                "size_bytes": 1,
+                "size_bytes": first_stored.size_bytes,
             },
         )
         assert first.status_code == 201
@@ -234,10 +238,10 @@ def test_api_maps_conflict_missing_records_and_validation_errors() -> None:
             "/api/v1/assets",
             method="POST",
             payload={
-                "sha256": "c" * 64,
-                "relative_path": "incoming/second.jpg",
+                "sha256": second_stored.sha256,
+                "relative_path": second_stored.relative_path,
                 "media_type": "image/jpeg",
-                "size_bytes": 1,
+                "size_bytes": second_stored.size_bytes,
             },
         )
         assert conflict.status_code == 409
@@ -270,14 +274,20 @@ def test_api_maps_conflict_missing_records_and_validation_errors() -> None:
 
 
 
-def test_workflow_routes_reject_missing_and_invalid_bearer_tokens() -> None:
+def test_workflow_routes_reject_missing_and_invalid_bearer_tokens(tmp_path) -> None:
     engine, service = create_test_backend()
-    app = create_app(backend_service=service, api_token=API_TOKEN)
+    store = AssetStore(tmp_path / "assets")
+    stored = store.store_bytes("incoming/auth-test.jpg", b"\xff\xd8\xff" + b"auth-test")
+    app = create_app(
+        backend_service=service,
+        api_token=API_TOKEN,
+        asset_store=store,
+    )
     payload = {
-        "sha256": "e" * 64,
-        "relative_path": "incoming/auth-test.jpg",
+        "sha256": stored.sha256,
+        "relative_path": stored.relative_path,
         "media_type": "image/jpeg",
-        "size_bytes": 1,
+        "size_bytes": stored.size_bytes,
     }
     try:
         missing = request_response(
