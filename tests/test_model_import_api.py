@@ -139,7 +139,7 @@ def test_model_import_rejects_unsafe_zip_members(model_api, tmp_path: Path) -> N
     assert not list(models_root.glob("model-import-*"))
 
 
-def test_model_import_enforces_streamed_upload_limit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_model_import_enforces_actual_streamed_upload_limit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     engine = create_engine(
         "sqlite+pysqlite:///:memory:",
         connect_args={"check_same_thread": False},
@@ -150,7 +150,18 @@ def test_model_import_enforces_streamed_upload_limit(tmp_path: Path, monkeypatch
     models_root = tmp_path / "models"
     monkeypatch.setattr(api_module, "get_app_paths", lambda: SimpleNamespace(models=models_root))
     app = create_app(api_token=API_TOKEN, backend_service=service, model_registry=ModelRegistry(models_root / "registry"), max_model_package_bytes=16)
-    response = _request(app, b"x" * 32)
+
+    async def chunks():
+        yield b"x" * 8
+        yield b"x" * 8
+        yield b"x" * 8
+
+    async def send():
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            return await client.post("/api/v1/models/import", content=chunks(), headers=AUTH_HEADERS)
+
+    response = asyncio.run(send())
     assert response.status_code == 413
     assert not list(models_root.glob("model-import-*"))
     engine.dispose()
