@@ -298,3 +298,31 @@ def test_vehicle_detection_stage_records_runtime_cpu_fallback(tmp_path):
     assert result.status is StageStatus.COMPLETED
     assert result.metrics["device"] == "cpu"
     assert "retried on CPU" in result.metrics["gpu_fallback"]
+
+
+def test_runtime_provider_selection_overrides_missing_external_device_hint(tmp_path):
+    weights = b"verified-test-onnx"
+    (tmp_path / "vehicle.onnx").write_bytes(weights)
+    manifest = replace(
+        _manifest(),
+        weights_sha256=hashlib.sha256(weights).hexdigest(),
+    )
+    ort = FakeOrt(
+        _output(),
+        available=("CUDAExecutionProvider", "CPUExecutionProvider"),
+    )
+    predictor = OnnxRuntimeYoloXPredictor(ort_module=ort)
+    service = VehicleDetectionService(
+        manifest=manifest,
+        weights_root=tmp_path,
+        predictor=predictor,
+        requested_device="auto",
+    )
+    image = _png()
+    result = service.detect(
+        image,
+        image_asset_id=str(uuid4()),
+        image_sha256=hashlib.sha256(image).hexdigest(),
+    )
+    assert result.metrics["device"] == "cuda"
+    assert result.metrics["gpu_fallback"] == ""
