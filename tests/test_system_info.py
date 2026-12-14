@@ -26,3 +26,88 @@ def test_system_info_dictionary_is_serializable_shape() -> None:
         "total_memory_bytes",
     }
     assert all(value is None or isinstance(value, (str, int)) for value in info.values())
+
+
+from types import SimpleNamespace
+
+import bdalpr.environment.hardware as hardware
+
+
+def test_storage_info_reports_capacity(monkeypatch, tmp_path) -> None:
+    monkeypatch.setattr(
+        hardware.shutil,
+        "disk_usage",
+        lambda path: SimpleNamespace(total=1000, used=400, free=600),
+    )
+    result = hardware.get_storage_info(tmp_path)
+    assert result is not None
+    assert result.total_bytes == 1000
+    assert result.used_bytes == 400
+    assert result.free_bytes == 600
+
+
+def test_storage_info_returns_none_when_unavailable(monkeypatch, tmp_path) -> None:
+    def fail(_path):
+        raise OSError("unavailable")
+
+    monkeypatch.setattr(hardware.shutil, "disk_usage", fail)
+    assert hardware.get_storage_info(tmp_path) is None
+
+
+def test_nvidia_gpu_is_reported_as_candidate_not_verified(monkeypatch) -> None:
+    monkeypatch.setattr(hardware.shutil, "which", lambda name: "/usr/bin/nvidia-smi" if name == "nvidia-smi" else None)
+    monkeypatch.setattr(
+        hardware,
+        "_run_read_only_command",
+        lambda _args: "NVIDIA RTX Test, 8192, 555.42" if "nvidia-smi" in _args[0] else None,
+    )
+    monkeypatch.setattr(hardware.platform, "system", lambda: "Windows")
+    result = hardware.get_gpu_info()
+    assert len(result) == 1
+    assert result[0].vendor == "NVIDIA"
+    assert result[0].vram_bytes == 8192 * 1024 * 1024
+    assert result[0].runtime_candidate == "CUDA"
+    assert "still requires" in result[0].notes
+
+
+def test_no_gpu_tools_returns_empty_list(monkeypatch) -> None:
+    monkeypatch.setattr(hardware.shutil, "which", lambda _name: None)
+    monkeypatch.setattr(hardware.platform, "system", lambda: "Windows")
+    assert hardware.get_gpu_info() == []
+
+
+def test_apple_silicon_is_only_an_mps_candidate(monkeypatch) -> None:
+    monkeypatch.setattr(hardware.shutil, "which", lambda _name: None)
+    monkeypatch.setattr(hardware.platform, "system", lambda: "Darwin")
+    monkeypatch.setattr(hardware.platform, "machine", lambda: "arm64")
+    result = hardware.get_gpu_info()
+    assert len(result) == 1
+    assert result[0].vendor == "Apple"
+    assert "unverified" in result[0].runtime_candidate
+
+
+def test_intel_linux_gpu_is_discovered_from_lspci(monkeypatch) -> None:
+    monkeypatch.setattr(hardware.shutil, "which", lambda name: "/usr/bin/lspci" if name == "lspci" else None)
+    monkeypatch.setattr(hardware.platform, "system", lambda: "Linux")
+    monkeypatch.setattr(
+        hardware,
+        "_run_read_only_command",
+        lambda _args: "00:02.0 VGA compatible controller: Intel Corporation UHD Graphics",
+    )
+    result = hardware.get_gpu_info()
+    assert len(result) == 1
+    assert result[0].vendor == "Intel"
+    assert "unverified" in result[0].runtime_candidate
+
+
+def test_hardware_dictionary_marks_runtime_unverified(monkeypatch, tmp_path) -> None:
+    monkeypatch.setattr(
+        hardware,
+        "get_storage_info",
+        lambda _path: hardware.StorageInfo(str(tmp_path), 10, 4, 6),
+    )
+    monkeypatch.setattr(hardware, "get_gpu_info", lambda: [])
+    result = hardware.hardware_info_as_dict(tmp_path)
+    assert result["runtime_compatibility_verified"] is False
+    assert result["storage"]["free_bytes"] == 6
+    assert result["gpus"] == []
