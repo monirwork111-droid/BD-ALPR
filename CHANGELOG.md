@@ -66,3 +66,6 @@ All notable project changes are recorded here. This project is under active deve
 - This milestone does not connect the PipelineRunner to the API, perform image inference or connect the desktop Live Recognition page. All 13 model handlers remain unimplemented; the Bangladesh format validator remains rule-based.
 
 - CI run 49223494771 and Windows release run 49223494849 were retried; every job again failed before runner allocation (`runner_id=0`, no steps or logs). No new test or installer verification result is available.
+
+- Added authenticated `POST /api/v1/runs/{run_id}/execute` to invoke the actual dependency-aware PipelineRunner and persist its 14-stage report. With current default registry, it correctly records one missing vehicle-detection handler and 13 downstream skipped stages; this is not image inference.
+- Added API coverage for execution and persisted stage history. CI remains unverified because GitHub Actions jobs still fail before runner allocation.
