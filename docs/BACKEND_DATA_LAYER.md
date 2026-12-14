@@ -91,19 +91,19 @@ Repository functions flush but never commit. The caller owns the SQLAlchemy tran
 - Normalizes relative paths and rejects absolute paths, traversal, NUL/control characters, Windows reserved device names and ambiguous trailing dot/space segments.
 - Rejects symlink roots, parent directories and file targets; checks resolved paths remain under the configured root.
 - Writes to a same-directory temporary file, flushes and fsyncs it, then publishes with atomic no-overwrite hard-link creation. It fails closed if the filesystem cannot provide this operation.
-- Provides checked read access; no overwrite or delete API is exposed.
+- Provides checked read access; no general overwrite/delete API is exposed. A narrow `remove_if_matches` operation deletes only when the current file hash matches the expected value.
 
 The service-level `AssetIngestionService` connects AssetStore with BackendService metadata registration. It sniffs JPEG/PNG/GIF/WebP/AVI/MP4 signatures, streams and hashes the file, then commits metadata and the `asset.registered` audit event. On database failure it attempts hash-guarded file cleanup; if cleanup fails or the file hash changed, it raises `AssetIngestionError` with the orphan path/hash for reconciliation. The authenticated API route `POST /api/v1/assets` still registers metadata only; no upload endpoint exposes this saga yet. Automated orphan reconciliation, full decoder validation, retention and model/dataset storage remain outstanding.
 
 ## Verification evidence
 
-GitHub Actions run 49198166372 passed:
-- Windows Server 2022 and 2025: 113 tests passed, 2 optional tests skipped, Ruff passed on each runner.
+GitHub Actions run 49199240440 passed:
+- Windows Server 2022 and 2025: 120 tests passed, 2 optional tests skipped, Ruff passed on each runner.
 - PySide6 desktop smoke: 1/1 passed on each Windows runner.
 - PostgreSQL 16 integration: connection, schema upgrade/table verification/downgrade and service-level asset/run/stage/review/audit transactions passed.
-- API bearer-token allow/deny and AssetStore path/write safety tests passed in the Windows suites.
+- API bearer-token allow/deny, AssetStore path/write safety, media signature detection and ingestion rollback/orphan-reporting tests passed in the Windows suites.
 
-Workflow: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49198166372
+Workflow: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49199240440
 
 ## Remaining limitations and next work
 
