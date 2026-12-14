@@ -28,8 +28,10 @@ The final scope is the complete integrated product, not only the Windows install
 - [x] Add desktop AVI/MP4 sampling action, persisted frame metadata table and authenticated hash-verified selected-frame preview (CI verification pending).
 - [x] Enforce a cumulative encoded-PNG output-byte budget during frame sampling (256 MiB default; CI verification pending).
 - [x] Configure PyAV video decoding to one thread by default to reduce decoder fan-out (CI verification pending).
-- [x] Define schema-v1 normalized-coordinate stage visualization evidence (registered image asset ID + SHA-256, bounded boxes/polygons/keypoints), reject malformed/out-of-bounds geometry and disallow evidence on skipped/not_implemented/failed stages; add Pillow overlay renderer (unit tests committed; CI pending).
-- [ ] Wire persisted stage-artifact references and selectable stage overlays into authenticated API and Live Recognition UI; add reproducible inference job records and decoder wall-clock/codec-internal memory limits.
+- [x] Define schema-v1 normalized-coordinate stage visualization evidence (canonical image-asset UUID + SHA-256, bounded boxes/polygons/keypoints), reject malformed/out-of-bounds geometry and disallow evidence on skipped/not_implemented/failed stages; add Pillow overlay renderer.
+- [x] Validate visual evidence references inside the persistence transaction against an existing registered image asset and its SHA-256; reject missing assets, non-image assets and hash mismatches.
+- [x] Add selectable stage evidence in Live Recognition; retrieve the image through the authenticated content API, verify SHA-256 and render overlays on a background worker. No fake overlays for stages without evidence.
+- [ ] Verify new API/repository/desktop tests in a successful Windows CI run; add reproducible inference job records and hard decoder wall-clock/codec-internal memory limits.
 
 ## Phase 3 — Data, dataset and model lifecycle
 - [x] Add dataset/model manifest validation contracts, group-level split-leakage checks and deterministic group split assignment.
