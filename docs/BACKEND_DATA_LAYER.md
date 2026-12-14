@@ -114,7 +114,7 @@ The service-level `AssetIngestionService` connects AssetStore with BackendServic
 - SHA-256 or size mismatches.
 - Temporary files, unsafe paths and scan errors.
 
-The authenticated `GET /api/v1/assets/reconciliation?limit=100` endpoint exposes the report; `limit` is bounded from 1 to 500. Deletion is separate: `POST /api/v1/assets/reconciliation/cleanup` requires `approved: true`, a reason, a currently unregistered relative path and the expected SHA-256. It rechecks the file hash, records approval before deletion and records completion/failure afterward. No scheduled or automatic deletion is performed. A process-wide lock serializes registration and cleanup in the single local API process; multi-process API hosting is not supported.
+The authenticated `GET /api/v1/assets/{asset_id}/content` endpoint streams registered image bytes only after a fresh on-disk hash and size check; it is used by the desktop frame preview. The authenticated `GET /api/v1/assets/reconciliation?limit=100` endpoint exposes the report; `limit` is bounded from 1 to 500. Deletion is separate: `POST /api/v1/assets/reconciliation/cleanup` requires `approved: true`, a reason, a currently unregistered relative path and the expected SHA-256. It rechecks the file hash, records approval before deletion and records completion/failure afterward. No scheduled or automatic deletion is performed. A process-wide lock serializes registration and cleanup in the single local API process; multi-process API hosting is not supported.
 
 ## Verification evidence
 
