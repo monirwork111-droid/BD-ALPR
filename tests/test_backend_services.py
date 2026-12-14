@@ -110,3 +110,38 @@ def test_backend_service_rejects_expiring_session_factory() -> None:
             BackendService(default_factory)
     finally:
         engine.dispose()
+
+
+
+def test_review_and_audit_are_committed_in_one_transaction() -> None:
+    engine = create_engine("sqlite+pysqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    service = BackendService(create_session_factory(engine))
+    try:
+        asset = service.register_asset(
+            sha256="9" * 64,
+            relative_path="originals/asset-review.jpg",
+            media_type="image/jpeg",
+            size_bytes=128,
+        )
+        run = service.create_processing_run(
+            asset_id=asset.id,
+            pipeline_version="0.1.0",
+        )
+
+        review, audit = service.record_review_decision_with_audit(
+            run_id=run.id,
+            decision="correct",
+            reviewer_id="reviewer-atomic",
+            corrected_plate="ঢাকা মেট্রো-গ ১২৩৪",
+        )
+
+        assert audit.action == "review.correct"
+        assert audit.target_type == "review_decision"
+        assert audit.target_id == str(review.id)
+        assert audit.details_json["run_id"] == str(run.id)
+        with Session(engine) as session:
+            assert session.scalar(select(func.count()).select_from(ReviewDecision)) == 1
+            assert session.scalar(select(func.count()).select_from(AuditEvent)) == 1
+    finally:
+        engine.dispose()
