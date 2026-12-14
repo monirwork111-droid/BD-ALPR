@@ -23,6 +23,7 @@ from bdalpr.backend.models import (
 from bdalpr.backend.services import BackendService
 from bdalpr.storage.asset_store import AssetStorageError, AssetStore
 
+
 def make_test_image(size: tuple[int, int] = (20, 10), image_format: str = "JPEG") -> bytes:
     buffer = io.BytesIO()
     Image.new("RGB", size, color=(24, 48, 72)).save(buffer, format=image_format)
