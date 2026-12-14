@@ -6,6 +6,7 @@ import os
 import tempfile
 from collections.abc import Callable, Generator
 from datetime import datetime
+from pathlib import Path
 from typing import Annotated, Any
 from uuid import UUID
 
@@ -46,6 +47,8 @@ from bdalpr.backend.schemas import (
 )
 from bdalpr.backend.services import BackendService, asset_registry_lock
 from bdalpr.desktop.paths import get_app_paths
+from bdalpr.hub.archive import PackageArchiveError, safe_extract_archive
+from bdalpr.hub.model_package import ModelPackageError, verify_model_package
 from bdalpr.hub.model_registry import ModelRegistry, ModelRegistryError
 from bdalpr.pipeline import PipelineContext, PipelineRunner, build_default_registry
 from bdalpr.storage.asset_store import (
@@ -132,6 +135,7 @@ def create_app(
     max_upload_bytes: int = DEFAULT_MAX_ASSET_BYTES,
     api_token_store: ApiTokenStore | None = None,
     model_registry: ModelRegistry | None = None,
+    max_model_package_bytes: int = 4 * 1024**3,
 ) -> FastAPI:
     """Create the local API; tests may inject a deterministic probe and service."""
     app = FastAPI(
@@ -142,6 +146,8 @@ def create_app(
     )
     if type(max_upload_bytes) is not int or max_upload_bytes <= 0:
         raise ValueError("max_upload_bytes must be a positive integer.")
+    if type(max_model_package_bytes) is not int or max_model_package_bytes <= 0:
+        raise ValueError("max_model_package_bytes must be a positive integer.")
     check_database = database_probe or _default_database_probe
     app.state.backend_service = backend_service
     app.state.asset_store = asset_store
@@ -929,6 +935,86 @@ def create_app(
                 for item in versions
             ],
         }
+
+    @workflow_router.post("/models/import", status_code=201, tags=["models"])
+    async def import_model_package(
+        request: Request,
+        service: Annotated[BackendService, Depends(_get_backend_service)],
+    ) -> dict[str, Any]:
+        """Stream, safely extract, verify and immutably register an uploaded model ZIP."""
+        content_length = request.headers.get("content-length")
+        if content_length is not None:
+            try:
+                declared_size = int(content_length)
+            except ValueError as exc:
+                raise HTTPException(status_code=400, detail="Invalid Content-Length header.") from exc
+            if declared_size < 0 or declared_size > max_model_package_bytes:
+                raise HTTPException(status_code=413, detail="Model package upload exceeds the configured size limit.")
+
+        models_root = get_app_paths().models
+        try:
+            models_root.mkdir(parents=True, exist_ok=True)
+            with tempfile.TemporaryDirectory(prefix="model-import-", dir=models_root) as temporary:
+                temporary_root = Path(temporary)
+                archive_path = temporary_root / "upload.zip"
+                received = 0
+                with archive_path.open("xb") as output:
+                    async for chunk in request.stream():
+                        received += len(chunk)
+                        if received > max_model_package_bytes:
+                            raise HTTPException(status_code=413, detail="Model package upload exceeds the configured size limit.")
+                        output.write(chunk)
+                if received == 0:
+                    raise HTTPException(status_code=400, detail="The uploaded model package is empty.")
+
+                extracted_path = temporary_root / "extracted"
+                def install_package() -> dict[str, Any]:
+                    safe_extract_archive(
+                        archive_path,
+                        extracted_path,
+                        max_files=100_000,
+                        max_total_bytes=4 * 1024**3,
+                        max_file_bytes=4 * 1024**3,
+                        max_compression_ratio=200,
+                    )
+                    verified = verify_model_package(extracted_path)
+                    registered = resolve_model_registry().install(extracted_path)
+                    return {
+                        "package_id": registered.package_id,
+                        "version": registered.version,
+                        "file_hashes": dict(registered.file_hashes),
+                        "license_id": verified.manifest.license_id,
+                    }
+                try:
+                    result = await run_in_threadpool(install_package)
+                except (PackageArchiveError, ModelPackageError, ModelRegistryError, OSError, ValueError) as exc:
+                    service.append_audit_event(
+                        actor_id="local-user",
+                        action="model.import_failed",
+                        target_type="model_package_upload",
+                        target_id="unregistered",
+                        details={"reason": str(exc)[:500], "received_bytes": received},
+                    )
+                    raise HTTPException(status_code=422, detail=f"Model package import rejected: {exc}") from exc
+
+            service.append_audit_event(
+                actor_id="local-user",
+                action="model.imported",
+                target_type="model_package",
+                target_id=result["package_id"],
+                details={"version": result["version"], "file_count": len(result["file_hashes"]), "received_bytes": received},
+            )
+            return {
+                **result,
+                "integrity_verified": True,
+                "publisher_authenticated": False,
+                "license_approved": False,
+                "inference_runtime_reloaded": False,
+            }
+        except HTTPException:
+            raise
+        except OSError as exc:
+            raise HTTPException(status_code=507, detail="Unable to stage model package on local storage.") from exc
 
     @workflow_router.post("/models/{package_id}/activate", tags=["models"])
     async def activate_model_version(
