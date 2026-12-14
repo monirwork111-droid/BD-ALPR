@@ -33,7 +33,10 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - Diagnostics tab runs the existing read-only Windows runtime/service/TCP listener inventory on a QThread worker, displays a bounded summary, and leaves the UI thread responsive. It performs no service, firewall or network changes.
 - Optional FastAPI backend added with loopback-only API launch, liveness/readiness endpoints, environment-only PostgreSQL URL configuration and a bounded SQLAlchemy/psycopg connection probe.
 - Initial SQLAlchemy models and Alembic migration now cover media asset metadata, processing runs, per-stage evidence, human review decisions and audit events.
-- Transaction-scoped repository functions now register assets idempotently, validate relative paths, create processing runs, record stage evidence/reviews and append audit events. Repositories flush but do not commit; the caller owns transaction boundaries.
+- Transaction-scoped repository functions register assets idempotently, validate relative paths, create processing runs, record stage evidence/reviews and append audit events. Repositories flush but do not commit; the caller owns transaction boundaries.
+- BackendService now owns commit/rollback boundaries for each core operation using expire_on_commit=False sessions.
+- Initial FastAPI workflow routes and strict request schemas now expose asset registration, processing-run creation, stage evidence, human review and audit-event append. Conflict, missing-record, invalid-input and missing-database errors map to explicit HTTP responses; API remains loopback-only and has no authentication/authorization yet.
+- Run 168 verified the service workflow against PostgreSQL 16 and both Windows CI test suites; the newly added route-specific tests are queued for the next CI run.
 - Asset path validation rejects absolute paths, traversal, NUL/control characters, Windows reserved device names and ambiguous trailing dot/space segments.
 - A transaction-owning BackendService facade now commits successful operations and rolls back failures; it requires a session factory configured with expire_on_commit=False.
 - Run 168 standard CI passed 97 tests, 2 optional skips and Ruff on both Windows runners; dedicated GUI smoke passed 1/1 on both; PostgreSQL 16 integration verified the complete repository/service flow and migration rollback.
