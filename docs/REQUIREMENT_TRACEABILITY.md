@@ -51,3 +51,5 @@ A requirement may be marked TESTED only after its test has run successfully and 
 
 | STOR-VIDEO-001 | src/bdalpr/storage/ingestion.py; pyproject.toml backend extra | tests/test_video_ingestion.py | AVI/MP4 container format is checked against signature, stream dimensions are bounded before decode, first frame is decoded and validated, and decoder-derived width/height/duration are recorded. Tests committed; current GitHub Actions jobs fail before runner allocation, so execution is unverified. Full-frame decode, resource/time limits and malware scanning remain outstanding. | IN PROGRESS |
 
+
+| STOR-VIDEO-SAMPLE-001 | src/bdalpr/storage/video_sampling.py | tests/test_video_sampling.py | Deterministic AVI/MP4 frame-index sampling, configurable stride, decoded/sampled frame bounds, dimensions, decoder timestamps where available, PNG content and SHA-256. Tests committed; CI execution pending. Returned frame bytes are not yet registered as database assets. | IN PROGRESS |
