@@ -142,10 +142,15 @@ class VideoFramePersistenceService:
                 )
             except Exception as original_error:
                 if not created:
+                    existing_reference = StoredAsset(
+                        relative_path=relative_path,
+                        sha256=frame.sha256,
+                        size_bytes=len(frame.content),
+                    )
                     raise AssetIngestionError(
                         "An existing derived frame could not be registered; "
                         "manual reconciliation is required.",
-                        stored_asset=stored,
+                        stored_asset=existing_reference,
                     ) from original_error
                 if created:
                     try:
