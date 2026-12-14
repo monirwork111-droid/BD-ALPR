@@ -253,3 +253,54 @@ def test_stage_visualization_requires_registered_image_and_matching_sha256(sessi
             status="completed",
             data={"visualization": mismatched_hash},
         )
+
+
+def test_stage_visualization_must_be_linked_to_its_processing_run(session: Session) -> None:
+    source = register_sample_asset(session)
+    run = create_processing_run(session, asset_id=source.id, pipeline_version="0.1.0")
+    unrelated = register_asset(
+        session,
+        sha256="c" * 64,
+        relative_path="unrelated/other-image.png",
+        media_type="image/png",
+        size_bytes=256,
+    )
+    unrelated_evidence = {
+        "schema_version": 1,
+        "coordinate_space": "normalized",
+        "image_asset_id": str(unrelated.id),
+        "image_sha256": unrelated.sha256,
+        "boxes": [],
+    }
+    with pytest.raises(RepositoryError, match="not provenance-linked"):
+        record_stage_execution(
+            session,
+            run_id=run.id,
+            stage_index=0,
+            module_key="vehicle_detection",
+            status="completed",
+            data={"visualization": unrelated_evidence},
+        )
+
+    derived = register_asset(
+        session,
+        sha256="d" * 64,
+        relative_path="derived/plate-crop.png",
+        media_type="image/png",
+        size_bytes=512,
+        metadata={"source_asset_id": str(source.id)},
+    )
+    derived_evidence = {
+        **unrelated_evidence,
+        "image_asset_id": str(derived.id),
+        "image_sha256": derived.sha256,
+    }
+    stage = record_stage_execution(
+        session,
+        run_id=run.id,
+        stage_index=1,
+        module_key="vehicle_tracking",
+        status="completed",
+        data={"visualization": derived_evidence},
+    )
+    assert stage.data_json["visualization"]["image_asset_id"] == str(derived.id)
