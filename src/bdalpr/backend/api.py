@@ -44,6 +44,7 @@ from bdalpr.backend.schemas import (
 )
 from bdalpr.backend.services import BackendService, asset_registry_lock
 from bdalpr.desktop.paths import get_app_paths
+from bdalpr.pipeline import build_default_registry
 from bdalpr.storage.asset_store import (
     DEFAULT_MAX_ASSET_BYTES,
     AssetSizeLimitError,
@@ -326,6 +327,25 @@ def create_app(
             "height": asset.height,
             "duration_ms": asset.duration_ms,
             "created_at": _timestamp(asset.created_at),
+        }
+
+    @workflow_router.get("/pipeline/modules", tags=["pipeline"])
+    def list_pipeline_modules() -> dict[str, Any]:
+        """Return the canonical 14-stage catalogue and honest handler readiness."""
+        registry = build_default_registry()
+        return {
+            "module_count": len(registry.stages),
+            "modules": [
+                {
+                    "key": stage.key,
+                    "name": stage.name,
+                    "index": stage.index,
+                    "dependencies": list(stage.dependencies),
+                    "status": "not_implemented",
+                    "readiness": "model_handler_not_registered",
+                }
+                for stage in registry.stages
+            ],
         }
 
     @workflow_router.get("/assets/reconciliation", tags=["assets"])
