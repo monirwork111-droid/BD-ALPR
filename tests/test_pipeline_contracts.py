@@ -17,12 +17,12 @@ from bdalpr.pipeline import (
 
 
 def _complete(
-    stage_key: str,
+    stage: StageDefinition,
     context: PipelineContext,
     previous: dict[str, StageResult],
 ) -> StageResult:
     return StageResult(
-        stage_key=stage_key,
+        stage_key=stage.key,
         status=StageStatus.COMPLETED,
         input_ref=context.asset_ref,
         output_ref=f"memory://{stage_key}",
