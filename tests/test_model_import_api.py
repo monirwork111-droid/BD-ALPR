@@ -98,7 +98,7 @@ def test_model_import_streams_verifies_and_registers_package(model_api, tmp_path
 def test_model_import_rejects_bad_weights_hash_and_cleans_staging(model_api, tmp_path: Path) -> None:
     app, registry, models_root = model_api
     archive_path = tmp_path / "model.zip"
-    payload = _model_zip(archive_path, weights=b"actual")
+    _model_zip(archive_path, weights=b"actual")
     # Replace the manifest's expected digest without changing the weights.
     with ZipFile(archive_path, "w", compression=ZIP_DEFLATED) as archive:
         manifest = {
