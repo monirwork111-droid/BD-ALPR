@@ -30,7 +30,7 @@ def test_system_info_dictionary_is_serializable_shape() -> None:
 
 from types import SimpleNamespace
 
-import bdalpr.environment.hardware as hardware
+from bdalpr.environment import hardware
 
 
 def test_storage_info_reports_capacity(monkeypatch, tmp_path) -> None:
@@ -106,7 +106,7 @@ def test_hardware_dictionary_marks_runtime_unverified(monkeypatch, tmp_path) -> 
         "get_storage_info",
         lambda _path: hardware.StorageInfo(str(tmp_path), 10, 4, 6),
     )
-    monkeypatch.setattr(hardware, "get_gpu_info", lambda: [])
+    monkeypatch.setattr(hardware, "get_gpu_info", list)
     result = hardware.hardware_info_as_dict(tmp_path)
     assert result["runtime_compatibility_verified"] is False
     assert result["storage"]["free_bytes"] == 6
