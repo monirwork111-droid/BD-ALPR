@@ -20,7 +20,7 @@ Health endpoints:
 
 Workflow endpoints:
 - `POST /api/v1/assets`: register validated source-asset metadata (not the binary file).
-- `POST /api/v1/assets/upload?relative_path=...`: accept a raw image/video request body, enforce the configured size limit while streaming, verify still-image decoding or AVI/MP4 container plus first-frame decoding, store the binary and register decoder-derived metadata.
+- `POST /api/v1/assets/upload?relative_path=...`: accept a raw image/video request body, enforce the configured size limit while streaming, verify still-image decoding or AVI/MP4 container plus first-frame decoding, store the binary and register decoder-derived metadata.\n- `POST /api/v1/assets/{asset_id}/sample-frames`: for an authenticated, registered AVI/MP4 asset, decode bounded frames using configurable stride/decode/sample limits and persist sampled PNGs as derived media assets with source/frame/timestamp/hash metadata; returns derived asset IDs and paths.
 - `POST /api/v1/runs`: create a queued processing run for an existing asset.
 - `POST /api/v1/runs/{run_id}/stages`: record one independently inspectable stage result, including structured data and metrics.
 - `POST /api/v1/runs/{run_id}/execute`: execute the registered PipelineRunner stages for the run's source asset, then persist the complete report. Unregistered AI modules remain explicitly not_implemented and downstream stages are skipped.
