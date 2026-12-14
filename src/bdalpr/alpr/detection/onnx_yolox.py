@@ -328,7 +328,7 @@ class OnnxRuntimeYoloXPredictor:
                 [item["confidence"] for item in same_class],
                 dtype=np.float32,
             )
-            order = np.argsort(scores)[::-1]
+            order = np.argsort(-scores, kind="stable")
             while order.size and len(kept) < self.maximum_detections:
                 best_index = int(order[0])
                 kept.append(same_class[best_index])
@@ -366,21 +366,3 @@ class OnnxRuntimeYoloXPredictor:
             }
             for item in kept[: self.maximum_detections]
         ]
-
-    @staticmethod
-    def _iou(left: Mapping[str, Any], right: Mapping[str, Any]) -> float:
-        intersection_left = max(float(left["_left"]), float(right["_left"]))
-        intersection_top = max(float(left["_top"]), float(right["_top"]))
-        intersection_right = min(float(left["_right"]), float(right["_right"]))
-        intersection_bottom = min(float(left["_bottom"]), float(right["_bottom"]))
-        intersection = max(0.0, intersection_right - intersection_left) * max(
-            0.0, intersection_bottom - intersection_top
-        )
-        left_area = (float(left["_right"]) - float(left["_left"])) * (
-            float(left["_bottom"]) - float(left["_top"])
-        )
-        right_area = (float(right["_right"]) - float(right["_left"])) * (
-            float(right["_bottom"]) - float(right["_top"])
-        )
-        union = left_area + right_area - intersection
-        return intersection / union if union > 0 else 0.0
