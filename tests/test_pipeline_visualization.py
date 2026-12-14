@@ -60,3 +60,26 @@ def test_not_implemented_or_skipped_stage_cannot_claim_visual_evidence():
 
 def test_completed_stage_may_have_no_visualization_yet():
     assert validate_stage_visualization({}, "completed") is None
+
+
+def test_stage_result_contract_rejects_evidence_on_unimplemented_stage():
+    from bdalpr.pipeline.contracts import StageResult, StageStatus
+
+    with pytest.raises(VisualizationValidationError, match="Only completed"):
+        StageResult(
+            stage_key="vehicle_detection",
+            status=StageStatus.NOT_IMPLEMENTED,
+            error_code="not_implemented",
+            data={"visualization": payload()},
+        )
+
+
+def test_stage_result_contract_accepts_evidence_on_completed_stage():
+    from bdalpr.pipeline.contracts import StageResult, StageStatus
+
+    result = StageResult(
+        stage_key="plate_detection",
+        status=StageStatus.COMPLETED,
+        data={"visualization": payload()},
+    )
+    assert result.data["visualization"]["image_asset_id"] == "asset-123"
