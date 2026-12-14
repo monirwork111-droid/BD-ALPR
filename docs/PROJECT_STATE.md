@@ -87,3 +87,10 @@
 - Added a separate AVI/MP4-only Sample video frames action to Live Recognition. It uploads the selected video, requests sampling in the background worker and lists persisted frame metadata without claiming ALPR recognition.
 - Worker completion restores the page controls after both successful and failed operations.
 - Added API-client and Qt smoke assertions for the new workflow. CI has not allocated a runner; no test-pass claim is made.
+
+
+## Authenticated frame-image preview (CI pending)
+
+- Added `GET /api/v1/assets/{asset_id}/content`, which streams registered image assets only after comparing the on-disk SHA-256 and size with database metadata. Responses use `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`.
+- Added a desktop API client for authenticated image retrieval and a selected-frame preview in Live Recognition. Image bytes are fetched on a QThread; the UI displays a scaled preview without reading the storage directory directly.
+- Added API streaming, authorization, non-image rejection, client and Qt smoke tests. All new tests remain unverified until a runner-backed CI execution succeeds.
