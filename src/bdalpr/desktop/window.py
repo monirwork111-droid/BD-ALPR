@@ -192,15 +192,15 @@ class MainWindow:
                 dialog.resize(520, 320)
                 layout = QVBoxLayout(dialog)
                 details = QLabel(
-                    f"Module: {stage.name}\\n"
-                    f"Key: {stage.key}\\n"
-                    f"Stage index: {stage.index}\\n"
-                    f"Dependencies: {', '.join(stage.dependencies) or 'Source input'}\\n\\n"
-                    "Readiness: NOT IMPLEMENTED\\n"
-                    "Model version: None\\n"
-                    "Confidence: None\\n"
-                    "Quality: None\\n"
-                    "Processing time: Not available\\n"
+                    f"Module: {stage.name}\n"
+                    f"Key: {stage.key}\n"
+                    f"Stage index: {stage.index}\n"
+                    f"Dependencies: {', '.join(stage.dependencies) or 'Source input'}\n\n"
+                    "Readiness: NOT IMPLEMENTED\n"
+                    "Model version: None\n"
+                    "Confidence: None\n"
+                    "Quality: None\n"
+                    "Processing time: Not available\n"
                     "No model handler is registered. This view does not fabricate "
                     "predictions, confidence scores or training history."
                 )
@@ -269,7 +269,7 @@ class MainWindow:
                 self._diagnostics_status.setText(
                     "Read-only inventory completed. Presence does not certify runtime compatibility."
                 )
-                self._diagnostics_output.setPlainText("\\n".join(lines))
+                self._diagnostics_output.setPlainText("\n".join(lines))
 
             def _show_diagnostics_error(self, message: str) -> None:
                 self._diagnostics_status.setText(message)
