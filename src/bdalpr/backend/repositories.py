@@ -106,14 +106,21 @@ def _validate_visualization_asset(
     if run is None:
         raise RecordNotFoundError("Processing run was not found.")
     source_id = str(run.asset_id)
-    metadata = asset.metadata_json or {}
-    linked_sources = set(metadata.get("source_asset_ids", []))
-    linked_sources.add(metadata.get("source_asset_id"))
-    linked_sources.update(
-        item.get("source_asset_id")
-        for item in metadata.get("derivations", [])
-        if isinstance(item, Mapping)
-    )
+    metadata = asset.metadata_json if isinstance(asset.metadata_json, Mapping) else {}
+    linked_sources: set[str] = set()
+    direct_source = metadata.get("source_asset_id")
+    if isinstance(direct_source, str):
+        linked_sources.add(direct_source)
+    source_ids = metadata.get("source_asset_ids", [])
+    if isinstance(source_ids, Sequence) and not isinstance(source_ids, (str, bytes)):
+        linked_sources.update(value for value in source_ids if isinstance(value, str))
+    derivations = metadata.get("derivations", [])
+    if isinstance(derivations, Sequence) and not isinstance(derivations, (str, bytes)):
+        linked_sources.update(
+            item["source_asset_id"]
+            for item in derivations
+            if isinstance(item, Mapping) and isinstance(item.get("source_asset_id"), str)
+        )
     if asset.id != run.asset_id and source_id not in linked_sources:
         raise RepositoryError(
             "Stage visualization image asset is not provenance-linked to this processing run."
