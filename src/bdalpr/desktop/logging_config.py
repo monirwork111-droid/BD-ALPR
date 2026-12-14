@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-import logging.handlers
+from logging import Formatter, INFO, Logger, getLogger
+from logging.handlers import RotatingFileHandler
 
 from bdalpr.desktop.paths import AppPaths, ensure_app_directories
 
@@ -12,15 +13,15 @@ _MAX_LOG_BYTES = 5 * 1024 * 1024
 _BACKUP_COUNT = 3
 
 
-def configure_logging(paths: AppPaths | None = None) -> logging.Logger:
+def configure_logging(paths: AppPaths | None = None) -> Logger:
     """Configure a bounded UTF-8 log file in the current user's app data folder."""
     selected = ensure_app_directories(paths)
-    logger = logging.getLogger(_LOGGER_NAME)
-    logger.setLevel(logging.INFO)
+    logger = getLogger(_LOGGER_NAME)
+    logger.setLevel(INFO)
     logger.propagate = False
 
     if not any(getattr(handler, "_bdalpr_handler", False) for handler in logger.handlers):
-        handler = logging.handlers.RotatingFileHandler(
+        handler = RotatingFileHandler(
             selected.logs / "bdalpr.log",
             maxBytes=_MAX_LOG_BYTES,
             backupCount=_BACKUP_COUNT,
@@ -28,7 +29,7 @@ def configure_logging(paths: AppPaths | None = None) -> logging.Logger:
         )
         handler._bdalpr_handler = True
         handler.setFormatter(
-            logging.Formatter(
+            Formatter(
                 "%(asctime)s %(levelname)s %(name)s %(message)s",
                 datefmt="%Y-%m-%dT%H:%M:%S",
             )
