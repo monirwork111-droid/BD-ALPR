@@ -134,8 +134,23 @@ def test_qt_desktop_window_creates_navigation_and_honest_placeholders(tmp_path, 
     assert "postgresql" in window._diagnostics_output.toPlainText().lower()
     assert "127.0.0.1:5432" in window._diagnostics_output.toPlainText()
 
+    release_live_task = threading.Event()
+    live_page._start_task(
+        lambda: (release_live_task.wait(3), {"finished": True})[1],
+        lambda _result: None,
+        "Simulated background workflow for shutdown test...",
+    )
+    assert live_page.is_busy()
     window.close()
+    assert window.isVisible()
+    assert not window.isEnabled()
+    release_live_task.set()
+    live_task = live_page._task
+    assert live_task is not None
+    assert live_task.wait(3000)
     application.processEvents()
+    assert not window.isVisible()
+
     for handler in logger.handlers:
         handler.flush()
     assert "Desktop window close requested" in (app_paths.logs / "bdalpr.log").read_text(
