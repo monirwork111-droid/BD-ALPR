@@ -27,7 +27,7 @@ class ProcessingRunCreate(RequestModel):
 
 
 class StageExecutionCreate(RequestModel):
-    stage_index: int = Field(ge=0)
+    stage_index: int = Field(ge=0, strict=True)
     module_key: str = Field(min_length=1, max_length=64)
     status: Literal["pending", "running", "completed", "failed", "skipped", "review_required", "not_implemented"]
     input_ref: str | None = Field(default=None, max_length=1024)
@@ -43,7 +43,7 @@ class StageExecutionCreate(RequestModel):
 
 
 class PipelineStageResultCreate(RequestModel):
-    stage_index: int = Field(ge=0, le=13)
+    stage_index: int = Field(ge=0, le=13, strict=True)
     module_key: str = Field(min_length=1, max_length=64)
     status: Literal["completed", "failed", "skipped", "review_required", "not_implemented"]
     input_ref: str | None = Field(default=None, max_length=1024)
