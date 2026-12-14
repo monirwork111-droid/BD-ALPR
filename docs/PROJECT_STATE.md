@@ -147,3 +147,12 @@
 
 
 - The latest `main` source commit `b71de146f13d66f40933603569dd3411f4c88699` triggered Windows CI run 49269703904 and release run 49269703916. Both completed as failure; all jobs report `steps=null` and `logs_url=null`. The job log endpoint has no downloadable output. This remains an Actions execution/evidence gap; it does not establish whether the new adapter tests pass or fail.
+
+
+## Model package integrity verification (CI pending)
+
+- Added `src/bdalpr/hub/model_package.py` to load a bounded UTF-8 JSON model manifest (1 MiB maximum), reject duplicate JSON keys and unknown fields, convert supported package formats and validate the typed manifest.
+- Added `verify_model_package` to reject unsafe, missing, non-regular and symlink artifact paths; stream SHA-256 for declared model weights and optional training-state files; enforce a 4 GiB default per-file limit; and return the verified digest map.
+- Added `tests/test_model_package.py` for valid packages, tampered weights, unsafe paths, duplicate/unknown manifest fields, optional training-state hashes, symlink rejection and file-size limits. These tests have not yet run successfully in Windows CI.
+- This is a verification library only. It does not authenticate package publishers, verify digital signatures, approve license rights, execute ONNX, connect to the desktop Model Hub, or register a production pipeline handler. A matching digest proves integrity relative to the manifest, not publisher identity.
+- Documentation: `docs/MODEL_PACKAGE_VERIFICATION.md`.
