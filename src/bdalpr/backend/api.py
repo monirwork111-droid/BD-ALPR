@@ -919,7 +919,7 @@ def create_app(
         return registry
 
     @workflow_router.post("/models/publishers/inspect", tags=["models"])
-    def inspect_publisher_key(payload: PublisherKeyInspect) -> dict[str, str]:
+    def inspect_publisher_key(payload: PublisherKeyInspect) -> dict[str, Any]:
         """Inspect a PEM key fingerprint without adding it to the trusted store."""
         try:
             key_id = inspect_publisher_public_key(payload.public_key_pem.encode("ascii"))
@@ -936,7 +936,7 @@ def create_app(
     def trust_publisher_key(
         payload: PublisherKeyTrust,
         service: Annotated[BackendService, Depends(_get_backend_service)],
-    ) -> dict[str, str]:
+    ) -> dict[str, Any]:
         """Persist a public key only after explicit fingerprint confirmation."""
         if payload.confirmed is not True:
             raise HTTPException(status_code=400, detail="Explicit publisher-key confirmation is required.")
@@ -963,7 +963,7 @@ def create_app(
             target_id=payload.publisher_id,
             details={"key_id": key_id, "algorithm": "Ed25519"},
         )
-        return {"publisher_id": payload.publisher_id, "key_id": key_id, "algorithm": "Ed25519", "trusted": "true"}
+        return {"publisher_id": payload.publisher_id, "key_id": key_id, "algorithm": "Ed25519", "trusted": True}
 
     @workflow_router.get("/models/{package_id}/versions", tags=["models"])
     async def list_model_versions(
