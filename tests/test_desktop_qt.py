@@ -7,7 +7,15 @@ from bdalpr.desktop.window import MainWindow
 
 def test_qt_desktop_window_creates_navigation_and_honest_placeholders(tmp_path, monkeypatch) -> None:
     pytest.importorskip("PySide6")
-    from PySide6.QtWidgets import QApplication, QComboBox, QDialog, QLabel, QPushButton, QTabWidget, QTableWidget
+    from PySide6.QtWidgets import (
+        QApplication,
+        QComboBox,
+        QDialog,
+        QLabel,
+        QPushButton,
+        QTabWidget,
+        QTableWidget,
+    )
 
     from bdalpr.desktop import diagnostics
     from bdalpr.desktop.logging_config import configure_logging
