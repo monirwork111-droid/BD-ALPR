@@ -1,15 +1,16 @@
 # Security and Data Protection
 
-- Use least privilege, authentication, RBAC, and auditable administrative actions.
-- Keep tokens, passwords, OAuth credentials, private keys, and production secrets out of Git.
-- The optional backend reads its PostgreSQL URL from the process environment; never persist it in settings, source files or logs. Safe URL output must hide the password.
-- Workflow API routes require a bearer token from `BDALPR_API_TOKEN` (minimum 32 characters); token comparison is constant-time. Never log, commit, or include the token in diagnostics. The current app does not yet provision it through Windows Credential Manager.
-- Every local workflow write endpoint requires BDALPR_API_TOKEN as a Bearer token; it must be at least 32 characters and is compared in constant time. Keep it out of Git, settings files, logs and shell history. Token provisioning through Windows Credential Manager is not yet integrated.
-- The API binds to 127.0.0.1 only. A shared local API token is not per-user authentication; current audit events use the service actor local-user. Implement per-user identity and RBAC before multi-user or LAN exposure.
-- Production credential provisioning through Windows Credential Manager or another approved secret store is not implemented yet; do not use shell history or plaintext files for real database passwords.
-- Validate file types, archive paths, sizes, hashes, manifests, model architecture, and dataset licenses. AssetStore enforces relative path rules, size limits, symlink rejection and atomic no-overwrite writes; its database ingestion integration remains outstanding.
+- Use least privilege, authentication, RBAC and auditable administrative actions.
+- Keep tokens, passwords, OAuth credentials, private keys and production secrets out of Git.
+- The backend reads its PostgreSQL URL from `BDALPR_DATABASE_URL`; never persist it in settings, source files or logs. Safe URL output must hide the password.
+- Every workflow API write route requires a bearer token from `BDALPR_API_TOKEN` (minimum 32 characters), checked with a constant-time comparison. The API refuses to start without it and binds to `127.0.0.1` only.
+- Never log, commit, or include API/database credentials in diagnostics. Windows Credential Manager provisioning is not implemented; do not use shell history or plaintext files for real production secrets.
+- The current bearer token authenticates the local application process, not an individual human. Audit events currently use the fixed service actor `local-user`. Implement per-user identity and RBAC before multi-user or LAN exposure.
+- AssetStore validates relative paths, rejects traversal and symlink escapes, enforces size limits, and publishes files atomically without overwriting existing targets. It fails closed if the filesystem cannot provide atomic no-overwrite publication.
+- AssetStore is not yet integrated with database metadata registration; implement rollback cleanup and orphan reconciliation before production ingestion.
+- Validate file types, archive paths, sizes, hashes, manifests, model architecture and dataset licenses.
 - Do not execute arbitrary code embedded in imported model or dataset packages.
-- Isolate untrusted conversion/training workloads and apply CPU, memory, disk, and time limits.
+- Isolate untrusted conversion/training workloads and apply CPU, memory, disk and time limits.
 - Encrypt sensitive backups and restrict access to camera imagery and personal data.
 - Define retention and deletion policies before collecting real-world plate data.
 - Require explicit approval before privileged driver/system changes or production model deployment.
