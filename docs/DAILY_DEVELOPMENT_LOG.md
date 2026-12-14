@@ -111,6 +111,15 @@
 - AssetStore is not yet joined transactionally with database metadata registration; no API file-upload route, orphan cleanup, retention or backup/restore exists yet.
 - Next: integrate streamed file storage and metadata registration with cleanup/rollback, then add secure Windows token provisioning and per-user authorization.
 
+## 2026-12-14 — Media ingestion saga and audit integrity
+- Added `AssetIngestionService` to inspect file signatures (JPEG, PNG, GIF, WebP, AVI, MP4), stream source bytes through AssetStore, calculate SHA-256, and register metadata via BackendService.
+- Asset registration and its `asset.registered` audit event are committed in the same database transaction. Re-registering the same hash/path is idempotent and does not append a duplicate registration event.
+- On metadata transaction failure, ingestion uses hash-guarded file cleanup. If cleanup fails or the file hash changes, `AssetIngestionError` reports the orphan path/hash for manual reconciliation.
+- Added tests for supported/unsupported signatures, successful metadata registration, cleanup after database conflict, orphan reporting after cleanup failure, and size-limit enforcement.
+- Run 49199240440 passed 120 tests, 2 optional skips and Ruff on Windows Server 2022/2025; PySide6 smoke passed 1/1 on both; PostgreSQL 16 service/migration integration passed.
+- The authenticated API still exposes metadata registration only; no streaming upload route or automated orphan reconciler exists.
+- Next: expose AssetIngestionService through a size-limited authenticated streaming endpoint, then add an orphan reconciliation workflow.
+
 ## Log template
 ### YYYY-MM-DD — Milestone
 - Scope:
