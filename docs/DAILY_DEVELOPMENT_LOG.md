@@ -136,3 +136,11 @@
 - Results/evidence:
 - Blockers:
 - Next step:
+
+
+## 2026-12-14 — Authenticated streaming upload API
+- Added POST /api/v1/assets/upload as a bearer-protected raw request-body streaming endpoint. It checks Content-Length when present and enforces the actual streamed-byte limit, with an 8 MiB memory-to-disk spool threshold; disk writes run off the event loop.
+- The endpoint invokes AssetIngestionService, which sniffs JPEG/PNG/GIF/WebP/AVI/MP4 signatures, streams and hashes the asset, registers database metadata and appends the asset audit event. Client MIME and dimensions are not trusted; dimensions/duration remain unset until trusted decoders are integrated.
+- If database registration fails, the service attempts hash-guarded file cleanup. If cleanup fails or the hash changes, the API returns the orphan relative path, SHA-256 and size for manual reconciliation.
+- GitHub Actions run 49199795441 (run 239) passed 124 tests, 2 optional skips and Ruff on Windows Server 2022/2025. PySide6 GUI smoke passed 1/1 on both runners; PostgreSQL 16 integration passed 1/1.
+- Next: automated orphan reconciliation, trusted image/video decoding, retention and encrypted backup/restore.
