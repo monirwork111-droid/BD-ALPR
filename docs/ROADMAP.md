@@ -87,3 +87,14 @@ Each module requires its own model/config/dataset/version, training and evaluati
 
 ## Deferred platform packaging
 Linux DEB/RPM/AppImage, macOS DMG/PKG, Docker/VPS/cloud, web hosting and mobile clients remain deferred until the Windows-first product requirements are implemented and accepted. Shared architecture must remain portable; do not create separate business logic per OS.
+
+
+## Phase 3 — First independently packaged AI module
+
+- [x] Define the Vehicle Detection predictor adapter and normalized output contract.
+- [x] Verify model manifest compatibility, safe artifact-root containment and model-weight SHA-256 before inference.
+- [x] Bound image input and detection output; validate declared classes, confidence and normalized boxes.
+- [x] Emit model/version/device provenance and stage overlay evidence; select CPU safely when CUDA is unavailable.
+- [ ] Add and license-review a production inference backend and representative vehicle dataset.
+- [ ] Train/evaluate on leakage-controlled Bangladesh data and record precision, recall, mAP and latency.
+- [ ] Register the handler only after a real model package and runtime pass compatibility and acceptance tests.
