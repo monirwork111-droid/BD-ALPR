@@ -35,6 +35,7 @@ The Windows EXE/MSI workflow run 49207416409 completed successfully on Windows S
 - [Model and dataset license review](docs/MODEL_DATASET_LICENSE_REVIEW.md)
 - [Vehicle Detection ONNX Runtime contract](docs/VEHICLE_DETECTION_ONNX_CONTRACT.md)
 - [Model package verification](docs/MODEL_PACKAGE_VERIFICATION.md)
+- [Model registry and rollback](docs/MODEL_REGISTRY.md)
 - [Bangladesh plate format rules](docs/BANGLADESH_PLATE_RULES.md)
 - [Dashboard specification](docs/DASHBOARD_SPECIFICATION.md)
 - [Testing strategy](docs/TESTING.md)
