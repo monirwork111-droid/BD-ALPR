@@ -1,0 +1,2 @@
+"""Bangladesh ALPR domain logic."""
+
