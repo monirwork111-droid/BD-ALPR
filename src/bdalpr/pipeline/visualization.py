@@ -11,7 +11,6 @@ from dataclasses import dataclass
 from math import isfinite
 from typing import Any
 
-from PIL import Image, ImageDraw
 
 
 class VisualizationValidationError(ValueError):
@@ -115,6 +114,10 @@ class StageVisualization:
 
 def render_stage_overlay(image: Image.Image, visualization: StageVisualization) -> Image.Image:
     """Return a copy with normalized boxes, polygons and keypoints drawn over it."""
+    try:
+        from PIL import Image, ImageDraw
+    except ImportError as exc:
+        raise RuntimeError("Pillow is required to render stage overlays.") from exc
     if not isinstance(image, Image.Image):
         raise TypeError("image must be a Pillow Image.")
     base = image.convert("RGB").copy()
