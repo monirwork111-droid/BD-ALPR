@@ -31,3 +31,7 @@ All notable project changes are recorded here. This project is under active deve
 - If database registration fails, the ingestion saga attempts hash-guarded cleanup. If cleanup cannot safely remove the file, the API returns the orphan relative path, SHA-256 and size for manual reconciliation.
 - Run 49199795441 (run 239) passed 124 tests, 2 optional skips and Ruff on Windows Server 2022/2025; PySide6 GUI smoke passed 1/1 on each runner; PostgreSQL 16 integration passed 1/1.
 - Automated orphan reconciliation, full media decoding, retention, encrypted backup/restore, native Windows 10/11 acceptance, production AI modules and EXE/MSI packaging remain outstanding.
+
+- Added read-only AssetReconciliationService and authenticated GET /api/v1/assets/reconciliation?limit=100. It compares SHA-256/size and relative paths, reporting matches, orphan files, missing records, modified files, temporary writes, unsafe paths and scan errors. It never deletes or modifies data.
+- Run 49200600577 (run 247) passed 129 tests, 2 optional skips and Ruff on Windows Server 2022/2025; PostgreSQL 16 integration and PySide6 GUI smoke passed.
+- Scheduled reconciliation, explicit-approval cleanup, full media decoding, retention, backup/restore, native Windows 10/11 acceptance, production AI modules and EXE/MSI packaging remain outstanding.
