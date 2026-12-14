@@ -6,10 +6,10 @@
 **Last reviewed:** 2026-12-14
 
 ## Latest source and CI
-- Latest source implementation commit for the pipeline-persistence milestone: `3f97d4f20307aeef51f8a70924b9953156e080dd` — canonical 14-stage report order is enforced. Documentation reconciliation commits follow it.
+- Latest source implementation commit for the pipeline-persistence milestone: `a022de7373674de1cc629b3cd9f62a12b56f927c` — structured stage data/metrics are covered in the API test suite. Documentation reconciliation commits follow it.
 - Release run 49207416409 completed successfully on Windows Server 2022: 147 tests passed, 2 skipped; Ruff passed; PyInstaller payload build and startup smoke passed; Inno Setup EXE compile/install/launch/uninstall passed; WiX Toolset v5 MSI compile/install/repair/launch/uninstall passed; output checks, SHA-256 generation and artifact upload passed. Artifact ID 16715442296 (395,810,534 bytes; expires 2027-01-13).
 - The above artifact is the existing 0.1.0 desktop-shell package. It does not contain the complete ALPR product.
-- Latest CI run 49210250062 and release run 49210250144 were retried. Both attempts failed before runner allocation: all jobs report `runner_id=0`, empty runner name and no steps/logs. This is infrastructure evidence, not a source test result. The new pipeline, validator, hub archive, UI/API and two-version upgrade tests remain unverified.
+- Latest CI run 49223494771 and release run 49223494849 were retried after the pipeline persistence changes. Both retries failed before runner allocation: all jobs report `runner_id=0`, empty runner name and no steps/logs. This is infrastructure evidence, not a source test result. The new migration, pipeline report, validator, hub archive, UI/API and two-version upgrade tests remain unverified.
 - Earlier run 49208320849 executed tests: 159 passed, 2 skipped, 1 failed due to a handler-signature mismatch. The mismatch was fixed in source; later runs have not executed the corrected tests.
 - Never infer test success from a queued job or a run that did not allocate a runner.
 
