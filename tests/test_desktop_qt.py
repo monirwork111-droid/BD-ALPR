@@ -1,13 +1,12 @@
 import pytest
 
-pytest.importorskip("PySide6")
-
-from PySide6.QtWidgets import QApplication, QLabel, QTabWidget
-
 from bdalpr.desktop.window import MainWindow
 
 
 def test_qt_desktop_window_creates_navigation_and_honest_placeholders() -> None:
+    pytest.importorskip("PySide6")
+    from PySide6.QtWidgets import QApplication, QLabel, QTabWidget
+
     application = QApplication.instance() or QApplication([])
     window = MainWindow()
     tabs = window.findChild(QTabWidget)
