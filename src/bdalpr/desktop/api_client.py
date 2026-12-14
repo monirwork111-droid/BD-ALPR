@@ -295,6 +295,60 @@ class LocalApiClient:
         """List hash-verified versions for a model package."""
         return self._request("GET", f"/api/v1/models/{quote(package_id, safe='')}/versions")
 
+    def upload_model_license_evidence(self, package_id: str, version: str, source_path: str | Path) -> dict:
+        """Upload a bounded license document; the server computes and returns its digest."""
+        path = Path(source_path)
+        if path.is_symlink() or not path.is_file():
+            raise LocalApiError("Choose a regular license evidence document.")
+        media_types = {
+            ".pdf": "application/pdf",
+            ".txt": "text/plain",
+            ".png": "image/png",
+            ".jpg": "image/jpeg",
+            ".jpeg": "image/jpeg",
+        }
+        media_type = media_types.get(path.suffix.lower())
+        size = path.stat().st_size
+        if media_type is None:
+            raise LocalApiError("License evidence must be PDF, UTF-8 TXT, PNG or JPEG.")
+        if size <= 0 or size > 25 * 1024 * 1024:
+            raise LocalApiError("License evidence must be between 1 byte and 25 MiB.")
+        headers = {
+            **self._headers,
+            "Content-Type": media_type,
+            "Content-Length": str(size),
+        }
+        url = (
+            f"{self.base_url}/api/v1/models/{quote(package_id, safe='')}/"
+            f"{quote(version, safe='')}/license-evidence/document"
+        )
+        try:
+            with path.open("rb") as source:
+                response = httpx.post(
+                    url,
+                    headers=headers,
+                    content=_chunks(source),
+                    timeout=self.timeout_seconds,
+                    trust_env=False,
+                )
+        except OSError as exc:
+            raise LocalApiError(f"Cannot read the selected license evidence: {exc}") from exc
+        except httpx.HTTPError as exc:
+            raise LocalApiError(f"License evidence upload failed: {exc}") from exc
+        if response.is_error:
+            try:
+                detail = response.json().get("detail", response.text)
+            except (ValueError, AttributeError):
+                detail = response.text
+            raise LocalApiError(f"License evidence upload failed (HTTP {response.status_code}): {detail}")
+        try:
+            result = response.json()
+        except ValueError as exc:
+            raise LocalApiError("License evidence endpoint returned invalid JSON.") from exc
+        if not isinstance(result, dict) or not result.get("evidence_sha256") or not result.get("evidence_reference"):
+            raise LocalApiError("License evidence endpoint returned an unexpected response.")
+        return result
+
     def submit_model_license_evidence(self, package_id: str, version: str, evidence: dict) -> dict:
         """Submit version-specific license declarations and an evidence reference."""
         return self._request(
