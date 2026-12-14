@@ -21,10 +21,12 @@ The final scope is the complete integrated product, not only the Windows install
 - [ ] Add validated media decoding and reproducible inference job records.
 
 ## Phase 3 — Data, dataset and model lifecycle
-- [ ] Dataset import, annotation formats, label maps, splits and version manifests.
+- [x] Add dataset/model manifest validation contracts and group-level split-leakage checks.
+- [ ] Dataset file import, annotation formats, label maps, split generation and version manifests.
 - [ ] Leakage-controlled train/validation/test split by vehicle, video, camera and location.
 - [ ] Independent model configuration, weights, training state and evaluation history per module.
 - [ ] Training queue, pause/resume/stop, checkpoints, logs and resource limits.
+- [ ] Verify package file hashes/signatures and safely import/export validated archives.
 - [ ] Model registry, compatibility validation, comparison, promotion and rollback.
 - [ ] Universal model/dataset package import/export with integrity and license checks.
 
