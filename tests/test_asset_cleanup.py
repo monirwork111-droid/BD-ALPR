@@ -112,7 +112,7 @@ def test_cleanup_refuses_a_changed_or_unapproved_hash(tmp_path) -> None:
 
 
 def test_cleanup_records_failure_if_hash_changes_before_unlink(tmp_path, monkeypatch) -> None:
-    engine, store, backend, cleanup = make_cleanup_service(tmp_path)
+    engine, store, _backend, cleanup = make_cleanup_service(tmp_path)
     stored = store.store_bytes("orphan/raced.jpg", b"raced-bytes")
     monkeypatch.setattr(store, "remove_if_matches", lambda *_: False)
     try:
