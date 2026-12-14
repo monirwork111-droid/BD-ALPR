@@ -87,7 +87,7 @@ def _inspect_video(source: BinaryIO, media_type: str) -> MediaInspection:
         import av
     except ImportError as exc:
         raise MediaDecoderUnavailableError(
-            "Install the backend extra with PyAV to enable trusted video decoding."
+            "Install the backend extra with PyAV to enable video decoder validation."
         ) from exc
 
     container = None
@@ -175,7 +175,7 @@ def inspect_media(source: BinaryIO) -> MediaInspection:
         from PIL import Image, UnidentifiedImageError
     except ImportError as exc:
         raise MediaDecoderUnavailableError(
-            "Install the backend extra to enable trusted image decoding."
+            "Install the backend extra to enable image decoder validation."
         ) from exc
 
     try:
