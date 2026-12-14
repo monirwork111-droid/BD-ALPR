@@ -1025,6 +1025,28 @@ def test_model_registry_api_lists_verified_versions_and_activation_history(tmp_p
     engine, service = create_test_backend()
     registry = FakeModelRegistry()
     app = create_app(backend_service=service, api_token=API_TOKEN, model_registry=registry)
+    for version in registry.versions:
+        service.submit_model_license_evidence(
+            package_id="vehicle-detector",
+            version=version,
+            license_id="test-license",
+            license_name="Test License",
+            license_url="https://licenses.example.test/test",
+            rights_summary="Test rights permit commercial use and redistribution.",
+            commercial_use_allowed=True,
+            redistribution_allowed=True,
+            attribution_required=False,
+            evidence_reference="https://evidence.example.test/test.pdf",
+            evidence_sha256="c" * 64,
+            submitted_by="submitter",
+        )
+        service.decide_model_license_review(
+            package_id="vehicle-detector",
+            version=version,
+            decision="approved",
+            reviewer_id="reviewer",
+            comment="Test license rights reviewed and approved.",
+        )
     try:
         listing = request_response(app, "/api/v1/models/vehicle-detector/versions")
         assert listing.status_code == 200, listing.json()
