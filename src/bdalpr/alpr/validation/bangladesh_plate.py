@@ -17,6 +17,7 @@ from bdalpr.alpr.validation.catalogues import (
     REGISTRATION_AREAS_2022,
     REGISTRATION_AREA_ALIASES_2022,
     VEHICLE_CLASS_CODES_2022,
+    VEHICLE_CLASS_SERIES_RANGES_2022,
 )
 
 
@@ -54,6 +55,7 @@ class BangladeshPlateValidator:
         known_class_codes: Collection[str] | None = None,
         allow_ascii_legacy_class: bool = True,
         area_aliases: dict[str, str] | None = None,
+        class_series_ranges: dict[str, tuple[int, int]] | None = None,
         catalogue_version: str | None = None,
     ) -> None:
         self._known_areas = (
@@ -72,6 +74,7 @@ class BangladeshPlateValidator:
             for alias, canonical in (area_aliases or {}).items()
         }
         self.catalogue_version = catalogue_version
+        self._class_series_ranges = dict(class_series_ranges or {})
 
     def validate(self, first_line: str, second_line: str) -> PlateValidationResult:
         """Validate area-class on line one and two-digit-series/four-digit-serial on line two."""
@@ -116,6 +119,13 @@ class BangladeshPlateValidator:
             return _rejected_result("series number must be between 01 and 99.")
         if 1 <= int(series_ascii) <= 10:
             warnings.append("reserved_legacy_replacement_series")
+        if class_code in self._class_series_ranges:
+            minimum, maximum = self._class_series_ranges[class_code]
+            if not minimum <= int(series_ascii) <= maximum:
+                return _rejected_result(
+                    f"series for vehicle class {class_code} must be between "
+                    f"{minimum:02d} and {maximum:02d}."
+                )
         if not 1 <= int(serial_ascii) <= 9999:
             return _rejected_result("vehicle serial must be between 0001 and 9999.")
 
@@ -214,5 +224,6 @@ def build_official_2022_validator() -> BangladeshPlateValidator:
         known_areas=REGISTRATION_AREAS_2022,
         known_class_codes=VEHICLE_CLASS_CODES_2022,
         area_aliases=REGISTRATION_AREA_ALIASES_2022,
+        class_series_ranges=VEHICLE_CLASS_SERIES_RANGES_2022,
         catalogue_version=CATALOGUE_VERSION,
     )
