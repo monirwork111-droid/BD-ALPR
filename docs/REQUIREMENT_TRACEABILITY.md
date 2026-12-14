@@ -80,3 +80,6 @@ A requirement may be marked TESTED only after its test has run successfully and 
 
 
 | HUB-MODEL-INTEGRITY-001 | `src/bdalpr/hub/model_package.py`; `src/bdalpr/hub/manifest.py` | `tests/test_model_package.py` | Bounded JSON manifest loading rejects duplicate/unknown fields; typed metadata and safe paths are validated; model weights and optional training state are streamed through SHA-256 with a per-file size limit. Tests are committed but Windows CI has not produced runner logs; signature/publisher verification and full Model Hub integration remain pending. | IN PROGRESS |
+
+
+| HUB-MODEL-REGISTRY-001 | `src/bdalpr/hub/model_registry.py`; `src/bdalpr/hub/model_package.py` | `tests/test_model_registry.py` | Immutable verified package installation, version enumeration, atomic activation pointer, persisted history and verified rollback. Implementation/tests committed; runner-backed Windows CI evidence unavailable. UI/runtime integration, cross-process locking, quotas and publisher signature verification remain pending. | IN PROGRESS |
