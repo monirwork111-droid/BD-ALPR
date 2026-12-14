@@ -176,8 +176,13 @@ class VehicleDetectionService:
             manifest=manifest,
             requested_device=requested_device,
         )
-        selected_device = getattr(predictor, "selected_device", self.device.selected)
-        fallback_reason = getattr(predictor, "fallback_reason", None) or self.device.fallback_reason
+        predictor_device = getattr(predictor, "selected_device", None)
+        selected_device = predictor_device or self.device.selected
+        fallback_reason = (
+            getattr(predictor, "fallback_reason", None)
+            if predictor_device is not None
+            else self.device.fallback_reason
+        )
         if selected_device not in {"cpu", "cuda"}:
             raise VehicleDetectionError("Predictor selected an unsupported inference device.")
         self.device = DeviceDecision(requested_device, selected_device, fallback_reason)
@@ -220,9 +225,12 @@ class VehicleDetectionService:
             raise VehicleDetectionError("Image SHA-256 does not match the registered asset reference.")
 
         raw = self.predictor.predict(image_bytes, device=self.device.selected)
-        selected_device = getattr(self.predictor, "selected_device", self.device.selected)
+        predictor_device = getattr(self.predictor, "selected_device", None)
+        selected_device = predictor_device or self.device.selected
         fallback_reason = (
-            getattr(self.predictor, "fallback_reason", None) or self.device.fallback_reason
+            getattr(self.predictor, "fallback_reason", None)
+            if predictor_device is not None
+            else self.device.fallback_reason
         )
         self.device = DeviceDecision(
             self.device.requested,
