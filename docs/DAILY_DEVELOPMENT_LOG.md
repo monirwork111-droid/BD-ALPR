@@ -35,7 +35,9 @@
 - Feature tabs explicitly state that their functionality is not implemented; no camera capture, AI inference, training or background service starts.
 - Added tests for host health values, unavailable storage/package metadata, explicit non-readiness, and a clear error when the optional PySide6 dependency is missing.
 - GitHub Actions run 49187213822 passed: 40/40 tests and Ruff passed on Windows Server 2022 and 2025.
-- The CI run does not install PySide6 and does not prove a real Qt window can be displayed. Native Windows 10/11 GUI smoke tests remain pending.
+- Added a dedicated PySide6 smoke job that installs the GUI dependency and creates/inspects the actual seven-tab window. Run 49187429346 passed 1/1 smoke test on both Windows Server 2022 and 2025.
+- Standard source CI run 49187439702 passed 40 tests with one expected optional-GUI skip and Ruff on both Windows runners.
+- The GUI smoke uses Windows Server CI images with Qt offscreen mode; native Windows 10/11 client acceptance remains pending.
 - Added docs/WINDOWS_DESKTOP_SHELL.md and traceability entry DESKTOP-001. Requirement remains IN PROGRESS pending native Qt/window and lifecycle validation.
 
 ## Log template
