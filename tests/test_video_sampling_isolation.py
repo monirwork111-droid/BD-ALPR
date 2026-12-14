@@ -18,6 +18,12 @@ def _return_worker(connection) -> None:
     connection.close()
 
 
+def _receive_worker(connection) -> None:
+    connection.recv()
+    connection.send(("ok", "worker-result"))
+    connection.close()
+
+
 def _sleep_worker(connection) -> None:
     time.sleep(5)
     connection.send(("ok", "too-late"))
@@ -53,7 +59,8 @@ def test_windows_worker_is_assigned_to_memory_limited_job() -> None:
     from bdalpr.storage.video_sampling_isolated import DEFAULT_VIDEO_WORKER_MEMORY_LIMIT_BYTES
 
     assert _run_worker(
-        _return_worker,
+        _receive_worker,
+        message="start",
         timeout_seconds=5,
         memory_limit_bytes=DEFAULT_VIDEO_WORKER_MEMORY_LIMIT_BYTES,
     ) == ("ok", "worker-result")
