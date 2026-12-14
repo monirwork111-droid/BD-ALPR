@@ -293,6 +293,9 @@ class VehicleDetectionService:
                 "device": self.device.selected,
                 "gpu_fallback": self.device.fallback_reason or "",
                 "weights_sha256": self.manifest.weights_sha256,
+                "runtime": self.manifest.runtime,
+                "runtime_version": str(getattr(self.predictor, "runtime_version", "unknown")),
+                "architecture": self.manifest.architecture,
             },
             data={
                 "detections": [item.as_dict() for item in detections],
