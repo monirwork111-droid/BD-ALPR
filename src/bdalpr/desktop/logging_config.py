@@ -1,6 +1,4 @@
 """Rotating file logging for the desktop application."""
-
-import logging
 import logging.handlers
 
 from bdalpr.desktop.paths import AppPaths, ensure_app_directories
