@@ -1,7 +1,5 @@
 """Rotating file logging for the desktop application."""
 
-from __future__ import annotations
-
 import logging
 import logging.handlers
 
