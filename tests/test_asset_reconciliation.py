@@ -2,6 +2,7 @@ import hashlib
 import io
 from pathlib import Path
 
+from PIL import Image
 import pytest
 from sqlalchemy import create_engine
 
@@ -11,6 +12,12 @@ from bdalpr.backend.services import BackendService
 from bdalpr.storage.asset_store import AssetStore
 from bdalpr.storage.ingestion import AssetIngestionService
 from bdalpr.storage.reconciliation import AssetReconciliationService
+
+
+def make_test_jpeg() -> bytes:
+    buffer = io.BytesIO()
+    Image.new("RGB", (20, 12), color=(24, 48, 72)).save(buffer, format="JPEG")
+    return buffer.getvalue()
 
 
 def test_reconciliation_reports_matches_orphans_missing_and_hash_mismatches(
@@ -23,7 +30,7 @@ def test_reconciliation_reports_matches_orphans_missing_and_hash_mismatches(
     store = AssetStore(store_root)
     ingestion = AssetIngestionService(store, backend)
     try:
-        jpeg = b"\xff\xd8\xff" + b"registered-source-image"
+        jpeg = make_test_jpeg()
         ingestion.ingest_stream(
             "registered/matched.jpg",
             io.BytesIO(jpeg),
@@ -86,7 +93,7 @@ def test_reconciliation_reports_clean_state_without_mutating_files(tmp_path: Pat
     try:
         ingestion.ingest_stream(
             "camera-01/frame.jpg",
-            io.BytesIO(b"\xff\xd8\xff" + b"clean"),
+            io.BytesIO(make_test_jpeg()),
         )
         report = AssetReconciliationService(store, backend).reconcile()
 
