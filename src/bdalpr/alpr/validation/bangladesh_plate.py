@@ -177,3 +177,14 @@ def _rejected_result(message: str) -> PlateValidationResult:
         serial_ascii=None,
         errors=(message,),
     )
+
+
+
+def _digit_script_warnings(value: str, field: str) -> tuple[str, ...]:
+    ascii_digits = any("0" <= character <= "9" for character in value)
+    bangla_digits = any("০" <= character <= "৯" for character in value)
+    if ascii_digits and bangla_digits:
+        return (f"mixed_{field}_digit_scripts",)
+    if ascii_digits:
+        return (f"western_{field}_digits",)
+    return ()
