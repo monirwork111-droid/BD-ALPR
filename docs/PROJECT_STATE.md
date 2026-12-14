@@ -55,8 +55,8 @@
 - Do not sign binaries without an authorized signing identity.
 
 ## Next implementation sequence
-1. Connect desktop Live Recognition to authenticated media upload, pipeline execution and persisted run history.
-2. Add validated image decoding and reproducible inference job records; preserve original media and stage artifacts.
+1. Verify the desktop workflow/API integration in Windows CI and fix any failures; document the local API startup and credential requirements.
+2. Add validated image/video decoding and reproducible inference job records; preserve original media and stage artifacts.
 3. Implement independently versioned model adapters and training/evaluation lifecycle for each module using licensed datasets.
 4. Implement human review, trusted-label gating, dataset annotation/import and controlled learning.
 5. Complete model/dataset hub, compute scheduler, backup/recovery, dashboard analytics and per-user RBAC.
