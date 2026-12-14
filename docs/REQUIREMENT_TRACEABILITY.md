@@ -53,3 +53,6 @@ A requirement may be marked TESTED only after its test has run successfully and 
 
 
 | STOR-VIDEO-SAMPLE-001 | src/bdalpr/storage/video_sampling.py | tests/test_video_sampling.py | Deterministic AVI/MP4 frame-index sampling, configurable stride, decoded/sampled frame bounds, dimensions, decoder timestamps where available, PNG content and SHA-256. Tests committed; CI execution pending. Returned frame bytes are not yet registered as database assets. | IN PROGRESS |
+
+
+| STOR-VIDEO-PERSIST-001 | src/bdalpr/storage/video_frame_persistence.py; src/bdalpr/storage/asset_store.py; src/bdalpr/storage/ingestion.py | tests/test_video_frame_persistence.py | Stores sampled PNGs as immutable provenance-linked media assets; validates decoder output, dimensions and SHA-256; deduplicates identical bytes; enforces batch byte budget; retries existing content safely and performs hash-guarded compensation on DB failure. API/desktop invocation and CI execution remain pending. | IN PROGRESS |
