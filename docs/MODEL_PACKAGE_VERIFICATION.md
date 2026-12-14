@@ -50,10 +50,22 @@ The SHA-256 value must be computed from the exact model artifact bytes. The exam
 - `maximum_file_bytes` defaults to 4 GiB per declared artifact.
 - The returned `VerifiedModelPackage` contains the validated manifest and verified digest map.
 
-The verifier does not execute package code, load ONNX Runtime, prove the legal validity of a license identifier, authenticate the publisher, or verify a digital signature. A matching SHA-256 proves byte consistency against the manifest only; it does not prove who created the manifest. Signature verification and trusted publisher policy remain future work.
+The verifier also rejects undeclared files and any symlink/non-regular entry anywhere in the package tree. Only manifest.json, declared weights and optional declared training state are permitted. The verifier does not execute package code, load ONNX Runtime, prove the legal validity of a license identifier, authenticate the publisher, or verify a digital signature. A matching SHA-256 proves byte consistency against the manifest only; it does not prove who created the manifest. Signature verification and trusted publisher policy remain future work.
 
-The ONNX Runtime adapter still performs its own runtime graph-contract validation. The verifier is not yet wired into a complete desktop Model Hub import workflow, model registry, or pipeline handler registration. Production checkpoints remain blocked on documented inference/redistribution rights and representative licensed Bangladesh training/evaluation data.
+The ONNX Runtime adapter still performs its own runtime graph-contract validation. The verifier is now used by the authenticated Model Hub ZIP import endpoint and immutable model registry installation. The desktop Model Hub can select a ZIP and upload it on a background worker. Import is not activation: it does not execute the model or register a pipeline handler. Production checkpoints remain blocked on documented inference/redistribution rights and representative licensed Bangladesh training/evaluation data.
 
 ## Safety
 
 Treat package input as untrusted. Do not run scripts or executable package hooks. Do not extract an archive directly into an active model directory. Keep model packages outside Program Files and preserve prior versions for rollback. The archive extraction utility remains a separate bounded ZIP extraction step; package manifest verification must be performed on the extracted directory before the model is considered eligible for evaluation.
+
+
+## Authenticated ZIP import workflow
+
+1. The desktop client streams a selected .zip file to authenticated POST /api/v1/models/import; the request does not load the archive into memory as one byte string.
+2. The API checks declared and actual upload size against the configurable max_model_package_bytes (4 GiB default).
+3. The archive is extracted into a temporary directory under the managed models root using safe_extract_archive: member paths, Windows reserved names, symlinks, encryption, file count, aggregate uncompressed bytes, per-file bytes and compression ratio are checked. Extraction publishes only after validation.
+4. verify_model_package validates the manifest and verifies all declared artifacts. Undeclared files and unreferenced symlinks are rejected.
+5. ModelRegistry.install performs a second verification and staged-copy hash/identity check before atomically publishing the immutable package version.
+6. Temporary upload and extraction staging are removed after success or failure. Import success/failure is recorded as an append-only audit event.
+
+The API reports publisher_authenticated=false and license_approved=false. A license_id string is metadata only; it is not legal approval. Trusted publisher signatures, license-evidence review, compatibility evaluation, model execution/health checks, dataset import/export, package export, aggregate quotas and cross-resource crash recovery remain future work. Windows runner-backed tests and installer rebuild are pending; source commits alone are not test evidence.
