@@ -32,3 +32,10 @@ The repository now contains a typed 14-stage catalogue and dependency-aware orch
 
 ## Bangladesh Plate Validation module baseline
 A first rule-based validator is available in src/bdalpr/alpr/validation/bangladesh_plate.py and is wired as a pipeline handler after OCR Fusion. It parses the current two-line layout, normalizes Bengali digits, checks the two-digit series and four-digit serial ranges, and routes western digits, unknown/unconfigured area/class values and unsupported layouts to review. It is not a trained model, does not perform a BRTA lookup, and cannot establish vehicle ownership or legal registration. All 72 Schedule 6 registration-area labels and 31 Schedule 7 Bengali class symbols from the official 2022 Gazette are now loaded through a versioned catalogue. Historical/special plate profiles and model-based validation remain pending. See docs/BANGLADESH_PLATE_RULES.md.
+
+
+## Vehicle Detection implementation boundary (2026-12-14)
+
+The first module-specific foundation is in `src/bdalpr/alpr/detection/vehicle_detection.py`. It defines a predictor adapter contract, checks model-manifest/runtime/architecture compatibility, verifies that weights are a regular file contained under the configured model root and match the manifest SHA-256, and bounds input bytes and output detections. Output labels must be declared in the model output schema; confidence and normalized xywh boxes are validated before producing stage evidence. The output includes model version, weights hash, selected device/fallback reason and schema-v1 image overlay evidence.
+
+This is not yet a production detector. The repository contains no production predictor implementation, trained weights or licensed training dataset. Tests use a stub predictor only. Do not register the handler or claim detection accuracy until a real licensed model/runtime, training/evaluation process and representative Bangladesh data are supplied and measured.
