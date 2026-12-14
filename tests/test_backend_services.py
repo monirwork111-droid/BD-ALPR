@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 import pytest
 from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session, sessionmaker
@@ -74,7 +76,7 @@ def test_backend_service_rolls_back_failed_operation() -> None:
     try:
         with pytest.raises(RecordNotFoundError):
             service.create_processing_run(
-                asset_id=__import__("uuid").uuid4(),
+                asset_id=uuid4(),
                 pipeline_version="0.1.0",
             )
         with Session(engine) as session:
