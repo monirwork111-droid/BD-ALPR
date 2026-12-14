@@ -144,7 +144,7 @@ def test_api_runs_asset_stage_review_and_audit_workflow() -> None:
                 "pipeline_version": "test-pipeline",
             },
         )
-        assert run_response.status_code == 201
+        assert run_response.status_code == 201, run_response.json()
         run = run_response.json()
         assert run["status"] == "queued"
 
