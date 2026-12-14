@@ -213,6 +213,8 @@ def _safe_relative_path(value: str) -> bool:
         return False
     posix = PurePosixPath(value)
     windows = PureWindowsPath(value)
-    if posix.is_absolute() or windows.is_absolute() or windows.drive:
+    if posix.is_absolute() or windows.is_absolute() or windows.drive or not posix.parts:
+        return False
+    if str(posix) == ".":
         return False
     return all(part not in {"", ".", ".."} for part in posix.parts)
