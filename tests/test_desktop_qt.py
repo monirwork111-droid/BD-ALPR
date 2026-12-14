@@ -1,3 +1,5 @@
+import threading
+
 import pytest
 
 from bdalpr.desktop.window import MainWindow
@@ -5,7 +7,7 @@ from bdalpr.desktop.window import MainWindow
 
 def test_qt_desktop_window_creates_navigation_and_honest_placeholders(tmp_path, monkeypatch) -> None:
     pytest.importorskip("PySide6")
-    from PySide6.QtTest import QSignalSpy, QTest
+    from PySide6.QtTest import QSignalSpy
     from PySide6.QtWidgets import QApplication, QComboBox, QLabel, QPushButton, QTabWidget
 
     from bdalpr.desktop import diagnostics
@@ -36,7 +38,14 @@ def test_qt_desktop_window_creates_navigation_and_honest_placeholders(tmp_path, 
         services=(WindowsService("postgresql", "PostgreSQL", "Running", "Auto"),),
         listeners=(PortListener("127.0.0.1", 5432, 1234, "postgres"),),
     )
-    monkeypatch.setattr(diagnostics, "get_windows_prerequisites", lambda: inventory)
+    release_probe = threading.Event()
+
+    def fake_inventory():
+        if not release_probe.wait(3):
+            raise TimeoutError("test inventory probe was not released")
+        return inventory
+
+    monkeypatch.setattr(diagnostics, "get_windows_prerequisites", fake_inventory)
     application = QApplication.instance() or QApplication([])
     window = MainWindow(paths=app_paths)
     tabs = window.findChild(QTabWidget)
@@ -83,7 +92,7 @@ def test_qt_desktop_window_creates_navigation_and_honest_placeholders(tmp_path, 
     worker = window._diagnostics_worker
     assert worker is not None
     completed = QSignalSpy(worker.completed)
-    QTest.qWait(50)
+    release_probe.set()
     assert completed.wait(3000)
     assert worker.wait(3000)
     application.processEvents()
