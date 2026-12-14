@@ -145,6 +145,10 @@ class ReviewDecision(Base):
             "decision IN ('approve', 'correct', 'reject', 'need_review')",
             name="ck_review_decisions_value",
         ),
+        CheckConstraint(
+            "decision != 'correct' OR corrected_plate IS NOT NULL",
+            name="ck_review_decisions_correction_required",
+        ),
         Index("ix_review_decisions_run_created", "run_id", "created_at"),
     )
 
