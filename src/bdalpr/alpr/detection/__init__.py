@@ -1,6 +1,5 @@
 """Independent ALPR detection modules."""
 
-from bdalpr.alpr.detection.onnx_yolox import OnnxRuntimeYoloXPredictor
 from bdalpr.alpr.detection.vehicle_detection import (
     DeviceDecision,
     VehicleDetection,
@@ -8,12 +7,13 @@ from bdalpr.alpr.detection.vehicle_detection import (
     VehicleDetectionService,
     resolve_inference_device,
 )
+from bdalpr.alpr.detection.onnx_yolox import OnnxRuntimeYoloXPredictor
 
 __all__ = [
     "DeviceDecision",
     "VehicleDetection",
     "VehicleDetectionError",
-    "OnnxRuntimeYoloXPredictor",
     "VehicleDetectionService",
+    "OnnxRuntimeYoloXPredictor",
     "resolve_inference_device",
 ]
