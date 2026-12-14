@@ -26,3 +26,8 @@ All notable project changes are recorded here. This project is under active deve
 
 - Run 49198166372 (run 214) passed 113 tests, 2 optional skips and Ruff on Windows Server 2022 and 2025. PySide6 GUI smoke passed 1/1 on each runner; PostgreSQL 16 integration passed 1/1.
 - Run 214 verified bearer-authenticated workflow routes, atomic review/audit commits and AssetStore safety tests. Native Windows 10/11 acceptance, per-user RBAC, transactional file/database ingestion, backup/restore, production AI modules and EXE/MSI installers remain outstanding.
+
+- Added authenticated POST /api/v1/assets/upload with raw request-body streaming, an 8 MiB memory-to-disk spool threshold, Content-Length and actual-byte size checks, and JPEG/PNG/GIF/WebP/AVI/MP4 signature detection. Client MIME and dimensions are not trusted.
+- If database registration fails, the ingestion saga attempts hash-guarded cleanup. If cleanup cannot safely remove the file, the API returns the orphan relative path, SHA-256 and size for manual reconciliation.
+- Run 49199795441 (run 239) passed 124 tests, 2 optional skips and Ruff on Windows Server 2022/2025; PySide6 GUI smoke passed 1/1 on each runner; PostgreSQL 16 integration passed 1/1.
+- Automated orphan reconciliation, full media decoding, retention, encrypted backup/restore, native Windows 10/11 acceptance, production AI modules and EXE/MSI packaging remain outstanding.
