@@ -12,10 +12,14 @@ Install the optional backend dependencies in a development environment:
 python -m pip install -e ".[backend]"
 ```
 
-The `bd-alpr-api` entry point starts the API on `127.0.0.1:8765` only. It does not bind to a LAN interface. The API documentation endpoints are disabled in this initial local service.
+The `bd-alpr-api` entry point starts the API on `127.0.0.1:8765` only. It does not bind to a LAN interface. It refuses to start unless `BDALPR_API_TOKEN` contains at least 32 characters. The API documentation endpoints are disabled.
 
 - `GET /health/live`: process liveness; does not require a database.
 - `GET /health/ready`: checks configured PostgreSQL connectivity using `SELECT 1`; returns HTTP 503 when the database is not configured or unavailable.
+
+All `/api/v1/*` workflow endpoints require an `Authorization: Bearer <token>` header. The token is read from `BDALPR_API_TOKEN`, must be at least 32 characters, and is compared using a constant-time check. Health endpoints remain unauthenticated for local liveness/readiness checks. Missing token configuration fails closed with HTTP 503; missing/invalid bearer tokens receive HTTP 401.
+
+Generate a development token with `bdalpr.backend.auth.generate_api_token()`. Provision it through a secure environment mechanism; the API does not write it to settings or logs. Windows Credential Manager integration and persistent secret provisioning are not implemented yet. The current token authenticates the local application process, not individual human users. Review records currently use a fixed `local-user` audit actor; per-user identity and authorization remain future work.
 
 ## Database connection
 
