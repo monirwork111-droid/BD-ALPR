@@ -23,6 +23,7 @@ Workflow endpoints:
 - `POST /api/v1/assets/upload?relative_path=...`: accept a raw image/video request body, enforce the configured size limit while streaming, sniff the file signature, store the binary and register metadata.
 - `POST /api/v1/runs`: create a queued processing run for an existing asset.
 - `POST /api/v1/runs/{run_id}/stages`: record one independently inspectable stage result, including structured data and metrics.
+- `POST /api/v1/runs/{run_id}/execute`: execute the registered PipelineRunner stages for the run's source asset, then persist the complete report. Unregistered AI modules remain explicitly not_implemented and downstream stages are skipped.
 - `POST /api/v1/runs/{run_id}/report`: atomically persist a complete ordered 14-stage terminal report and finalize its run status. Duplicate reports and incomplete stage sets are rejected.
 - `GET /api/v1/runs?limit=50`: list recent processing runs with source-asset metadata; limit is bounded from 1 to 500.
 - `GET /api/v1/runs/{run_id}`: retrieve the source asset, run status/timestamps and every stage's references, model version, confidence, quality, duration, warnings, errors, structured data and metrics.
@@ -128,7 +129,7 @@ Workflow: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49200301363
 ## Remaining limitations and next work
 
 - The API is loopback-only and bearer-token protected, but it is not a complete production API: per-user identity, RBAC and rate limiting remain outstanding. Run history has bounded limit pagination; cursor pagination and filters remain future work.
-- The report endpoint persists caller-supplied stage results; it does not yet execute the PipelineRunner or load trained detection/OCR models. A complete 14-stage report may honestly contain not_implemented and skipped results. The Live Recognition desktop page is not yet connected to these endpoints.
+- The execute endpoint now invokes the actual dependency-aware PipelineRunner and persists its results. Because trained detection/OCR handlers are not registered, the current default run honestly returns not_implemented/skipped states; it does not decode or infer from the image yet. The Live Recognition desktop page is not yet connected to these endpoints.
 - Token provisioning is environment-only; Windows Credential Manager integration is not implemented.
 - Service-level file/database ingestion uses a compensating saga, not a truly atomic cross-resource transaction. Automated orphan reconciliation and full decoder validation are not implemented.
 - Database-level audit immutability, backup/restore, retention, recovery and production database provisioning are outstanding.
