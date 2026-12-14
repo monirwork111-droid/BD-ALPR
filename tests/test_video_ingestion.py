@@ -1,0 +1,128 @@
+from __future__ import annotations
+
+import io
+import sys
+from fractions import Fraction
+from types import SimpleNamespace
+
+import pytest
+
+from bdalpr.storage.ingestion import (
+    MAX_IMAGE_PIXELS,
+    MediaDecoderUnavailableError,
+    UnsupportedMediaTypeError,
+    inspect_media,
+)
+
+
+class FakeFrame:
+    def __init__(self, width: int = 640, height: int = 360) -> None:
+        self.width = width
+        self.height = height
+
+
+class FakeStream:
+    duration = 125
+    time_base = Fraction(1, 25)
+
+
+class FakeContainer:
+    def __init__(self, *, format_name: str, streams=None, frame=None) -> None:
+        self.format = SimpleNamespace(name=format_name)
+        self.streams = SimpleNamespace(video=tuple(streams or (FakeStream(),)))
+        self.duration = None
+        self.frame = frame or FakeFrame()
+        self.closed = False
+        self.decoded_stream = None
+
+    def decode(self, stream):
+        self.decoded_stream = stream
+        yield self.frame
+
+    def close(self):
+        self.closed = True
+
+
+def install_fake_av(monkeypatch, container: FakeContainer) -> None:
+    monkeypatch.setitem(
+        sys.modules,
+        "av",
+        SimpleNamespace(open=lambda source, mode: container, time_base=1_000_000),
+    )
+
+
+@pytest.mark.parametrize(
+    ("media_type", "signature", "format_name"),
+    [
+        ("video/mp4", b"\x00\x00\x00\x18ftypisom", "mov,mp4,m4a,3gp,3g2,mj2"),
+        ("video/x-msvideo", b"RIFF0000AVI ", "avi"),
+    ],
+)
+def test_video_inspection_decodes_first_frame_and_extracts_metadata(
+    monkeypatch, media_type, signature, format_name
+) -> None:
+    container = FakeContainer(format_name=format_name)
+    install_fake_av(monkeypatch, container)
+    source = io.BytesIO(signature + b"video-payload")
+    source.seek(3)
+
+    result = inspect_media(source)
+
+    assert result.media_type == media_type
+    assert result.width == 640
+    assert result.height == 360
+    assert result.duration_ms == 5000
+    assert container.decoded_stream is not None
+    assert container.closed
+    assert source.tell() == 3
+
+
+def test_video_with_no_video_stream_is_rejected(monkeypatch) -> None:
+    container = FakeContainer(format_name="avi", streams=())
+    install_fake_av(monkeypatch, container)
+
+    with pytest.raises(UnsupportedMediaTypeError, match="no video stream"):
+        inspect_media(io.BytesIO(b"RIFF0000AVI " + b"payload"))
+    assert container.closed
+
+
+def test_video_with_no_decodable_frames_is_rejected(monkeypatch) -> None:
+    class EmptyContainer(FakeContainer):
+        def decode(self, stream):
+            self.decoded_stream = stream
+            return iter(())
+
+    container = EmptyContainer(format_name="avi")
+    install_fake_av(monkeypatch, container)
+
+    with pytest.raises(UnsupportedMediaTypeError, match="no decodable frames"):
+        inspect_media(io.BytesIO(b"RIFF0000AVI " + b"payload"))
+    assert container.closed
+
+
+def test_video_with_oversized_first_frame_is_rejected(monkeypatch) -> None:
+    container = FakeContainer(
+        format_name="avi",
+        frame=FakeFrame(width=MAX_IMAGE_PIXELS, height=2),
+    )
+    install_fake_av(monkeypatch, container)
+
+    with pytest.raises(UnsupportedMediaTypeError, match="pixel limit"):
+        inspect_media(io.BytesIO(b"RIFF0000AVI " + b"payload"))
+    assert container.closed
+
+
+def test_video_container_must_match_detected_signature(monkeypatch) -> None:
+    container = FakeContainer(format_name="matroska,webm")
+    install_fake_av(monkeypatch, container)
+
+    with pytest.raises(UnsupportedMediaTypeError, match="does not match"):
+        inspect_media(io.BytesIO(b"RIFF0000AVI " + b"payload"))
+    assert container.closed
+
+
+def test_video_decoder_is_required_for_video_ingestion(monkeypatch) -> None:
+    monkeypatch.setitem(sys.modules, "av", None)
+
+    with pytest.raises(MediaDecoderUnavailableError, match="PyAV"):
+        inspect_media(io.BytesIO(b"RIFF0000AVI " + b"payload"))
