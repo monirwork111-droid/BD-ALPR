@@ -85,3 +85,46 @@ def test_windows_inventory_probe_handles_command_failure(monkeypatch) -> None:
     monkeypatch.setattr(windows_inventory.shutil, "which", lambda _name: "powershell.exe")
     monkeypatch.setattr(windows_inventory, "_run_powershell_query", lambda: None)
     assert windows_inventory.get_windows_inventory() is None
+
+
+
+def test_powershell_probe_uses_fixed_shell_free_command(monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    captured = {}
+    monkeypatch.setattr(
+        windows_inventory.shutil, "which", lambda name: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"
+    )
+
+    def fake_run(arguments, **kwargs):
+        captured["arguments"] = arguments
+        captured["kwargs"] = kwargs
+        return SimpleNamespace(returncode=0, stdout='{"os":{}}')
+
+    monkeypatch.setattr(windows_inventory.subprocess, "run", fake_run)
+    assert windows_inventory._run_powershell_query() == '{"os":{}}'
+    assert captured["kwargs"]["shell"] is False
+    assert captured["kwargs"]["timeout"] == 8
+    assert "-NoProfile" in captured["arguments"]
+    assert "-NonInteractive" in captured["arguments"]
+    assert "-ExecutionPolicy" not in captured["arguments"]
+
+
+def test_powershell_probe_handles_timeout_and_nonzero_exit(monkeypatch) -> None:
+    from types import SimpleNamespace
+    import subprocess
+
+    monkeypatch.setattr(windows_inventory.shutil, "which", lambda _name: "powershell.exe")
+    monkeypatch.setattr(
+        windows_inventory.subprocess,
+        "run",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(subprocess.TimeoutExpired("powershell", 8)),
+    )
+    assert windows_inventory._run_powershell_query() is None
+
+    monkeypatch.setattr(
+        windows_inventory.subprocess,
+        "run",
+        lambda *_args, **_kwargs: SimpleNamespace(returncode=1, stdout="", stderr="failed"),
+    )
+    assert windows_inventory._run_powershell_query() is None
