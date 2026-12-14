@@ -91,3 +91,8 @@ Latest source head for the publisher trust UI/export integration is `1616435eceb
 ## Model license approval gate (source committed; CI pending)
 
 The Model Hub now records license evidence per exact model package version, supports reviewer approve/reject decisions with an audit event, and blocks activation/rollback unless the exact target version is approved. The declared license ID must match the signed manifest. Desktop controls are wired to the authenticated local API. Regression tests and migration checks are committed but have not yet been runner-verified. Evidence references/hashes are not automatically fetched or checked against document bytes, and caller-supplied reviewer IDs are not authenticated identities; per-user RBAC and qualified legal review are still release blockers.
+
+
+## License evidence document storage (source committed; CI pending)
+
+The Model Hub desktop can select a PDF, UTF-8 TXT, PNG or JPEG document and upload it through the authenticated local API. The API enforces a 25 MiB streaming cap, performs basic content signature/encoding checks, stores bytes under a SHA-256 content-addressed name, and returns the server-computed digest/reference. The authenticated retrieval route rechecks the digest before serving. License submission verifies the stored bytes against the declared digest. Regression tests are committed but not runner-verified. This is not malware scanning, full document parsing or legal review; per-user reviewer RBAC and retention/revocation remain pending.
