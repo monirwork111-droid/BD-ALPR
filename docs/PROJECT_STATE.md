@@ -9,11 +9,11 @@
 Deliver one integrated Windows application through EXE and MSI. Both installers must install the same application version. Linux, macOS, Docker/cloud, web deployment and mobile targets are deferred until Windows release acceptance passes.
 
 ## Latest verified CI
-- GitHub Actions run 49198166372 (run 214) passed standard Windows test and lint jobs on Windows Server 2022 and 2025: 113 pytest tests passed, 2 optional tests skipped, and Ruff reported "All checks passed" on each runner.
+- GitHub Actions run 49199240440 (run 231) passed standard Windows test and lint jobs on Windows Server 2022 and 2025: 120 pytest tests passed, 2 optional tests skipped, and Ruff reported "All checks passed" on each runner.
 - Dedicated PySide6 GUI smoke passed 1/1 on both Windows Server 2022 and 2025.
-- PostgreSQL 16 integration passed using psycopg 3; it verifies connection, initial schema upgrade/table creation/downgrade and service-level asset/run/stage/review/audit transactions.
-- Run 214 also verifies authenticated workflow routes and AssetStore safety tests.
-- CI evidence: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49198166372
+- PostgreSQL 16 integration passed using psycopg 3; it verifies connection, schema upgrade/table creation/downgrade and service-level asset/run/stage/review/audit transactions.
+- Run 231 verifies bearer-protected workflow routes, AssetStore safety and media-ingestion signature/rollback/orphan-reporting tests.
+- CI evidence: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49199240440
 
 ## Implemented foundation
 - Read-only host profile detection for OS family, architecture and environment.
