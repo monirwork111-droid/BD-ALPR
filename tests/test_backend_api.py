@@ -158,6 +158,7 @@ def test_api_runs_asset_stage_review_and_audit_workflow() -> None:
         )
         assert review_response.status_code == 201
         assert review_response.json()["decision"] == "correct"
+        assert review_response.json()["audit_event_id"]
 
         audit_response = request_response(
             app,
@@ -177,7 +178,7 @@ def test_api_runs_asset_stage_review_and_audit_workflow() -> None:
             assert session.scalar(select(func.count()).select_from(ProcessingRun)) == 1
             assert session.scalar(select(func.count()).select_from(StageExecution)) == 1
             assert session.scalar(select(func.count()).select_from(ReviewDecision)) == 1
-            assert session.scalar(select(func.count()).select_from(AuditEvent)) == 1
+            assert session.scalar(select(func.count()).select_from(AuditEvent)) == 2
     finally:
         engine.dispose()
 
