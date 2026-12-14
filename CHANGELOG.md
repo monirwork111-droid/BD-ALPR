@@ -4,6 +4,8 @@ All notable project changes are recorded here. This project is under active deve
 
 ## 2026-12-14
 
+- Hardened the ONNX Runtime adapter by validating graph input/output tensor metadata against the manifest, supporting symbolic dynamic dimensions, correcting global detection-cap handling across classes, and recording runtime version/architecture in stage metrics. Added regression coverage for ONNX graph metadata, cross-class NMS fairness and stage-level CUDA-to-CPU fallback. Current Windows CI/release evidence remains unavailable or pending.
+
 - Added an optional ONNX Runtime YOLOX-style Vehicle Detection adapter: manifest-driven RGB letterbox preprocessing, decoded objectness/class-score tensor validation, confidence calculation, deterministic class-wise NMS, normalized source-image boxes, bounded image/candidate/detection limits and one-thread defaults. CUDA provider initialization or execution failure retries on CPU and is recorded in stage metrics. Added fake-runtime unit and service-integration tests; no production weights or dataset are bundled and CI verification is pending.
 
 - Added the first Vehicle Detection AI boundary: verified model-manifest/runtime compatibility and model-weight SHA-256, safe model-root containment, bounded image inputs and detections, declared class/normalized geometry validation, model provenance, CPU fallback and stage overlay evidence. Added adapter-contract tests with a stub predictor. No production model backend or trained weights are included; the pipeline handler remains not_implemented and current-source CI verification is pending.
