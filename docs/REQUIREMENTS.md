@@ -44,7 +44,7 @@ Statuses: NOT STARTED, IN PROGRESS, IMPLEMENTED, TESTED, BLOCKED, NOT APPLICABLE
 
 ## BD-ALPR pipeline
 - ALPR-001: Implement 14 independent modules as specified in AI_MODULE_SPECIFICATIONS.md.
-- ALPR-002: Expose inspectable per-stage evidence and calibrated confidence/quality.
+- ALPR-002: Expose inspectable per-stage evidence and calibrated confidence/quality, including provenance-linked visual evidence (normalized bounding boxes, polygons and keypoints) where the model produces it; unimplemented, skipped or failed stages must never display fabricated overlays.
 - ALPR-003: Route uncertain, conflicting, unsupported, or poor-quality results to human review.
 - ALPR-004: Preserve historical and non-standard Bangladesh plate formats as explicit validation cases.
 - ALPR-005: Evaluate full-plate exact match and false auto-accept rate on leakage-controlled test data.
