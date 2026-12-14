@@ -108,7 +108,7 @@ class VideoFramePersistenceService:
 
             relative_path = (
                 f"derived/video-frames/{source_asset_id}/"
-                f"frame-{frame.frame_index:010d}-{frame.sha256[:16]}.png"
+                f"frame-{frame.sha256}.png"
             )
             created = False
             try:
