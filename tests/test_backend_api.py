@@ -17,6 +17,7 @@ from bdalpr.backend.models import (
     StageExecution,
 )
 from bdalpr.backend.services import BackendService
+from bdalpr.storage.asset_store import AssetStorageError, AssetStore
 
 API_TOKEN = "bdalpr-test-api-token-" + ("x" * 40)
 AUTH_HEADERS = {"Authorization": f"Bearer {API_TOKEN}"}
@@ -29,6 +30,8 @@ def request_response(
     method: str = "GET",
     payload: dict | None = None,
     headers: dict[str, str] | None = None,
+    params: dict | None = None,
+    content: bytes | None = None,
 ) -> httpx.Response:
     async def request():
         transport = httpx.ASGITransport(app=app)
@@ -38,6 +41,8 @@ def request_response(
                 method,
                 path,
                 json=payload,
+                params=params,
+                content=content,
                 headers=request_headers,
             )
 
@@ -294,5 +299,101 @@ def test_workflow_routes_reject_missing_and_invalid_bearer_tokens() -> None:
         assert missing.status_code == 401
         assert invalid.status_code == 401
         assert accepted.status_code == 201
+    finally:
+        engine.dispose()
+
+
+
+def test_authenticated_upload_sniffs_media_and_registers_file_and_metadata(tmp_path) -> None:
+    engine, service = create_test_backend()
+    store = AssetStore(tmp_path / "assets")
+    app = create_app(
+        backend_service=service,
+        api_token=API_TOKEN,
+        asset_store=store,
+        max_upload_bytes=1024,
+    )
+    content = b"\xff\xd8\xff" + b"jpeg-upload-body"
+    try:
+        response = request_response(
+            app,
+            "/api/v1/assets/upload",
+            method="POST",
+            headers=AUTH_HEADERS,
+            params={
+                "relative_path": "camera-01/upload/frame-01.jpg",
+                "width": 640,
+                "height": 480,
+            },
+            content=content,
+        )
+        assert response.status_code == 201, response.json()
+        result = response.json()
+        assert result["media_type"] == "image/jpeg"
+        assert result["size_bytes"] == len(content)
+        with store.open_asset(result["relative_path"]) as stored:
+            assert stored.read() == content
+        with Session(engine) as session:
+            assert session.scalar(select(func.count()).select_from(MediaAsset)) == 1
+            assert session.scalar(select(func.count()).select_from(AuditEvent)) == 1
+    finally:
+        engine.dispose()
+
+
+def test_upload_rejects_unsupported_media_and_oversized_body(tmp_path) -> None:
+    engine, service = create_test_backend()
+    store = AssetStore(tmp_path / "assets")
+    app = create_app(
+        backend_service=service,
+        api_token=API_TOKEN,
+        asset_store=store,
+        max_upload_bytes=32,
+    )
+    try:
+        unsupported = request_response(
+            app,
+            "/api/v1/assets/upload",
+            method="POST",
+            headers=AUTH_HEADERS,
+            params={"relative_path": "incoming/unknown.bin"},
+            content=b"not-an-image-or-video",
+        )
+        assert unsupported.status_code == 415
+
+        oversized = request_response(
+            app,
+            "/api/v1/assets/upload",
+            method="POST",
+            headers=AUTH_HEADERS,
+            params={"relative_path": "incoming/too-large.jpg"},
+            content=b"\xff\xd8\xff" + (b"x" * 40),
+        )
+        assert oversized.status_code == 413
+        with Session(engine) as session:
+            assert session.scalar(select(func.count()).select_from(MediaAsset)) == 0
+    finally:
+        engine.dispose()
+
+
+def test_upload_requires_bearer_token_and_does_not_store_unauthorized_body(tmp_path) -> None:
+    engine, service = create_test_backend()
+    store = AssetStore(tmp_path / "assets")
+    app = create_app(
+        backend_service=service,
+        api_token=API_TOKEN,
+        asset_store=store,
+    )
+    try:
+        response = request_response(
+            app,
+            "/api/v1/assets/upload",
+            method="POST",
+            headers={},
+            params={"relative_path": "incoming/unauthorized.jpg"},
+            content=b"\xff\xd8\xff" + b"not-written",
+        )
+        assert response.status_code == 401
+        with pytest.raises(AssetStorageError):
+            store.open_asset("incoming/unauthorized.jpg")
     finally:
         engine.dispose()
