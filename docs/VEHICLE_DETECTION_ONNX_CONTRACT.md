@@ -24,7 +24,7 @@ The `preprocessing` object must declare:
 - `resize=letterbox`.
 - `letterbox_value=114`.
 
-The adapter applies EXIF orientation, checks the decoded image pixel limit before loading pixels, converts to RGB, letterboxes to the declared dimensions, scales values to [0, 1], and creates a float32 NCHW batch tensor.
+The adapter applies EXIF orientation, checks the decoded image pixel limit before loading pixels, converts to RGB, letterboxes to the declared dimensions, scales values to [0, 1], and creates a float32 NCHW batch tensor. Install the `inference` extra, which includes NumPy, CPU ONNX Runtime and Pillow.
 
 ## Manifest output schema
 
