@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import pytest
 
-from bdalpr.alpr.validation import BangladeshPlateValidator
 from bdalpr.pipeline import (
     PipelineContext,
     PipelineRunner,
@@ -110,12 +109,7 @@ def test_registry_rejects_duplicate_handlers() -> None:
 
 
 def test_bangladesh_plate_validation_handler_consumes_ocr_fusion_output() -> None:
-    registry = build_default_registry(
-        BangladeshPlateValidator(
-            known_areas={"ঢাকা মেট্রো"},
-            known_class_codes={"গ"},
-        )
-    )
+    registry = build_default_registry()
     upstream_keys = (
         "vehicle_detection",
         "vehicle_tracking",
@@ -150,4 +144,5 @@ def test_bangladesh_plate_validation_handler_consumes_ocr_fusion_output() -> Non
     assert result.status is StageStatus.COMPLETED
     assert result.output_ref == "ঢাকা মেট্রো-গ ১১-১২২৯"
     assert result.data["validation_status"] == "accepted"
+    assert result.data["catalogue_version"] == "BD-RTR-2022-12-27"
     assert result.metrics["error_count"] == 0
