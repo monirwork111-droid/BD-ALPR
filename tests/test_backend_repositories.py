@@ -59,6 +59,10 @@ def register_sample_asset(session: Session) -> MediaAsset:
         "images//empty-segment.jpg",
         "images/./dot-segment.jpg",
         "images/" + chr(0) + "bad.jpg",
+        "CON",
+        "folder/NUL.txt",
+        "folder/LPT1.csv",
+        "folder/trailing. ",
     ],
 )
 def test_relative_asset_path_rejects_absolute_and_traversal(value: str) -> None:
