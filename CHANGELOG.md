@@ -4,6 +4,9 @@ All notable project changes are recorded here. This project is under active deve
 
 ## 2026-12-14
 
+- Added authenticated Model Hub API endpoints for registry version listing, activation and rollback. Activation/rollback intent and outcomes are recorded as append-only audit events. Runtime hot-swap remains disabled; publisher identity/signatures, legal license approval, per-user RBAC, cross-resource transaction recovery, desktop UI integration and runner-backed Windows CI remain pending.
+
+
 - Added a local immutable model-version registry: verify-before-copy installation, staged package hash re-verification, symlink/non-regular-file rejection, version listing, atomic active-version pointer updates, persisted activation history and rollback. Exported the API, added registry regression tests and documented current limitations (process-local locking, no signature/publisher authentication, no Model Hub UI/runtime hot-swap or production model registration). Windows CI verification remains pending.
 
 

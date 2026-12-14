@@ -978,3 +978,109 @@ def test_image_asset_content_rejects_non_image_media(tmp_path) -> None:
         assert response.status_code == 415
     finally:
         engine.dispose()
+
+
+
+def test_model_registry_api_lists_verified_versions_and_activation_history(tmp_path) -> None:
+    from types import SimpleNamespace
+
+    class FakeModelRegistry:
+        def __init__(self):
+            self.active = None
+            self.history = []
+            self.versions = ["1.0.0", "1.1.0"]
+
+        def list_versions(self, package_id):
+            assert package_id == "vehicle-detector"
+            return tuple(
+                SimpleNamespace(version=version, file_hashes={"weights.onnx": "a" * 64})
+                for version in self.versions
+            )
+
+        def get_activation(self, package_id):
+            return SimpleNamespace(
+                package_id=package_id, active_version=self.active, history=tuple(self.history)
+            )
+
+        def activate(self, package_id, version):
+            if version not in self.versions:
+                from bdalpr.hub.model_registry import ModelRegistryError
+                raise ModelRegistryError("Unknown model version.")
+            if self.active and self.active != version:
+                self.history.append(self.active)
+            self.active = version
+            return self.get_activation(package_id)
+
+        def rollback(self, package_id):
+            from bdalpr.hub.model_registry import ModelRegistryError
+            if not self.history:
+                raise ModelRegistryError("No previous model version is available for rollback.")
+            previous = self.history.pop()
+            if self.active:
+                self.history.append(self.active)
+            self.active = previous
+            return self.get_activation(package_id)
+
+    engine, service = create_test_backend()
+    registry = FakeModelRegistry()
+    app = create_app(backend_service=service, api_token=API_TOKEN, model_registry=registry)
+    try:
+        listing = request_response(app, "/api/v1/models/vehicle-detector/versions")
+        assert listing.status_code == 200, listing.json()
+        assert listing.json()["active_version"] is None
+        assert listing.json()["publisher_authenticated"] is False
+        assert [item["version"] for item in listing.json()["versions"]] == ["1.0.0", "1.1.0"]
+        unauthorized = request_response(
+            app, "/api/v1/models/vehicle-detector/versions", headers={}
+        )
+        assert unauthorized.status_code == 401
+        first = request_response(
+            app, "/api/v1/models/vehicle-detector/activate",
+            method="POST", payload={"version": "1.0.0"},
+        )
+        assert first.status_code == 200, first.json()
+        assert first.json()["active_version"] == "1.0.0"
+        assert first.json()["inference_runtime_reloaded"] is False
+        second = request_response(
+            app, "/api/v1/models/vehicle-detector/activate",
+            method="POST", payload={"version": "1.1.0"},
+        )
+        assert second.status_code == 200, second.json()
+        assert second.json()["history"] == ["1.0.0"]
+        rolled_back = request_response(
+            app, "/api/v1/models/vehicle-detector/rollback", method="POST"
+        )
+        assert rolled_back.status_code == 200, rolled_back.json()
+        assert rolled_back.json()["active_version"] == "1.0.0"
+        assert rolled_back.json()["inference_runtime_reloaded"] is False
+        with Session(engine) as session:
+            actions = list(
+                session.scalars(select(AuditEvent.action).order_by(AuditEvent.created_at))
+            )
+        assert "model.activation_requested" in actions
+        assert "model.activated" in actions
+        assert "model.rollback_requested" in actions
+        assert "model.rolled_back" in actions
+    finally:
+        engine.dispose()
+
+
+def test_model_registry_api_rejects_invalid_version_and_empty_rollback(tmp_path) -> None:
+    from bdalpr.hub.model_registry import ModelRegistry
+
+    engine, service = create_test_backend()
+    registry = ModelRegistry(tmp_path / "registry")
+    app = create_app(backend_service=service, api_token=API_TOKEN, model_registry=registry)
+    try:
+        invalid = request_response(
+            app, "/api/v1/models/test-package/activate",
+            method="POST", payload={"version": "../escape"},
+        )
+        assert invalid.status_code == 422
+        rollback = request_response(
+            app, "/api/v1/models/test-package/rollback", method="POST"
+        )
+        assert rollback.status_code == 422
+        assert "rollback" in rollback.json()["detail"].lower()
+    finally:
+        engine.dispose()

@@ -42,9 +42,11 @@ from bdalpr.backend.schemas import (
     ProcessingRunCreate,
     ReviewDecisionCreate,
     StageExecutionCreate,
+    ModelActivationCreate,
 )
 from bdalpr.backend.services import BackendService, asset_registry_lock
 from bdalpr.desktop.paths import get_app_paths
+from bdalpr.hub.model_registry import ModelRegistry, ModelRegistryError
 from bdalpr.pipeline import PipelineContext, PipelineRunner, build_default_registry
 from bdalpr.storage.asset_store import (
     DEFAULT_MAX_ASSET_BYTES,
@@ -129,6 +131,7 @@ def create_app(
     asset_store: AssetStore | None = None,
     max_upload_bytes: int = DEFAULT_MAX_ASSET_BYTES,
     api_token_store: ApiTokenStore | None = None,
+    model_registry: ModelRegistry | None = None,
 ) -> FastAPI:
     """Create the local API; tests may inject a deterministic probe and service."""
     app = FastAPI(
@@ -142,6 +145,7 @@ def create_app(
     check_database = database_probe or _default_database_probe
     app.state.backend_service = backend_service
     app.state.asset_store = asset_store
+    app.state.model_registry = model_registry
     if api_token is not None:
         configured_api_token = api_token or None
     else:
@@ -889,6 +893,119 @@ def create_app(
             "target_type": event.target_type,
             "target_id": event.target_id,
             "created_at": _timestamp(event.created_at),
+        }
+
+
+    def resolve_model_registry() -> ModelRegistry:
+        registry = app.state.model_registry
+        if registry is None:
+            registry = ModelRegistry(get_app_paths().models / "registry")
+            app.state.model_registry = registry
+        return registry
+
+    @workflow_router.get("/models/{package_id}/versions", tags=["models"])
+    async def list_model_versions(
+        package_id: str,
+        service: Annotated[BackendService, Depends(_get_backend_service)],
+    ) -> dict[str, Any]:
+        """List hash-verified registered versions and the persisted active pointer."""
+        registry = resolve_model_registry()
+        try:
+            versions = await run_in_threadpool(registry.list_versions, package_id)
+            activation = await run_in_threadpool(registry.get_activation, package_id)
+        except ModelRegistryError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        return {
+            "package_id": package_id,
+            "active_version": activation.active_version,
+            "history": list(activation.history),
+            "publisher_authenticated": False,
+            "versions": [
+                {
+                    "version": item.version,
+                    "file_hashes": dict(item.file_hashes),
+                    "integrity_verified": True,
+                }
+                for item in versions
+            ],
+        }
+
+    @workflow_router.post("/models/{package_id}/activate", tags=["models"])
+    async def activate_model_version(
+        package_id: str,
+        payload: ModelActivationCreate,
+        service: Annotated[BackendService, Depends(_get_backend_service)],
+    ) -> dict[str, Any]:
+        """Activate a verified package version; this does not load it into inference."""
+        registry = resolve_model_registry()
+        service.append_audit_event(
+            actor_id="local-user",
+            action="model.activation_requested",
+            target_type="model_package",
+            target_id=package_id,
+            details={"version": payload.version},
+        )
+        try:
+            activation = await run_in_threadpool(registry.activate, package_id, payload.version)
+        except ModelRegistryError as exc:
+            service.append_audit_event(
+                actor_id="local-user",
+                action="model.activation_failed",
+                target_type="model_package",
+                target_id=package_id,
+                details={"version": payload.version, "reason": str(exc)[:500]},
+            )
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        service.append_audit_event(
+            actor_id="local-user",
+            action="model.activated",
+            target_type="model_package",
+            target_id=package_id,
+            details={"active_version": activation.active_version},
+        )
+        return {
+            "package_id": activation.package_id,
+            "active_version": activation.active_version,
+            "history": list(activation.history),
+            "inference_runtime_reloaded": False,
+        }
+
+    @workflow_router.post("/models/{package_id}/rollback", tags=["models"])
+    async def rollback_model_version(
+        package_id: str,
+        service: Annotated[BackendService, Depends(_get_backend_service)],
+    ) -> dict[str, Any]:
+        """Roll back the active pointer after recording an append-only audit intent."""
+        registry = resolve_model_registry()
+        service.append_audit_event(
+            actor_id="local-user",
+            action="model.rollback_requested",
+            target_type="model_package",
+            target_id=package_id,
+        )
+        try:
+            activation = await run_in_threadpool(registry.rollback, package_id)
+        except ModelRegistryError as exc:
+            service.append_audit_event(
+                actor_id="local-user",
+                action="model.rollback_failed",
+                target_type="model_package",
+                target_id=package_id,
+                details={"reason": str(exc)[:500]},
+            )
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        service.append_audit_event(
+            actor_id="local-user",
+            action="model.rolled_back",
+            target_type="model_package",
+            target_id=package_id,
+            details={"active_version": activation.active_version},
+        )
+        return {
+            "package_id": activation.package_id,
+            "active_version": activation.active_version,
+            "history": list(activation.history),
+            "inference_runtime_reloaded": False,
         }
 
     app.include_router(workflow_router)

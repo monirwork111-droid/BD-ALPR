@@ -171,3 +171,12 @@
 - Model registry source commit `429833bc9e8d0b809a64303d568d5e16f6f1b2fe` triggered Windows CI run `49272521074` and release run `49272521116`. Both completed with failure metadata; all jobs have `steps=null` and `logs_url=null`. Direct job-log retrieval returned GitHub `BlobNotFound` (404). Therefore registry tests and EXE/MSI rebuild remain unverified; this does not establish a code-level failure.
 
 - Follow-up hardening after the CI attempt: package identity is rechecked after staged copy, activation verifies package integrity immediately before changing the pointer, interrupted hidden staging directories are ignored by version listing, and an unused import plus a malformed test import line were corrected. These latest fixes are committed after run `49272521074` / `49272521116`; no runner-backed CI result is yet available for the final source state.
+
+
+## Model Hub API integration (current source; CI pending)
+
+- Added authenticated endpoints to list registered model versions and their persisted active/history state, activate a verified version and roll back to the prior version.
+- Every activation/rollback request and outcome is recorded as append-only audit events. The filesystem registry and PostgreSQL audit writes are separate commits; this is an audit trail, not a cross-resource atomic transaction.
+- The API explicitly reports publisher authentication as false and inference runtime reload as false. Hash verification proves package bytes match the manifest only; it does not authenticate the publisher, approve a license, execute the model, or load it into inference.
+- The Model Hub desktop tab is not yet connected. Shared-token authentication is not per-user RBAC.
+- Latest source commit before this integration: 1765d1a8c15d7df769b6010e5d2843af6a96dbb1. Windows CI run 49272876839 and release run 49272876953 have failed metadata-only jobs (steps and log URLs were null); no test or installer output is available.
