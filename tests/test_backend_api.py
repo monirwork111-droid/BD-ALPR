@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import uuid
 
 import httpx
@@ -396,5 +397,50 @@ def test_upload_requires_bearer_token_and_does_not_store_unauthorized_body(tmp_p
         assert response.status_code == 401
         with pytest.raises(AssetStorageError):
             store.open_asset("incoming/unauthorized.jpg")
+    finally:
+        engine.dispose()
+
+
+
+def test_upload_returns_orphan_details_when_compensating_cleanup_fails(
+    tmp_path,
+    monkeypatch,
+) -> None:
+    engine, service = create_test_backend()
+    store = AssetStore(tmp_path / "assets")
+    app = create_app(
+        backend_service=service,
+        api_token=API_TOKEN,
+        asset_store=store,
+        max_upload_bytes=1024,
+    )
+    content = b"\xff\xd8\xff" + b"orphan-on-cleanup-failure"
+    digest = hashlib.sha256(content).hexdigest()
+    try:
+        service.register_asset(
+            sha256=digest,
+            relative_path="incoming/registered.jpg",
+            media_type="image/jpeg",
+            size_bytes=len(content),
+        )
+        monkeypatch.setattr(store, "remove_if_matches", lambda *_: False)
+
+        response = request_response(
+            app,
+            "/api/v1/assets/upload",
+            method="POST",
+            headers=AUTH_HEADERS,
+            params={"relative_path": "incoming/orphan.jpg"},
+            content=content,
+        )
+
+        assert response.status_code == 500
+        assert response.json()["orphan"] == {
+            "relative_path": "incoming/orphan.jpg",
+            "sha256": digest,
+            "size_bytes": len(content),
+        }
+        with store.open_asset("incoming/orphan.jpg") as orphan:
+            assert orphan.read() == content
     finally:
         engine.dispose()
