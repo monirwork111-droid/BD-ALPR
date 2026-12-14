@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+import pytest
+
 from bdalpr.hub import (
     ArchiveEntry,
     DatasetItem,
@@ -129,8 +131,6 @@ def test_group_split_assignment_is_deterministic_and_leakage_safe() -> None:
 
 
 def test_group_split_assignment_rejects_invalid_ratios_or_too_few_groups() -> None:
-    import pytest
-
     with pytest.raises(ValueError):
         assign_group_splits(("one", "two"), ratios={"train": 0.8, "validation": 0.1, "test": 0.1})
     with pytest.raises(ValueError):
