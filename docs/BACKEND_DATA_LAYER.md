@@ -20,12 +20,13 @@ Health endpoints:
 
 Workflow endpoints:
 - `POST /api/v1/assets`: register validated source-asset metadata (not the binary file).
+- `POST /api/v1/assets/upload?relative_path=...`: accept a raw image/video request body, enforce the configured size limit while streaming, sniff the file signature, store the binary and register metadata.
 - `POST /api/v1/runs`: create a queued processing run for an existing asset.
 - `POST /api/v1/runs/{run_id}/stages`: record one independently inspectable stage result.
 - `POST /api/v1/runs/{run_id}/reviews`: record a human review decision and its audit event atomically.
 - `POST /api/v1/audit-events`: append an audit event.
 
-All `/api/v1/*` routes require an `Authorization: Bearer <token>` header. The token is read from `BDALPR_API_TOKEN`, must be at least 32 characters, and is compared using a constant-time check. Missing token configuration fails closed with HTTP 503; missing or invalid bearer tokens receive HTTP 401.
+All `/api/v1/*` routes require an `Authorization: Bearer <token>` header. The token is read from `BDALPR_API_TOKEN`, must be at least 32 characters, and is compared using a constant-time check. Missing token configuration fails closed with HTTP 503; missing or invalid bearer tokens receive HTTP 401. The upload endpoint checks both `Content-Length` (when present) and the actual streamed byte count against `max_upload_bytes` (2 GiB by default). It spools through an 8 MiB in-memory threshold to a temporary file, then invokes the ingestion saga off the event loop. Client-supplied MIME type and dimensions are not accepted as verified metadata.
 
 Generate a development token with `bdalpr.backend.auth.generate_api_token()`. Provision it through a secure environment mechanism; the API does not write it to settings or logs. Windows Credential Manager integration and persistent secret provisioning are not implemented. The current token authenticates the local application process, not individual human users. Audit records currently use a fixed `local-user` actor; per-user identity and authorization remain future work.
 
@@ -93,29 +94,29 @@ Repository functions flush but never commit. The caller owns the SQLAlchemy tran
 - Writes to a same-directory temporary file, flushes and fsyncs it, then publishes with atomic no-overwrite hard-link creation. It fails closed if the filesystem cannot provide this operation.
 - Provides checked read access; no general overwrite/delete API is exposed. A narrow `remove_if_matches` operation deletes only when the current file hash matches the expected value.
 
-The service-level `AssetIngestionService` connects AssetStore with BackendService metadata registration. It sniffs JPEG/PNG/GIF/WebP/AVI/MP4 signatures, streams and hashes the file, then commits metadata and the `asset.registered` audit event. On database failure it attempts hash-guarded file cleanup; if cleanup fails or the file hash changed, it raises `AssetIngestionError` with the orphan path/hash for reconciliation. The authenticated API route `POST /api/v1/assets` still registers metadata only; no upload endpoint exposes this saga yet. Automated orphan reconciliation, full decoder validation, retention and model/dataset storage remain outstanding.
+The service-level `AssetIngestionService` connects AssetStore with BackendService metadata registration. It sniffs JPEG/PNG/GIF/WebP/AVI/MP4 signatures, streams and hashes the file, then commits metadata and the `asset.registered` audit event. On database failure it attempts hash-guarded file cleanup; if cleanup fails or the file hash changed, it raises `AssetIngestionError`. The upload API returns the orphan's relative path, SHA-256 and size so it can be reconciled. The authenticated `POST /api/v1/assets/upload` route exposes this saga; `POST /api/v1/assets` remains metadata-only. Automated orphan reconciliation, full decoder validation, retention and model/dataset storage remain outstanding.
 
 ## Verification evidence
 
-GitHub Actions run 49199240440 passed:
-- Windows Server 2022 and 2025: 120 tests passed, 2 optional tests skipped, Ruff passed on each runner.
+GitHub Actions run 49199795441 passed:
+- Windows Server 2022 and 2025: 124 tests passed, 2 optional tests skipped, Ruff passed on each runner.
 - PySide6 desktop smoke: 1/1 passed on each Windows runner.
 - PostgreSQL 16 integration: connection, schema upgrade/table verification/downgrade and service-level asset/run/stage/review/audit transactions passed.
-- API bearer-token allow/deny, AssetStore path/write safety, media signature detection and ingestion rollback/orphan-reporting tests passed in the Windows suites.
+- API bearer-token allow/deny, bounded raw-body upload, signature detection, no client-supplied dimensions, AssetStore path/write safety and orphan-reporting tests passed.
 
-Workflow: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49199240440
+Workflow: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49199795441
 
 ## Remaining limitations and next work
 
 - The API is loopback-only and bearer-token protected, but it is not a complete production API: per-user identity, RBAC, rate limiting, pagination and read/query endpoints are outstanding.
 - Token provisioning is environment-only; Windows Credential Manager integration is not implemented.
-- Service-level file/database ingestion uses a compensating saga, not a truly atomic cross-resource transaction. The upload API route and automated orphan reconciliation are not implemented.
+- Service-level file/database ingestion uses a compensating saga, not a truly atomic cross-resource transaction. Automated orphan reconciliation and full decoder validation are not implemented.
 - Database-level audit immutability, backup/restore, retention, recovery and production database provisioning are outstanding.
 - Native Windows 10/11 acceptance has not been performed; CI runs on Windows Server 2022/2025.
 - PostgreSQL CI is infrastructure testing only; it does not make Linux a supported application delivery target.
 
 Next:
-1. Expose AssetIngestionService through an authenticated streaming upload route with request-body size limits and stronger decoder validation; add orphan reconciliation.
+1. Add automated orphan reconciliation and full media decoder validation, then integrate retention policies.
 2. Add Windows Credential Manager provisioning and per-user identity/authorization.
 3. Add managed model/dataset storage, retention and encrypted backup/restore with preflight checks.
 4. Decide and test the Windows local PostgreSQL provisioning/lifecycle model before packaging it in EXE/MSI.
