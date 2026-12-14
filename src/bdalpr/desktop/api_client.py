@@ -1,0 +1,148 @@
+"""Authenticated client for the loopback BD-ALPR workflow API."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from pathlib import Path
+from urllib.parse import quote, urlsplit
+from uuid import uuid4
+
+import httpx
+
+from bdalpr.backend.auth import resolve_api_token
+
+
+class LocalApiError(RuntimeError):
+    """Raised when the local workflow API cannot complete a request."""
+
+
+def _validate_base_url(base_url: str) -> str:
+    value = base_url.strip().rstrip("/")
+    parsed = urlsplit(value)
+    if (
+        parsed.scheme not in {"http", "https"}
+        or parsed.hostname not in {"127.0.0.1", "localhost", "::1"}
+        or parsed.username is not None
+        or parsed.password is not None
+        or parsed.query
+        or parsed.fragment
+    ):
+        raise ValueError("The BD-ALPR API must use a loopback URL such as http://127.0.0.1:8765.")
+    return value
+
+
+def _chunks(source, chunk_size: int = 1024 * 1024) -> Iterator[bytes]:
+    while True:
+        chunk = source.read(chunk_size)
+        if not chunk:
+            return
+        yield chunk
+
+
+class LocalApiClient:
+    """Small synchronous API client; callers should run it outside the Qt UI thread."""
+
+    def __init__(
+        self,
+        base_url: str = "http://127.0.0.1:8765",
+        token: str | None = None,
+        *,
+        timeout_seconds: float = 60.0,
+    ) -> None:
+        self.base_url = _validate_base_url(base_url)
+        self.token = token if token is not None else resolve_api_token()
+        if len(self.token) < 32:
+            raise ValueError("The local API bearer token must contain at least 32 characters.")
+        self.timeout_seconds = timeout_seconds
+
+    @property
+    def _headers(self) -> dict[str, str]:
+        return {"Authorization": f"Bearer {self.token}"}
+
+    def _request(self, method: str, path: str, *, payload=None) -> dict:
+        try:
+            response = httpx.request(
+                method,
+                f"{self.base_url}{path}",
+                headers=self._headers,
+                json=payload,
+                timeout=self.timeout_seconds,
+            )
+        except httpx.HTTPError as exc:
+            raise LocalApiError(f"Cannot reach the local BD-ALPR API: {exc}") from exc
+        if response.is_error:
+            try:
+                detail = response.json().get("detail", response.text)
+            except (ValueError, AttributeError):
+                detail = response.text
+            raise LocalApiError(f"Local API returned HTTP {response.status_code}: {detail}")
+        try:
+            result = response.json()
+        except ValueError as exc:
+            raise LocalApiError("The local API returned an invalid JSON response.") from exc
+        if not isinstance(result, dict):
+            raise LocalApiError("The local API returned an unexpected response shape.")
+        return result
+
+    def upload_asset(self, source_path: str | Path) -> dict:
+        path = Path(source_path)
+        if not path.is_file():
+            raise LocalApiError("The selected media file does not exist or is not a regular file.")
+        suffix = path.suffix.lower()
+        if suffix not in {".jpg", ".jpeg", ".png", ".webp", ".gif", ".mp4", ".avi"}:
+            raise LocalApiError("Choose a supported image or video file (JPG, PNG, WebP, GIF, MP4 or AVI).")
+        relative_path = f"desktop/{uuid4().hex}{suffix}"
+        headers = {
+            **self._headers,
+            "Content-Type": "application/octet-stream",
+            "Content-Length": str(path.stat().st_size),
+        }
+        try:
+            with path.open("rb") as source:
+                response = httpx.post(
+                    f"{self.base_url}/api/v1/assets/upload",
+                    params={"relative_path": relative_path},
+                    headers=headers,
+                    content=_chunks(source),
+                    timeout=self.timeout_seconds,
+                )
+        except OSError as exc:
+            raise LocalApiError(f"Cannot read the selected media file: {exc}") from exc
+        except httpx.HTTPError as exc:
+            raise LocalApiError(f"Media upload failed: {exc}") from exc
+        if response.is_error:
+            try:
+                detail = response.json().get("detail", response.text)
+            except (ValueError, AttributeError):
+                detail = response.text
+            raise LocalApiError(f"Media upload failed (HTTP {response.status_code}): {detail}")
+        try:
+            result = response.json()
+        except ValueError as exc:
+            raise LocalApiError("The upload endpoint returned invalid JSON.") from exc
+        if not isinstance(result, dict) or not result.get("id"):
+            raise LocalApiError("The upload endpoint returned no registered asset ID.")
+        return result
+
+    def create_run(self, asset_id: str) -> dict:
+        return self._request(
+            "POST",
+            "/api/v1/runs",
+            payload={"asset_id": asset_id, "pipeline_version": "bdalpr-pipeline-v1", "metadata": {"source": "desktop"}},
+        )
+
+    def execute_run(self, run_id: str) -> dict:
+        return self._request("POST", f"/api/v1/runs/{quote(run_id, safe='')}/execute")
+
+    def get_run(self, run_id: str) -> dict:
+        return self._request("GET", f"/api/v1/runs/{quote(run_id, safe='')}")
+
+    def list_runs(self, limit: int = 50) -> dict:
+        bounded_limit = max(1, min(int(limit), 500))
+        return self._request("GET", f"/api/v1/runs?limit={bounded_limit}")
+
+    def process_media(self, source_path: str | Path) -> dict:
+        asset = self.upload_asset(source_path)
+        run = self.create_run(asset["id"])
+        self.execute_run(run["id"])
+        return self.get_run(run["id"])
