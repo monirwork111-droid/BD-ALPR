@@ -210,9 +210,8 @@ def test_oversized_decoded_image_is_rejected_before_tensor_creation():
 
 def test_wrong_output_shape_is_rejected():
     ort = FakeOrt(np.zeros((1, 10, 8), dtype=np.float32))
-    predictor = _load_predictor(ort)
-    with pytest.raises(VehicleDetectionError, match="YOLOX output"):
-        predictor.predict(_png(), device="cpu")
+    with pytest.raises(VehicleDetectionError, match="class dimension"):
+        _load_predictor(ort)
 
 
 def test_non_finite_model_output_is_rejected():
