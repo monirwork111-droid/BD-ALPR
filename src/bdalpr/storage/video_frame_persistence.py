@@ -118,10 +118,7 @@ class VideoFramePersistenceService:
             ):
                 raise ValueError("Encoded PNG dimensions do not match sampled frame metadata.")
 
-            relative_path = (
-                f"derived/video-frames/{source_asset_id}/"
-                f"frame-{frame.sha256}.png"
-            )
+            relative_path = f"derived/video-frames/frame-{frame.sha256}.png"
             created = False
             try:
                 try:
