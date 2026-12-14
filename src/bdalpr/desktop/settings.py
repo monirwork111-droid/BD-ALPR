@@ -11,7 +11,6 @@ from typing import Any
 
 from bdalpr.desktop.paths import AppPaths, ensure_app_directories, get_app_paths
 
-
 _SETTINGS_FILENAME = "settings.json"
 _MAX_SETTINGS_BYTES = 64 * 1024
 _SCHEMA_VERSION = 1
