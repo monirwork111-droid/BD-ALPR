@@ -103,6 +103,11 @@ def create_app(
 
         engine = create_database_engine(config)
         try:
+            if not probe_database(engine):
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail="Database is not configured or is unavailable.",
+                )
             yield BackendService(create_session_factory(engine))
         finally:
             engine.dispose()
