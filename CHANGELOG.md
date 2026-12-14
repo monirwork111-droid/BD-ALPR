@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-14 — isolated decoder CI attempt
+
+- PR #4 Windows CI run 49315087005 and its failed-job retry both ended without runner steps or downloadable logs; direct log retrieval returned BlobNotFound. Test outcomes remain unknown. The Windows EXE/MSI release workflow is not configured for pull requests and was not run.
+
 ## 2026-12-14 — isolated video sampling timeout
 - Added a spawned worker process for authenticated video frame sampling, bounded source input to 512 MiB and enforced a 20-second parent-side wall-clock timeout with terminate/kill escalation. On Windows, the worker is assigned to a kill-on-close Job Object with a 2 GiB per-process memory ceiling; failure to apply the limit blocks decoding. Added worker lifecycle, timeout, input-limit and Windows Job Object tests. Upload-time first-frame inspection remains in-process; CI verification is pending.
 
