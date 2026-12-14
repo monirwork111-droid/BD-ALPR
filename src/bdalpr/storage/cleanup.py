@@ -83,7 +83,7 @@ class AssetCleanupService:
                 actor_id="local-user",
                 action="asset.orphan_cleanup_approved",
                 target_type="asset_file",
-                target_id=candidate.relative_path,
+                target_id=candidate.sha256,
                 details=audit_details,
             )
 
@@ -97,7 +97,7 @@ class AssetCleanupService:
                     actor_id="local-user",
                     action="asset.orphan_cleanup_failed",
                     target_type="asset_file",
-                    target_id=candidate.relative_path,
+                    target_id=candidate.sha256,
                     details={**audit_details, "error_type": type(exc).__name__},
                 )
                 raise AssetCleanupError(
@@ -109,7 +109,7 @@ class AssetCleanupService:
                     actor_id="local-user",
                     action="asset.orphan_cleanup_failed",
                     target_type="asset_file",
-                    target_id=candidate.relative_path,
+                    target_id=candidate.sha256,
                     details={**audit_details, "error_type": "hash_mismatch"},
                 )
                 raise AssetHashMismatchError(
@@ -121,7 +121,7 @@ class AssetCleanupService:
                     actor_id="local-user",
                     action="asset.orphan_cleanup_completed",
                     target_type="asset_file",
-                    target_id=candidate.relative_path,
+                    target_id=candidate.sha256,
                     details=audit_details,
                 )
             except Exception as exc:
