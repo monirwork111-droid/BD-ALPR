@@ -15,13 +15,11 @@ from bdalpr.backend.models import (
     ReviewDecision,
     StageExecution,
 )
-from bdalpr.backend.repositories import (
-    append_audit_event as append_audit_event_record,
-    create_processing_run as create_processing_run_record,
-    record_review_decision as record_review_decision_record,
-    record_stage_execution as record_stage_execution_record,
-    register_asset as register_asset_record,
-)
+from bdalpr.backend.repositories import append_audit_event as append_audit_event_record
+from bdalpr.backend.repositories import create_processing_run as create_processing_run_record
+from bdalpr.backend.repositories import record_review_decision as record_review_decision_record
+from bdalpr.backend.repositories import record_stage_execution as record_stage_execution_record
+from bdalpr.backend.repositories import register_asset as register_asset_record
 
 
 Result = TypeVar("Result")
