@@ -133,6 +133,8 @@ def test_pipeline_module_catalogue_is_authenticated_and_reports_real_readiness()
     assert len(payload["modules"]) == 14
     assert payload["modules"][0]["key"] == "vehicle_detection"
     assert payload["modules"][0]["status"] == "not_implemented"
+    assert payload["modules"][11]["key"] == "bangladesh_plate_validation"
+    assert payload["modules"][11]["status"] == "handler_registered"
     assert payload["modules"][-1]["key"] == "final_decision"
 
     unauthorized = request_response(app, "/api/v1/pipeline/modules", headers={})
