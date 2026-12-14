@@ -140,7 +140,8 @@ Linux DEB/RPM/AppImage, macOS DMG/PKG, Docker/VPS/cloud, web hosting and mobile 
 - [x] Persist active model version and rollback history using atomic pointer replacement.
 - [x] Add rollback to the most recently active prior version, verifying its artifacts before activation.
 - [x] Add trusted publisher signatures and signature revalidation across registry lifecycle (CI pending).
-- [x] Add version-scoped license evidence upload and approval-gated model registry operations (source committed; CI pending).\n- [ ] Complete legal validation, authenticated reviewer RBAC and license revocation/expiry.
+- [x] Add version-scoped license evidence upload and approval-gated model registry operations (source committed; CI pending).
+- [ ] Complete legal validation, authenticated reviewer RBAC and license revocation/expiry.
 - [ ] Add cross-process locking, aggregate storage quotas, retention and crash-recovery cleanup.
 - [ ] Connect registry API to the Model Hub desktop UI with background workers and explicit confirmation for activation/rollback.
 - [ ] Add per-user RBAC and transactional audit/registry recovery; current API uses a shared local bearer identity and separate filesystem/database commits.
