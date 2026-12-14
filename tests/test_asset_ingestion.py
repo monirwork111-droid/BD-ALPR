@@ -6,9 +6,9 @@ from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session
 
 from bdalpr.backend.database import create_session_factory
-from bdalpr.backend.models import Base, MediaAsset
+from bdalpr.backend.models import AuditEvent, Base, MediaAsset
 from bdalpr.backend.services import BackendService
-from bdalpr.storage.asset_store import AssetStore
+from bdalpr.storage.asset_store import AssetSizeLimitError, AssetStore
 from bdalpr.storage.ingestion import (
     AssetIngestionError,
     AssetIngestionService,
@@ -69,6 +69,7 @@ def test_ingestion_stores_hash_and_registers_detected_media_type(tmp_path) -> No
             assert stored.read() == content
         with Session(engine) as session:
             assert session.scalar(select(func.count()).select_from(MediaAsset)) == 1
+            assert session.scalar(select(func.count()).select_from(AuditEvent)) == 1
     finally:
         engine.dispose()
 
@@ -88,6 +89,7 @@ def test_database_conflict_reports_retained_orphan_for_reconciliation(tmp_path) 
             assert stored.read() == content
         with Session(engine) as session:
             assert session.scalar(select(func.count()).select_from(MediaAsset)) == 1
+            assert session.scalar(select(func.count()).select_from(AuditEvent)) == 1
     finally:
         engine.dispose()
 
@@ -96,7 +98,7 @@ def test_ingestion_enforces_size_limit_and_does_not_register_metadata(tmp_path) 
     engine, ingestion = make_service(tmp_path)
     content = b"\xff\xd8\xff" + b"oversize"
     try:
-        with pytest.raises(Exception, match="size limit"):
+        with pytest.raises(AssetSizeLimitError, match="size limit"):
             ingestion.ingest_stream(
                 "incoming/large.jpg",
                 io.BytesIO(content),
