@@ -2,7 +2,7 @@
 
 **Project:** BD-ALPR Autonomous Learning AI  
 **Active release target:** Windows 10/11 x64 EXE + MSI only  
-**Current phase:** Windows desktop shell foundation  
+**Current phase:** Windows desktop shell and backend connectivity foundation  
 **Last reviewed:** 2026-12-14
 
 ## Delivery priority
