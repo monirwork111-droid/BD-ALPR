@@ -19,8 +19,9 @@
 - PostgreSQL models, migrations, transaction-scoped repositories and transaction-owning services.
 - Managed asset storage with bounded streaming, SHA-256, path/symlink safety, atomic publication, media signature checks, ingestion/reconciliation and explicit-approval hash-guarded cleanup.
 - Windows CI on Windows Server 2022/2025 and PostgreSQL 16 integration.
-- Initial 14-stage registry and typed pipeline result contracts, including dependency validation, failure isolation, confidence/quality bounds, timing, and explicit not_implemented states. An authenticated module-catalogue API and a desktop AI Pipeline table with 14 View detail dialogs are now wired to the same registry. This is orchestration/UI infrastructure, not 14 working AI models.
+- Initial 14-stage registry and typed pipeline result contracts, including dependency validation, failure isolation, confidence/quality bounds, timing, structured stage output and explicit not_implemented states. An authenticated module-catalogue API and desktop AI Pipeline table with 14 View detail dialogs use the same registry. A rule-based Bangladesh plate-format validator is integrated as the first executable stage handler after OCR Fusion; it remains review-only until official area/class catalogues are configured. This is not 14 working AI models.
 - Dataset/model manifest validation contracts for licenses, paths, hashes, runtime/architecture declarations, schemas and group-level split leakage, plus deterministic group-level dataset split assignment. Actual content hash verification/import/export is not implemented.
+- Conservative Bangladesh plate syntax parser based on the 2022 two-line layout; unknown/unconfigured catalogs, western digits, historical and special layouts require review. It does not verify BRTA ownership or registration status.
 
 ## Windows packaging
 - PyInstaller onedir application payload, Inno Setup EXE installer, WiX MSI definition, local PowerShell packaging script and release workflow are committed.
