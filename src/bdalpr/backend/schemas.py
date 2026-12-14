@@ -17,9 +17,6 @@ class AssetCreate(RequestModel):
     relative_path: str = Field(min_length=1, max_length=1024)
     media_type: str = Field(min_length=1, max_length=128)
     size_bytes: int = Field(ge=0)
-    width: int | None = Field(default=None, gt=0)
-    height: int | None = Field(default=None, gt=0)
-    duration_ms: int | None = Field(default=None, ge=0)
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
