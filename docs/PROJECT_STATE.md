@@ -72,3 +72,13 @@ Never mark a requirement TESTED without a recorded test and result. Mocked hardw
 - No NVIDIA or AMD utility was found; GPU is UNKNOWN rather than proven absent. lspci is not installed. Docker/Compose are not installed.
 - Python 3.14.4 is present; compatibility with project dependencies is not yet validated.
 - Appropriate for lightweight coding and tests only. Do not use as the production training host or install long-running databases/containers/drivers before checking existing workloads and obtaining user approval.
+
+
+## Phase 0.5 — Platform profile detection (2026-12-14)
+- Added `src/bdalpr/environment/platform_profile.py` for read-only host family, architecture, environment, and installer-family hints.
+- Detects Windows (EXE/MSI hints), Linux (DEB/RPM/AppImage hints, with WSL/container marker detection), macOS (DMG/PKG hints), and unknown OS (no installer hints).
+- Every profile explicitly reports `requires_native_platform_validation`; package hints do not claim that an installer exists or that the OS/version is supported.
+- Added six mocked unit tests in `tests/test_platform_profile.py`.
+- Source and tests committed to main: `2c38c1d` and `8dbb8e3`.
+- CI status for the latest test commit has not yet surfaced; do not mark this milestone TESTED until CI passes.
+- This is host identification only; it does not install software, detect all Linux distributions, prove CPU/GPU runtime compatibility, or provide native platform coverage.
