@@ -1,7 +1,5 @@
 """Path-contained, streaming and atomic storage for immutable source assets."""
 
-from __future__ import annotations
-
 import hashlib
 import os
 import tempfile
