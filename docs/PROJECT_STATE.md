@@ -144,3 +144,6 @@
 
 
 - Latest ONNX adapter source/test commit `6ee38b26899ab8aa0204b7190ac81be979a8c041` triggered Windows CI run 49269531455 and release run 49269531490. Both completed as failure with no job steps or downloadable logs. No source test totals, Ruff result, PyInstaller output or EXE/MSI artifact evidence is available. Do not mark the adapter tests or release as verified.
+
+
+- The latest `main` source commit `b71de146f13d66f40933603569dd3411f4c88699` triggered Windows CI run 49269703904 and release run 49269703916. Both completed as failure; all jobs report `steps=null` and `logs_url=null`. The job log endpoint has no downloadable output. This remains an Actions execution/evidence gap; it does not establish whether the new adapter tests pass or fail.
