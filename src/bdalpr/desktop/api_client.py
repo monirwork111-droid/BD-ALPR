@@ -213,6 +213,46 @@ class LocalApiClient:
         return self.get_run(run["id"])
 
 
+    def upload_model_package(self, source_path: str | Path) -> dict:
+        """Stream a ZIP model package to the authenticated local API."""
+        path = Path(source_path)
+        if path.is_symlink() or not path.is_file() or path.suffix.lower() != ".zip":
+            raise LocalApiError("Choose a regular ZIP model package file.")
+        size = path.stat().st_size
+        if size <= 0 or size > 4 * 1024**3:
+            raise LocalApiError("Model package ZIP must be between 1 byte and 4 GiB.")
+        headers = {
+            **self._headers,
+            "Content-Type": "application/zip",
+            "Content-Length": str(size),
+        }
+        try:
+            with path.open("rb") as source:
+                response = httpx.post(
+                    f"{self.base_url}/api/v1/models/import",
+                    headers=headers,
+                    content=_chunks(source),
+                    timeout=self.timeout_seconds,
+                    trust_env=False,
+                )
+        except OSError as exc:
+            raise LocalApiError(f"Cannot read the selected model package: {exc}") from exc
+        except httpx.HTTPError as exc:
+            raise LocalApiError(f"Model package upload failed: {exc}") from exc
+        if response.is_error:
+            try:
+                detail = response.json().get("detail", response.text)
+            except (ValueError, AttributeError):
+                detail = response.text
+            raise LocalApiError(f"Model package import failed (HTTP {response.status_code}): {detail}")
+        try:
+            result = response.json()
+        except ValueError as exc:
+            raise LocalApiError("Model import endpoint returned invalid JSON.") from exc
+        if not isinstance(result, dict) or not result.get("package_id") or not result.get("version"):
+            raise LocalApiError("Model import endpoint returned an unexpected response.")
+        return result
+
     def list_model_versions(self, package_id: str) -> dict:
         """List hash-verified versions for a model package."""
         return self._request("GET", f"/api/v1/models/{quote(package_id, safe='')}/versions")
