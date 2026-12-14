@@ -31,9 +31,9 @@ Artifacts are written to `dist/installer`.
 
 ## CI verification
 
-The `Windows EXE and MSI Release` workflow runs pytest and Ruff, builds the PyInstaller payload, performs a packaged-process startup smoke test, compiles the setup EXE and MSI, installs/launches/uninstalls each installer, attempts MSI repair, verifies artifact presence and size, generates SHA-256 checksums and uploads the artifacts.
+The `Windows EXE and MSI Release` workflow run 49207416409 completed successfully on Windows Server 2022. It ran pytest (147 passed, 2 skipped) and Ruff, built the PyInstaller payload, performed a packaged-process startup smoke test, compiled the setup EXE and MSI, installed/launched/uninstalled the EXE, installed/repaired/launched/uninstalled the MSI, generated SHA-256 checksums and uploaded the artifact. This is CI evidence, not native Windows 10/11 acceptance.
 
-Run it from GitHub Actions using workflow_dispatch or by pushing a packaging/source change to main. The workflow artifact is retained for 30 days.
+Run it from GitHub Actions using workflow_dispatch or by pushing a packaging/source change to main. Successful artifacts are retained for 30 days. Verified artifact: [BD-ALPR-Windows-x64-0.1.0](https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49207416409/artifacts/16715442296).
 
 ## Install behavior
 
@@ -46,7 +46,7 @@ Run it from GitHub Actions using workflow_dispatch or by pushing a packaging/sou
 
 ## Release limitations and acceptance still required
 
-- The automated packaging workflow targets Windows Server 2022; it is not native Windows 10/11 client acceptance.
+- The automated packaging workflow targets Windows Server 2022; it is not native Windows 10/11 client acceptance. Separate upgrade tests for both installer technologies are also still required.
 - Clean Windows 10 and Windows 11 x64 acceptance remains required before declaring the installers fully release-ready.
 - Code signing is not configured. Installers remain unsigned until a valid project signing identity and protected CI secret are supplied.
 - The setup EXE and MSI installation lifecycle tests run on the CI runner; independent clean-machine verification is still required.
