@@ -47,7 +47,6 @@ def _decoder_worker(connection: Connection) -> None:
         connection.close()
 
 
-
 def _inspection_worker(connection: Connection) -> None:
     """Validate a video's container and first frame in an isolated process."""
     try:
@@ -296,7 +295,6 @@ def sample_video_frames_isolated(
             raise ValueError(detail)
         raise MediaDecoderWorkerError(f"{name}: {detail}")
     raise MediaDecoderWorkerError("Video decoder returned an invalid response.")
-
 
 
 def inspect_video_isolated(
