@@ -15,4 +15,4 @@ All notable project changes are recorded here. This project is under active deve
 - Verified desktop health and optional-dependency error handling in GitHub Actions run 49187213822: 40 passed, 1 optional Qt skip and Ruff passed on both Windows Server 2022 and 2025.
 - Added user-scoped application directories and a validated, versioned JSON settings store with a size limit, invalid-file preservation and atomic writes.
 - Added Settings tab controls for theme and log level, startup preference loading, and bounded rotating UTF-8 logs for lifecycle events.
-- Run 49192088500 passed 55 tests and Ruff on both Windows Server 2022 and 2025; the dedicated PySide6 settings GUI smoke passed 1/1 on each runner. Native Windows 10/11 client acceptance remains outstanding.
+- Run 49192758915 passed 55 tests, one optional GUI skip and Ruff on both Windows Server 2022 and 2025; the dedicated PySide6 GUI smoke passed 1/1 on each runner, including background diagnostics inventory. Native Windows 10/11 client acceptance remains outstanding.
