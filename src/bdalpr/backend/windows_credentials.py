@@ -6,6 +6,7 @@ import ctypes
 import os
 from ctypes import wintypes
 from typing import Protocol
+
 _CREDENTIAL_TYPE_GENERIC = 1
 _CREDENTIAL_PERSIST_LOCAL_MACHINE = 2
 _ERROR_NOT_FOUND = 1168
