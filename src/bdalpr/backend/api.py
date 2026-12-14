@@ -113,6 +113,7 @@ def create_app(
     api_token: str | None = None,
     asset_store: AssetStore | None = None,
     max_upload_bytes: int = DEFAULT_MAX_ASSET_BYTES,
+    api_token_store=None,
 ) -> FastAPI:
     """Create the local API; tests may inject a deterministic probe and service."""
     app = FastAPI(
@@ -126,9 +127,15 @@ def create_app(
     check_database = database_probe or _default_database_probe
     app.state.backend_service = backend_service
     app.state.asset_store = asset_store
-    configured_api_token = (
-        api_token if api_token is not None else os.environ.get("BDALPR_API_TOKEN")
-    )
+    if api_token is not None:
+        configured_api_token = api_token or None
+    else:
+        try:
+            configured_api_token = resolve_api_token(credential_store=api_token_store)
+        except RuntimeError:
+            if api_token_store is not None or os.environ.get("BDALPR_API_TOKEN") or os.name == "nt":
+                raise
+            configured_api_token = None
 
     def require_api_token(request: Request) -> None:
         authorization = request.headers.get("authorization")
