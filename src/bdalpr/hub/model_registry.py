@@ -18,7 +18,6 @@ from threading import RLock
 
 from bdalpr.hub.model_package import (
     ModelPackageError,
-    VerifiedModelPackage,
     verify_model_package,
 )
 
