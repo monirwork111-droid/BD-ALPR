@@ -119,3 +119,12 @@ All notable project changes are recorded here. This project is under active deve
 - This milestone validates the first frame only; it does not scan every frame, provide malware scanning or perform ALPR inference.
 - New tests await successful runner-backed CI; no test pass is claimed.
 
+
+
+## Unreleased — Model license approval workflow
+
+- Added version-specific license evidence records, migration, authenticated API submission/review endpoints and atomic audit events.
+- Bound submitted license IDs to the signed package manifest and gated activation and rollback on approval for the exact target version.
+- Added Model Hub desktop submission and approve/reject controls with visible per-version license status.
+- Added regression tests for license mismatch, submitter self-review prevention and approval-gated activation. CI execution is pending.
+- Limitation: evidence references and hashes are declarative only; external evidence is not downloaded or hash-verified. Reviewer IDs are caller-supplied labels, not authenticated per-user identities; RBAC and legal validation remain outstanding.
