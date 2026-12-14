@@ -59,3 +59,6 @@ A requirement may be marked TESTED only after its test has run successfully and 
 
 
 | STOR-VIDEO-API-001 | src/bdalpr/backend/api.py; src/bdalpr/storage/video_sampling.py; src/bdalpr/storage/video_frame_persistence.py | tests/test_backend_api.py: authenticated video sampling tests; tests/test_video_sampling.py; tests/test_video_frame_persistence.py | Adds bearer-authenticated POST /api/v1/assets/{asset_id}/sample-frames for registered AVI/MP4 assets; applies bounded sampling parameters; persists PNG frame assets and returns inspectable provenance/hash metadata. Tests are committed but latest Actions runs failed before runner allocation; CI execution remains unverified. Desktop preview and decoder wall-clock/memory limits remain pending. | IN PROGRESS |
+
+
+| DESKTOP-VIDEO-SAMPLE-001 | src/bdalpr/desktop/api_client.py; src/bdalpr/desktop/live_recognition.py | tests/test_desktop_api_client.py; tests/test_desktop_qt.py | Adds a bounded authenticated client method and AVI/MP4-only Live Recognition action; runs upload/sampling in the existing QThread and displays persisted frame metadata. Thumbnail rendering and stage overlays remain pending. Tests are committed but recent Actions jobs failed before runner allocation. | IN PROGRESS |
