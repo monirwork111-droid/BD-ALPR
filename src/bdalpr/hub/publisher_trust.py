@@ -35,7 +35,12 @@ def signature_message(package: VerifiedModelPackage, publisher_id: str, key_id: 
     """Return the deterministic, domain-separated bytes signed by a publisher."""
     manifest_path = package.root / "manifest.json"
     try:
-        manifest_bytes = manifest_path.read_bytes()
+        with manifest_path.open("rb") as stream:
+            manifest_bytes = stream.read(1024 * 1024 + 1)
+        if len(manifest_bytes) > 1024 * 1024:
+            raise PublisherSignatureError("Signed model manifest exceeds the 1 MiB limit.")
+    except PublisherSignatureError:
+        raise
     except OSError as exc:
         raise PublisherSignatureError("Unable to read signed model manifest.") from exc
     payload = {
@@ -58,9 +63,10 @@ def verify_publisher_signature(
     if signature_path.is_symlink() or not signature_path.is_file():
         raise PublisherSignatureError("A trusted publisher signature is required for model import.")
     try:
-        if signature_path.stat().st_size > _MAX_SIGNATURE_BYTES:
+        with signature_path.open("rb") as stream:
+            raw = stream.read(_MAX_SIGNATURE_BYTES + 1)
+        if len(raw) > _MAX_SIGNATURE_BYTES:
             raise PublisherSignatureError("Publisher signature metadata exceeds the size limit.")
-        raw = signature_path.read_bytes()
         envelope = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object)
     except PublisherSignatureError:
         raise
@@ -93,9 +99,11 @@ def verify_publisher_signature(
     if key_path.is_symlink() or not key_path.is_file():
         raise PublisherSignatureError("Publisher signing key is not trusted on this installation.")
     try:
-        if key_path.stat().st_size > _MAX_TRUST_RECORD_BYTES:
+        with key_path.open("rb") as stream:
+            key_record_bytes = stream.read(_MAX_TRUST_RECORD_BYTES + 1)
+        if len(key_record_bytes) > _MAX_TRUST_RECORD_BYTES:
             raise PublisherSignatureError("Trusted publisher key record exceeds the size limit.")
-        key_record = json.loads(key_path.read_text(encoding="utf-8"), object_pairs_hook=_unique_object)
+        key_record = json.loads(key_record_bytes.decode("utf-8"), object_pairs_hook=_unique_object)
     except PublisherSignatureError:
         raise
     except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
