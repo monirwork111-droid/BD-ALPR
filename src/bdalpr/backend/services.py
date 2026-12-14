@@ -6,6 +6,7 @@ from collections.abc import Callable, Mapping, Sequence
 from typing import Any, TypeVar
 from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from bdalpr.backend.models import (
@@ -51,6 +52,9 @@ class BackendService:
         metadata: Mapping[str, Any] | None = None,
     ) -> MediaAsset:
         def operation(session: Session) -> MediaAsset:
+            existing = session.scalar(
+                select(MediaAsset).where(MediaAsset.sha256 == sha256)
+            )
             asset = register_asset_record(
                 session,
                 sha256=sha256,
@@ -62,14 +66,15 @@ class BackendService:
                 duration_ms=duration_ms,
                 metadata=metadata,
             )
-            append_audit_event_record(
-                session,
-                actor_id="local-user",
-                action="asset.registered",
-                target_type="media_asset",
-                target_id=str(asset.id),
-                details={"sha256": asset.sha256, "relative_path": asset.relative_path},
-            )
+            if existing is None:
+                append_audit_event_record(
+                    session,
+                    actor_id="local-user",
+                    action="asset.registered",
+                    target_type="media_asset",
+                    target_id=str(asset.id),
+                    details={"sha256": asset.sha256, "relative_path": asset.relative_path},
+                )
             return asset
 
         return self._execute(operation)
