@@ -29,6 +29,8 @@ backend = [
 [project.scripts]
 bd-alpr = "bdalpr.desktop.app:main"
 bd-alpr-api = "bdalpr.backend.api:run"
+bd-alpr-trust-publisher = "bdalpr.hub.publisher_cli:trust_main"
+bd-alpr-sign-model-package = "bdalpr.hub.publisher_cli:sign_main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
