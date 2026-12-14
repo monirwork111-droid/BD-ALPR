@@ -199,6 +199,28 @@ class OnnxRuntimeYoloXPredictor:
             output_name = outputs[0].name
         if input_name not in input_names or output_name not in output_names:
             raise VehicleDetectionError("Manifest tensor_name does not match the ONNX model.")
+        input_node = next(item for item in inputs if item.name == input_name)
+        output_node = next(item for item in outputs if item.name == output_name)
+        if getattr(input_node, "type", None) != "tensor(float)":
+            raise VehicleDetectionError("ONNX image input must be a float32 tensor.")
+        input_shape = getattr(input_node, "shape", None)
+        if not isinstance(input_shape, (list, tuple)) or len(input_shape) != 4:
+            raise VehicleDetectionError("ONNX image input must be a rank-4 NCHW tensor.")
+        expected_dimensions = (1, 3, self._height, self._width)
+        for index, (actual, expected) in enumerate(zip(input_shape, expected_dimensions, strict=True)):
+            if actual not in (None, -1, "None", "?", expected):
+                raise VehicleDetectionError(
+                    f"ONNX image input dimension {index} does not match the manifest."
+                )
+        output_type = getattr(output_node, "type", None)
+        if output_type not in {"tensor(float)", "tensor(float16)"}:
+            raise VehicleDetectionError("YOLOX output must be a float32 or float16 tensor.")
+        output_shape = getattr(output_node, "shape", None)
+        if not isinstance(output_shape, (list, tuple)) or len(output_shape) not in {2, 3}:
+            raise VehicleDetectionError("YOLOX output must be a rank-2 or rank-3 tensor.")
+        output_width = output_shape[-1]
+        if output_width not in (None, -1, "None", "?", 5 + len(self._labels)):
+            raise VehicleDetectionError("YOLOX output class dimension does not match the manifest.")
         self._input_name = input_name
         self._output_name = output_name
         self._session = session
