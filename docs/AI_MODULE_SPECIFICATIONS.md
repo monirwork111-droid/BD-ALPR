@@ -1,0 +1,26 @@
+# BD-ALPR — 14 Independent AI Modules
+
+Each module must have its own dataset/configuration, model and version, training/evaluation history, API contract, confidence/quality output, timing, logs, and human-correction route.
+
+1. Vehicle Detection AI — detect vehicle instances; candidate YOLO family.
+2. Vehicle Tracking AI — associate detections across frames; candidate ByteTrack.
+3. Plate Detection AI — locate plates; evaluate axis-aligned and oriented-box approaches.
+4. Plate Corner Detection AI — predict plate corner keypoints.
+5. Plate Rectification — perspective transform using validated corners; retain source and transformed image.
+6. Image Quality AI — assess blur, glare, noise, resolution, and visibility.
+7. Image Enhancement AI — selective enhancement; never hallucinate or silently alter character evidence.
+8. Character Detection AI — locate individual plate characters.
+9. Bangla OCR AI — recognize Bangla glyphs; candidate SVTRv2.
+10. Digit OCR AI — recognize digits; evaluate CRNN/SVTRv2.
+11. OCR Fusion AI — align and combine OCR hypotheses with provenance.
+12. Bangladesh Plate Validation AI — parse registration area, district/metro designation, vehicle class, series, and number; preserve historical/exception formats.
+13. Temporal Recognition AI — select useful frames and fuse repeated observations.
+14. Final Decision Engine — combine evidence and produce accepted, rejected, or review-required decision.
+
+## Required stage output
+Input/output references, visualization or overlay, confidence and quality metrics, warnings, errors, model/version, processing duration, and dependency status.
+
+## Evaluation
+Detection: precision, recall, mAP. Tracking: IDF1/HOTA. Corners: localization error. Quality: calibrated quality measures. OCR: per-character probability, CER/WER, exact match. Validation: rule outcome and uncertainty. Temporal: frame agreement. End-to-end: full-plate exact match, false auto-accept rate, review rate, and latency.
+
+Model choices and target metrics are not achieved results. Use licensed representative data and leakage-controlled splits by vehicle/video/camera/location.
