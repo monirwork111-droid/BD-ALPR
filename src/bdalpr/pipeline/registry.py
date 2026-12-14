@@ -14,7 +14,7 @@ from bdalpr.pipeline.contracts import (
     StageStatus,
 )
 
-StageHandler = Callable[[PipelineContext, Mapping[str, StageResult]], StageResult]
+StageHandler = Callable[[StageDefinition, PipelineContext, Mapping[str, StageResult]], StageResult]
 
 DEFAULT_STAGES: tuple[StageDefinition, ...] = (
     StageDefinition("vehicle_detection", "Vehicle Detection AI", 0),
@@ -146,7 +146,7 @@ class PipelineRunner:
 
             started = perf_counter()
             try:
-                result = handler(context, dict(results))
+                result = handler(stage, context, dict(results))
                 if not isinstance(result, StageResult):
                     raise TypeError("Stage handler must return StageResult.")
                 if result.stage_key != stage.key:
