@@ -2,88 +2,64 @@
 
 **Project:** BD-ALPR Autonomous Learning AI  
 **Active release target:** Windows 10/11 x64 EXE + MSI only  
-**Current phase:** Windows desktop, authenticated backend API and managed-storage foundation  
+**Current phase:** Prioritized Windows packaging and installer acceptance  
 **Last reviewed:** 2026-12-14
 
-## Delivery priority
-Deliver one integrated Windows application through EXE and MSI. Both installers must install the same application version. Linux, macOS, Docker/cloud, web deployment and mobile targets are deferred until Windows release acceptance passes.
+## Immediate delivery priority
+Complete the Windows desktop executable and both installer formats before resuming other product feature development. Package the currently implemented desktop shell honestly; do not present the shell as the completed ALPR product. The original requirements remain mandatory for the full product and will resume after the packaging milestone.
 
-## Latest verified CI
-- Latest commit reviewed: `cf1cbea09f4ce4f28b94f7b3d61302d70b16a292` (`style: separate API image helper from imports`).
-- Latest associated push workflow: GitHub Actions run 49203117005 (run 291), completed successfully.
-- Job-level verification for run 291: Windows tests and lint on Windows Server 2022 passed; Windows tests and lint on Windows Server 2025 passed; PySide6 desktop smoke passed on both Windows Server versions; PostgreSQL integration and lint passed.
-- Run 291's job summary did not expose pytest totals in the retrieved metadata. Do not infer a test count from the previous run.
-- No workflow artifacts were published by run 291. This was a CI verification run, not an installer release.
-- Previous detailed test-count baseline: run 49202199836 (run 277) recorded 145 pytest tests passed, 3 optional skips and Ruff success on each Windows runner; GUI smoke passed 1/1 on both runners; PostgreSQL 16 integration passed 1/1.
-- CI evidence: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49203117005
+## Latest verified source and CI
+- Latest source commit before packaging work: `e538dec2e2587d737687377ab80c03aaa8a4aa36`.
+- Associated push workflow run 49203117005 (run 291) completed successfully: Windows Server 2022/2025 tests and lint, PySide6 desktop smoke on both Windows runners, and PostgreSQL integration. Retrieved metadata did not expose pytest totals; no artifacts were published.
+- Previous detailed baseline: run 49202199836 (run 277), 145 pytest passed and 3 optional skips on each Windows runner, Ruff passed on each; GUI smoke passed 1/1 on both runners; PostgreSQL 16 integration passed 1/1.
+- Packaging workflow and scripts are being introduced in the current development commit. No EXE/MSI build or install test has yet been verified in this project state.
+- Existing CI evidence: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49203117005
 
 ## Implemented foundation
-- Read-only host profile detection for OS family, architecture and environment.
-- Basic OS, CPU, logical CPU and best-effort memory reporting; storage capacity reporting.
-- GPU candidate discovery via nvidia-smi / rocm-smi and Linux lspci.
-- Windows CIM inventory: OS caption/version/build/architecture, CPU name/core counts, total visible memory, display adapter names and driver versions.
-- Windows WMI AdapterRAM is explicitly labelled unreliable/unverified and is not reported as verified VRAM.
-- Read-only Windows prerequisite inventory for runtime/tool executable presence, selected PostgreSQL/Redis/Docker/WSL/BD-ALPR service metadata and TCP listeners. Port conflicts are computed only when an explicit required-port list is supplied.
-- PySide6 desktop shell with Overview, Settings and Diagnostics plus honest placeholders for unimplemented product features. Settings include validated theme/log-level preferences and atomic JSON persistence.
-- User-scoped application paths for config, data, logs, cache, models, datasets and backups.
-- Rotating UTF-8 logs bounded to 5 MiB per file with three backup files; startup, shutdown and window-close lifecycle events are logged.
-- Diagnostics tab runs read-only Windows inventory on a QThread worker and keeps the UI responsive. No service, firewall or network changes are made.
-- Dedicated PySide6 GUI smoke creates and inspects the real seven-tab window on Windows Server 2022/2025 CI runners.
-- Optional FastAPI local API binds only to 127.0.0.1:8765. Health endpoints expose liveness/readiness.
-- Workflow write routes support metadata registration, bounded raw-body media upload, processing-run creation, per-stage evidence, human review and audit-event append.
-- The authenticated upload route checks Content-Length when present and the actual streamed byte count, spools with an 8 MiB memory threshold, and runs signature detection/ingestion off the event loop. Client-supplied MIME type and dimensions are not treated as verified metadata.
-- Every workflow write route requires an environment-provisioned bearer token of at least 32 characters, compared in constant time. The API refuses to start without a valid token; health endpoints remain unauthenticated.
-- Audit events use a fixed `local-user` actor. The token authenticates the local application process, not an individual human; per-user identity and RBAC are not implemented.
-- PostgreSQL connection configuration is read from `BDALPR_DATABASE_URL`; credentials are not written to settings or logs. The API checks database connectivity before workflow operations.
-- SQLAlchemy models and Alembic revision `0001_initial_schema` define media assets, processing runs, stage executions, review decisions and audit events.
-- Transaction-scoped repository functions validate asset metadata/paths and create processing, stage, review and audit records. Repository functions flush but do not commit.
-- BackendService owns commit/rollback boundaries; review decisions and their audit event are written atomically.
-- PostgreSQL 16 CI verifies schema upgrade, table creation, service transactions and downgrade on a disposable database.
-- AssetStore supports bounded streaming writes, SHA-256 calculation, path containment, symlink rejection, no-overwrite atomic publication, safe reads, hash-guarded removal and read-only filesystem inventory.
-- AssetIngestionService detects JPEG/PNG/GIF/WebP/AVI/MP4 signatures, validates still images with Pillow, streams/hash-stores source media, registers metadata through BackendService and commits an asset audit event in the database transaction.
-- On database registration failure, ingestion attempts hash-guarded file cleanup; if cleanup fails or the hash changes, the API returns the orphan path/hash/size for manual reconciliation.
-- AssetReconciliationService compares file hashes/paths with database metadata and reports matching, orphaned, missing, mismatched, temporary and unsafe entries without deleting or changing anything.
-- Authenticated `GET /api/v1/assets/reconciliation` exposes a bounded read-only report; a separate cleanup endpoint requires explicit approval, reason and expected hash, and records audit events.
+- Read-only Windows host inventory, CPU/memory/storage reporting, GPU candidate discovery and prerequisite/service/listener inventory.
+- PySide6 seven-tab desktop shell with Overview, Live Recognition, Training, Human Review, Model & Dataset Hub, Diagnostics and Settings. Unimplemented product areas are explicitly labelled.
+- User-scoped paths, validated settings persistence, rotating logs and background diagnostics worker.
+- Optional FastAPI loopback API with bearer-protected workflow writes.
+- PostgreSQL models, migrations, transaction-scoped repositories and transaction-owning services.
+- Managed asset storage with bounded streaming, SHA-256, path/symlink safety, atomic publication, media signature checks, still-image validation, read-only reconciliation and explicit-approval hash-guarded cleanup.
+- Windows CI on Windows Server 2022/2025 and PostgreSQL 16 integration.
 
-## Current limitations
-- Native Windows 10/11 client acceptance has not been performed. GUI and standard CI use Windows Server 2022/2025 runners.
-- Native physical Windows 10/11 hardware inventory has not been manually validated; CIM tests use mocked payloads.
-- CUDA, ROCm, Intel and CPU inference framework compatibility remains unverified. Executable discovery confirms only command presence/path.
-- Still-image decoding validation exists; AVI/MP4 are currently signature-detected but are not fully decoded/validated.
-- Scheduled orphan scans and per-camera quotas are not implemented.
-- Model/dataset lifecycle retention and backup/restore are outstanding.
-- API bearer tokens resolve from `BDALPR_API_TOKEN` or Windows Credential Manager. Per-user identity/RBAC remain outstanding.
+## Packaging implementation added for the immediate milestone
+- PyInstaller onedir build definition for a standalone desktop EXE with PySide6 runtime collection.
+- Inno Setup 6 script for a per-machine x64 setup EXE, Program Files installation and shortcuts.
+- WiX Toolset 4 MSI definition with x64 scope, stable UpgradeCode and major-upgrade behavior.
+- Windows release workflow runs project tests/lint, builds the common payload once, smoke-tests startup, builds both installers, tests installation/launch/uninstallation and MSI repair, generates SHA-256 checksums and uploads artifacts.
+- Local PowerShell packaging script and packaging documentation.
+- These definitions are implementation work only until the GitHub workflow actually passes and artifacts are inspected.
 
-## Not implemented
-- Scheduled orphan scans, trusted video decoding, per-camera quotas and model/dataset retention.
-- Per-user authentication/authorization, RBAC, rate limiting and full read/query API endpoints.
-- Backup/restore and recovery workflows.
-- Local PostgreSQL provisioning/lifecycle management for Windows.
-- Production dashboard, analytics and diagnostic interpretation.
-- Adaptive CPU/GPU inference, training runtime, job queue, checkpoints and model evaluation.
-- Production implementations of all 14 independent AI modules.
-- Model/dataset hub, controlled learning, verified-correction gate, independent evaluation, approval, model versioning and rollback.
-- Windows EXE bootstrapper and MSI, offline install, prerequisites, upgrade/repair/uninstall.
-- Clean Windows 10/11 x64 acceptance and release artifact verification.
+## Not yet verified / outstanding for packaging
+- Successful PyInstaller build with all Qt runtime plugins on Windows.
+- Successful Inno Setup compilation and setup EXE installation/uninstallation.
+- Successful WiX compilation and MSI install/repair/uninstall.
+- Same-version payload equivalence and artifact checksum verification from a completed workflow run.
+- Clean Windows 10 and Windows 11 x64 install/upgrade/repair/uninstall acceptance.
+- Code signing with a valid project identity; no signing identity has been supplied.
 
-## Next incomplete milestone
-1. Complete trusted image/video validation, scheduled read-only orphan scans and per-camera quotas. Preserve explicit-approval, hash-guarded cleanup.
-2. Design per-user identity/authorization, RBAC and rate limiting.
-3. Implement backup/restore, retention and recovery with preflight validation and explicit approval before overwrite.
-4. Perform native Windows 10/11 x64 acceptance for permissions, settings, logs, diagnostics and API lifecycle.
-5. Continue backend orchestration, adaptive inference and the 14 AI modules; build EXE/MSI only after lifecycle and data safety are in place.
+## Full product requirements remain pending
+The package is only the desktop shell. The following remain mandatory for the completed product:
+- All 14 independent AI modules with inspectable outputs and metrics.
+- Production dashboard and analytics.
+- Training runtime, datasets, checkpoints and model evaluation.
+- Human review and verified-correction workflow.
+- Controlled learning, approval, model versioning and rollback.
+- Model/dataset hub, backup, restore, retention and recovery.
+- Production security, per-user identity/RBAC and native Windows 10/11 acceptance.
 
-## Safety and verification
-- Environment inspection is read-only by default.
-- Ask before privileged driver/runtime installation, firewall/security changes, destructive operations, data overwrite/restore, external uploads, public exposure or billable resources.
-- Back up before migrations and upgrades.
-- Never execute arbitrary code from imported model/dataset packages.
-- Never claim platform, GPU backend, module or release support until tested on the stated target.
-- Never mark a requirement TESTED without a recorded passing result.
-- Do not claim 95% accuracy from architecture alone; use calibrated metrics and human review.
+## Safety and release rules
+- Never claim an installer is complete before a real build and install lifecycle test passes.
+- Never mark a requirement TESTED without recorded evidence.
+- Do not silently install services, drivers, firewall rules or database servers.
+- Do not overwrite user data during upgrades or uninstall.
+- Keep settings, logs, datasets, models and backups outside the application installation folder.
+- Do not sign binaries without a valid authorized signing identity.
 
-## Development host limitation
-The previously supplied host was Ubuntu 26.04.1 x86_64 under WSL2, i5-3427U (2 cores/4 threads), 1.8 GiB RAM and about 65 GB free on the backing Windows C: volume. It is suitable for lightweight coding/tests, not full model training or production multi-service deployment. Do not confuse it with the separately mentioned Ubuntu 24.04 VM/server.
-
-## Deferred platforms
-Linux, macOS, Docker/cloud, web deployment and mobile remain in long-term product architecture but are outside active implementation until Windows EXE/MSI acceptance criteria pass.
+## Next actions
+1. Run the Windows EXE/MSI packaging workflow and fix actual build/test failures.
+2. Inspect uploaded artifacts and checksums.
+3. Perform clean Windows 10 and Windows 11 x64 acceptance.
+4. Only after installer acceptance, resume the remaining BD-ALPR application requirements.
