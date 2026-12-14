@@ -35,6 +35,16 @@ class StoredAsset:
     size_bytes: int
 
 
+@dataclass(frozen=True)
+class AssetStoreInventory:
+    """Read-only inventory of regular files and unsafe/transient entries."""
+
+    files: tuple[StoredAsset, ...] = ()
+    temporary_paths: tuple[str, ...] = ()
+    unsafe_paths: tuple[str, ...] = ()
+    errors: tuple[str, ...] = ()
+
+
 class AssetStore:
     """Store files below one root without overwriting existing paths."""
 
@@ -121,6 +131,91 @@ class AssetStore:
         safe_path = normalize_relative_asset_path(relative_path)
         destination = self._prepare_existing_file(safe_path)
         return destination.open("rb")
+
+    def scan(self) -> AssetStoreInventory:
+        """Return a read-only, symlink-aware inventory of files below the storage root."""
+        if self._root.is_symlink():
+            return AssetStoreInventory(unsafe_paths=("<storage-root>",))
+        if not self._root.exists():
+            return AssetStoreInventory()
+        try:
+            root = self._root.resolve(strict=True)
+        except OSError:
+            return AssetStoreInventory(errors=("<storage-root>:unavailable",))
+        if not root.is_dir():
+            return AssetStoreInventory(errors=("<storage-root>:not-a-directory",))
+
+        files: list[StoredAsset] = []
+        temporary_paths: list[str] = []
+        unsafe_paths: list[str] = []
+        errors: list[str] = []
+
+        def record_walk_error(error: OSError) -> None:
+            errors.append(f"<walk>:{type(error).__name__}")
+
+        for current, directory_names, file_names in os.walk(
+            root,
+            topdown=True,
+            followlinks=False,
+            onerror=record_walk_error,
+        ):
+            current_path = Path(current)
+            safe_directories: list[str] = []
+            for directory_name in sorted(directory_names):
+                directory = current_path / directory_name
+                relative = directory.relative_to(root).as_posix()
+                if directory.is_symlink() or not directory.is_dir():
+                    unsafe_paths.append(relative)
+                else:
+                    safe_directories.append(directory_name)
+            directory_names[:] = safe_directories
+
+            for file_name in sorted(file_names):
+                candidate = current_path / file_name
+                relative = candidate.relative_to(root).as_posix()
+                if candidate.is_symlink():
+                    unsafe_paths.append(relative)
+                    continue
+                if file_name.startswith(".bdalpr-") and file_name.endswith(".part"):
+                    temporary_paths.append(relative)
+                    continue
+                try:
+                    safe_relative = normalize_relative_asset_path(relative)
+                    resolved = candidate.resolve(strict=True)
+                    if not resolved.is_relative_to(root) or not resolved.is_file():
+                        unsafe_paths.append(relative)
+                        continue
+                    before = resolved.stat()
+                    digest = hashlib.sha256()
+                    size_bytes = 0
+                    with resolved.open("rb") as source:
+                        for chunk in iter(lambda: source.read(_CHUNK_SIZE), b""):
+                            digest.update(chunk)
+                            size_bytes += len(chunk)
+                    after = resolved.stat()
+                    if (
+                        before.st_size != after.st_size
+                        or before.st_mtime_ns != after.st_mtime_ns
+                        or size_bytes != after.st_size
+                    ):
+                        errors.append(f"{relative}:changed-during-scan")
+                        continue
+                    files.append(
+                        StoredAsset(
+                            relative_path=safe_relative,
+                            sha256=digest.hexdigest(),
+                            size_bytes=size_bytes,
+                        )
+                    )
+                except (OSError, ValueError):
+                    errors.append(f"{relative}:unreadable-or-invalid")
+
+        return AssetStoreInventory(
+            files=tuple(files),
+            temporary_paths=tuple(temporary_paths),
+            unsafe_paths=tuple(unsafe_paths),
+            errors=tuple(errors),
+        )
 
     def remove_if_matches(self, relative_path: str, expected_sha256: str) -> bool:
         """Remove a stored file only when its current content matches the expected hash."""
