@@ -50,6 +50,8 @@ class MainWindow:
                 self._app_paths = app_paths or get_app_paths()
                 self._diagnostics_worker = None
                 self._close_after_diagnostics = False
+                self._close_after_live_task = False
+                self._live_recognition_page = None
                 self._stage_dialogs = []
                 self.setWindowTitle("BD-ALPR Autonomous Learning AI")
                 self.resize(1120, 760)
@@ -129,6 +131,8 @@ class MainWindow:
                 self._tabs.addTab(pipeline_page, "AI Pipeline")
 
                 live_page = create_live_recognition_page()
+                self._live_recognition_page = live_page
+                live_page.task_finished.connect(self._finish_close_if_idle)
                 self._tabs.addTab(live_page, "Live Recognition")
 
                 placeholders = (
@@ -295,8 +299,20 @@ class MainWindow:
                 self._diagnostics_button.setEnabled(True)
                 if worker is not None:
                     worker.deleteLater()
-                if self._close_after_diagnostics:
-                    self.close()
+                self._finish_close_if_idle()
+
+            def _finish_close_if_idle(self) -> None:
+                if not (self._close_after_diagnostics or self._close_after_live_task):
+                    return
+                diagnostics_worker = self._diagnostics_worker
+                if diagnostics_worker is not None and diagnostics_worker.isRunning():
+                    return
+                live_page = self._live_recognition_page
+                if live_page is not None and live_page.is_busy():
+                    return
+                self._close_after_diagnostics = False
+                self._close_after_live_task = False
+                self.close()
 
             def _apply_theme(self) -> None:
                 from PySide6.QtWidgets import QApplication
@@ -343,8 +359,12 @@ class MainWindow:
 
             def closeEvent(self, event) -> None:
                 worker = self._diagnostics_worker
-                if worker is not None and worker.isRunning():
-                    self._close_after_diagnostics = True
+                diagnostics_busy = worker is not None and worker.isRunning()
+                live_page = self._live_recognition_page
+                live_busy = live_page is not None and live_page.is_busy()
+                if diagnostics_busy or live_busy:
+                    self._close_after_diagnostics = diagnostics_busy
+                    self._close_after_live_task = live_busy
                     self.setEnabled(False)
                     event.ignore()
                     return
