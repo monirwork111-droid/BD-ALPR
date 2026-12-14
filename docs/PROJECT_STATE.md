@@ -2,7 +2,7 @@
 
 **Project:** BD-ALPR Autonomous Learning AI  
 **Active release target:** Windows 10/11 x64 EXE + MSI  
-**Current phase:** bounded deterministic video frame sampling, derived-frame persistence and authenticated API orchestration implemented; CI verification, desktop frame preview, real AI inference and installer acceptance remain open  
+**Current phase:** bounded video sampling, derived-frame persistence, authenticated API orchestration and desktop frame preview implemented; CI verification, real AI inference and installer acceptance remain open  
 **Last reviewed:** 2026-12-14
 
 ## Latest source and CI
@@ -23,7 +23,7 @@
 - Complete 14-stage report persistence validates canonical module ordering, unique stage indices, terminal statuses, bounded metrics/references and finite JSON payloads (512 KiB per stage). Stage rows, final run status/timestamps and `pipeline.report_persisted` audit event commit in one transaction.
 - Authenticated API endpoints now execute the dependency-aware PipelineRunner (`POST /api/v1/runs/{run_id}/execute`), persist complete reports (`POST /api/v1/runs/{run_id}/report`), list run history (`GET /api/v1/runs`) and retrieve full run/stage details (`GET /api/v1/runs/{run_id}`). Structured data, metrics, warnings and errors are returned.
 - The execution endpoint currently returns one `not_implemented` vehicle-detection stage and 13 dependency-blocked `skipped` stages with the default registry. It does not decode images or infer plates because trained detection/OCR handlers are not registered.
-- Managed asset storage with bounded streaming, SHA-256, path/symlink safety, atomic publication, media signature checks, Pillow still-image verification, PyAV AVI/MP4 container and first-frame decoding, pre-decode stream dimension checks, ingestion/reconciliation and explicit-approval hash-guarded cleanup. A deterministic AVI/MP4 frame sampler returns bounded PNG frame artifacts with frame indices, decoder timestamps when available and SHA-256. `VideoFramePersistenceService` now stores derived PNGs as provenance-linked media assets with content-addressed paths, byte limits and retry-safe reuse; The desktop can now invoke the authenticated sampling endpoint and display derived-frame metadata; actual image thumbnails/stage overlays and CI verification remain pending.
+- Managed asset storage with bounded streaming, SHA-256, path/symlink safety, atomic publication, media signature checks, Pillow still-image verification, PyAV AVI/MP4 container and first-frame decoding, pre-decode stream dimension checks, ingestion/reconciliation and explicit-approval hash-guarded cleanup. A deterministic AVI/MP4 frame sampler returns bounded PNG frame artifacts with frame indices, decoder timestamps when available and SHA-256. `VideoFramePersistenceService` stores derived PNGs as provenance-linked media assets with content-addressed paths, byte limits and retry-safe reuse. Authenticated API routes sample registered videos and stream hash/signature-verified image assets; Live Recognition can request sampling and preview selected stored frames. Stage overlays and CI verification remain pending.
 - Windows CI on Windows Server 2022/2025 and PostgreSQL 16 integration.
 - Initial 14-stage registry and typed pipeline result contracts, including dependency validation, failure isolation, confidence/quality bounds, timing, structured stage output and explicit `not_implemented` states. Authenticated module-catalogue API and desktop AI Pipeline table use the same registry. Only the rule-based Bangladesh plate-format validator is registered; upstream OCR and detection models are not.
 - Dataset/model manifest validation contracts, deterministic group-level split assignment, and bounded ZIP extraction with path/symlink/size/compression-ratio checks, expected SHA-256 verification and atomic publication. Full manifest parsing/import/export, signature verification and model compatibility enforcement remain pending.
@@ -69,7 +69,7 @@
 - Derived assets record source asset ID, frame index and decoder timestamp; content-addressed paths deduplicate identical frame bytes and make retries safe.
 - Enforced a total derived-byte budget and hash-guarded compensation if database registration fails. Each frame commits independently; partial batches are resumed by retry rather than represented as one atomic transaction.
 - Added tests for persistence, provenance, ordering, duplicate content, hash validation, size limits and cleanup after database failure.
-- The authenticated `POST /api/v1/assets/{asset_id}/sample-frames` endpoint now invokes bounded sampling and derived-frame persistence for registered AVI/MP4 assets. API tests cover authentication, sampler configuration and persisted asset metadata using a deterministic sampler stub; actual PyAV decoding is covered separately by video-sampling tests. Desktop preview, decoder wall-clock/memory limits and runner-backed CI verification remain pending.
+- The authenticated `POST /api/v1/assets/{asset_id}/sample-frames` endpoint now invokes bounded sampling and derived-frame persistence for registered AVI/MP4 assets. API tests cover authentication, sampler configuration and persisted asset metadata using a deterministic sampler stub; actual PyAV decoding is covered separately by video-sampling tests. Stage overlays, decoder wall-clock/memory limits and runner-backed CI verification remain pending.
 
 
 ## Authenticated video frame API milestone (CI pending)
@@ -78,7 +78,7 @@
 - The endpoint accepts only registered AVI/MP4 source assets, opens the managed source file read-only, and runs deterministic frame sampling in a worker thread.
 - Frame stride, maximum decoded frames and maximum sampled frames are bounded query parameters. The derived PNG frames are persisted through `VideoFramePersistenceService` and the response includes frame index, timestamp, asset ID, relative path, SHA-256, byte size and dimensions.
 - Added API tests for authentication, query propagation and database-visible derived asset registration using a deterministic sampler stub. These tests do not replace the PyAV decoder tests.
-- CI has not allocated runners for recent runs; no test-pass claim is made. Desktop preview, decoder wall-clock/memory limits and reproducible inference job tracking remain pending.
+- CI has not allocated runners for recent runs; no test-pass claim is made. Stage overlays, decoder wall-clock/memory limits and reproducible inference job tracking remain pending.
 
 
 ## Desktop video sampling workflow (CI pending)
