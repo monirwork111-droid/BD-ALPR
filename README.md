@@ -17,6 +17,7 @@ Latest verified Windows CI run 49186868651 passed on Windows Server 2022 and 202
 
 ## Documentation
 - [Windows release plan](docs/WINDOWS_RELEASE_PLAN.md)
+- [Windows desktop shell](docs/WINDOWS_DESKTOP_SHELL.md)
 - [Project state](docs/PROJECT_STATE.md)
 - [Requirements](docs/REQUIREMENTS.md)
 - [Requirement traceability](docs/REQUIREMENT_TRACEABILITY.md)
