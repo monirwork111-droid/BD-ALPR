@@ -126,7 +126,7 @@ Linux DEB/RPM/AppImage, macOS DMG/PKG, Docker/VPS/cloud, web hosting and mobile 
 - [x] Parse bounded model package JSON manifests with duplicate-key and unknown-field rejection.
 - [x] Validate typed model package metadata and safe declared artifact paths.
 - [x] Stream and verify model weights and optional training-state SHA-256 values with per-file size limits.
-- [ ] Verify model package signatures and trusted publisher identity.
+- [x] Verify model package Ed25519 signatures and trusted publisher identity (CI pending).
 - [x] Expose hash-verified registry version listing, active-version state, activation and rollback through authenticated API endpoints with append-only audit intent/outcome events (runtime hot-swap remains disabled; Windows CI verification pending).
 - [ ] Verify the new package verifier tests in a runner-backed Windows CI execution.
 
@@ -138,7 +138,8 @@ Linux DEB/RPM/AppImage, macOS DMG/PKG, Docker/VPS/cloud, web hosting and mobile 
 - [x] List and re-verify registered versions before exposing them to callers.
 - [x] Persist active model version and rollback history using atomic pointer replacement.
 - [x] Add rollback to the most recently active prior version, verifying its artifacts before activation.
-- [ ] Add trusted publisher signatures and license evidence review.
+- [x] Add trusted publisher signatures and signature revalidation across registry lifecycle (CI pending).
+- [ ] Add legal license evidence review.
 - [ ] Add cross-process locking, aggregate storage quotas, retention and crash-recovery cleanup.
 - [ ] Connect registry API to the Model Hub desktop UI with background workers and explicit confirmation for activation/rollback.
 - [ ] Add per-user RBAC and transactional audit/registry recovery; current API uses a shared local bearer identity and separate filesystem/database commits.
