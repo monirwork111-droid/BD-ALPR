@@ -481,12 +481,12 @@ def test_authenticated_reconciliation_report_is_read_only(tmp_path) -> None:
         assert response.status_code == 200, response.json()
         report = response.json()
         assert report["is_clean"] is False
-        assert report["orphaned_files_count"] == 1
-        assert report["orphaned_files"][0]["relative_path"] == orphan.relative_path
-        assert report["missing_files_count"] == 1
-        assert report["missing_files"][0]["relative_path"] == "missing/missing.jpg"
-        assert report["mismatched_files_count"] == 1
-        assert report["mismatched_files"][0]["relative_path"] == modified.relative_path
+        assert report["orphan_files_count"] == 1
+        assert report["orphan_files"][0]["relative_path"] == orphan.relative_path
+        assert report["missing_assets_count"] == 1
+        assert report["missing_assets"][0]["relative_path"] == "missing/missing.jpg"
+        assert report["hash_mismatches_count"] == 1
+        assert report["hash_mismatches"][0]["relative_path"] == modified.relative_path
 
         with store.open_asset(orphan.relative_path) as source:
             assert source.read() == b"orphan-data"
