@@ -883,6 +883,17 @@ def test_authenticated_video_frame_sampling_persists_derived_assets(
         assert payload["frames"][0]["frame_index"] == 0
         assert payload["frames"][0]["timestamp_ms"] == 0
         assert payload["frames"][0]["sha256"] == frame.sha256
+        assert payload["sampling"] == {
+            "frame_stride": 12,
+            "max_decoded_frames": 240,
+            "max_sampled_frames": 20,
+            "source_sha256": stored_video.sha256,
+        }
+        derived = next(
+            item for item in service.list_asset_metadata()
+            if item.id == payload["frames"][0]["asset_id"]
+        )
+        assert derived.id == payload["frames"][0]["asset_id"]
         assert calls == {
             "media_type": "video/mp4",
             "frame_stride": 12,
