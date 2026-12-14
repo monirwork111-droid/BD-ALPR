@@ -234,3 +234,79 @@ def test_registry_activation_rechecks_publisher_signature(model_api, tmp_path: P
 
     with pytest.raises(ModelRegistryError, match="signature verification failed"):
         registry.activate("vehicle-detector", "1.0.0")
+
+
+def _json_request(app, path: str, payload: dict, *, headers: dict[str, str] | None = None) -> httpx.Response:
+    async def run():
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            return await client.post(path, json=payload, headers=AUTH_HEADERS if headers is None else headers)
+    return asyncio.run(run())
+
+
+def test_publisher_key_inspection_requires_fingerprint_confirmation_before_trust(model_api) -> None:
+    app, _, models_root, _ = model_api
+    foreign_key = Ed25519PrivateKey.generate()
+    public_pem = foreign_key.public_key().public_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PublicFormat.SubjectPublicKeyInfo,
+    ).decode("ascii")
+    inspect = _json_request(
+        app,
+        "/api/v1/models/publishers/inspect",
+        {"publisher_id": "external-publisher", "public_key_pem": public_pem},
+    )
+    assert inspect.status_code == 200
+    inspected = inspect.json()
+    assert inspected["algorithm"] == "Ed25519"
+    assert inspected["trusted"] is False
+    assert len(inspected["key_id"]) == 64
+
+    denied = _json_request(
+        app,
+        "/api/v1/models/publishers/trust",
+        {
+            "publisher_id": "external-publisher",
+            "public_key_pem": public_pem,
+            "expected_key_id": inspected["key_id"],
+            "confirmed": False,
+        },
+    )
+    assert denied.status_code == 400
+
+    trusted = _json_request(
+        app,
+        "/api/v1/models/publishers/trust",
+        {
+            "publisher_id": "external-publisher",
+            "public_key_pem": public_pem,
+            "expected_key_id": inspected["key_id"],
+            "confirmed": True,
+        },
+    )
+    assert trusted.status_code == 201
+    assert trusted.json()["trusted"] is True
+    assert (models_root / "trusted_publishers" / f"{inspected['key_id']}.json").is_file()
+
+
+def test_publisher_key_trust_rejects_fingerprint_mismatch(model_api) -> None:
+    app, _, models_root, _ = model_api
+    foreign_key = Ed25519PrivateKey.generate()
+    public_pem = foreign_key.public_key().public_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PublicFormat.SubjectPublicKeyInfo,
+    ).decode("ascii")
+    response = _json_request(
+        app,
+        "/api/v1/models/publishers/trust",
+        {
+            "publisher_id": "external-publisher",
+            "public_key_pem": public_pem,
+            "expected_key_id": "0" * 64,
+            "confirmed": True,
+        },
+    )
+    assert response.status_code == 422
+    assert not list((models_root / "trusted_publishers").glob("*.json")) or len(
+        list((models_root / "trusted_publishers").glob("*.json"))
+    ) == 1
