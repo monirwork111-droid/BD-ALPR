@@ -127,3 +127,16 @@ Linux DEB/RPM/AppImage, macOS DMG/PKG, Docker/VPS/cloud, web hosting and mobile 
 - [ ] Verify model package signatures and trusted publisher identity.
 - [ ] Connect verified package installation to the Model Hub registry, version history and rollback workflow.
 - [ ] Verify the new package verifier tests in a runner-backed Windows CI execution.
+
+
+## Local model registry foundation
+
+- [x] Install verified model packages into immutable package/version directories using a staging copy and post-copy hash verification.
+- [x] Reject symlinks and non-regular files throughout registered package trees.
+- [x] List and re-verify registered versions before exposing them to callers.
+- [x] Persist active model version and rollback history using atomic pointer replacement.
+- [x] Add rollback to the most recently active prior version, verifying its artifacts before activation.
+- [ ] Add trusted publisher signatures and license evidence review.
+- [ ] Add cross-process locking, aggregate storage quotas, retention and crash-recovery cleanup.
+- [ ] Integrate registry with Model Hub UI, database audit events, permissions and inference runtime lifecycle.
+- [ ] Verify registry tests in a runner-backed Windows CI run.
