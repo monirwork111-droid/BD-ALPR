@@ -51,12 +51,12 @@ def _model_zip(path: Path, private_key: Ed25519PrivateKey, *, weights: bytes = b
     (staging / "manifest.json").write_bytes(manifest_bytes)
     (staging / "weights" / "model.onnx").write_bytes(weights)
     verified = verify_model_package(staging)
-    signature = private_key.sign(signature_message(verified, "test-publisher", key_id))
     public_key = private_key.public_key().public_bytes(
         encoding=serialization.Encoding.Raw,
         format=serialization.PublicFormat.Raw,
     )
     key_id = hashlib.sha256(public_key).hexdigest()
+    signature = private_key.sign(signature_message(verified, "test-publisher", key_id))
     envelope = {
         "algorithm": "Ed25519",
         "publisher_id": "test-publisher",
