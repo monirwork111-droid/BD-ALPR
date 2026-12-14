@@ -36,7 +36,7 @@
 
 ## Full product requirements still outstanding
 - Real independently trainable/evaluated models for all 14 ALPR stages, including model adapters, licensed representative datasets and measured metrics.
-- Image/video/camera ingestion and end-to-end inference.
+- Camera capture and end-to-end model-backed inference. Image/video file upload and persisted pipeline orchestration now exist, but model inference is not implemented and the new desktop integration is awaiting runner-backed CI verification.
 - Full 16-page dashboard and real-time operational analytics.
 - Dataset annotation/import, leakage-controlled splits, training queues, checkpoints, evaluation and model comparison.
 - Human review queue and verified-correction workflow; only trusted labels may enter training.
