@@ -3,6 +3,9 @@
 All notable project changes are recorded here. This project is under active development; entries do not imply a production release.
 
 ## 2026-12-14
+- Added authenticated streaming ZIP model import to the local API and Model Hub desktop page. Uploads are size-bounded; extraction reuses the hardened ZIP utility; model manifests and declared artifacts are verified; undeclared files, symlinks, traversal, excessive compression ratios and invalid hashes are rejected; verified packages are installed through the immutable registry. Temporary upload/extraction staging is removed on success and failure. Added API/client/Qt regression tests. Windows CI execution is pending.
+- Tightened model package verification to reject undeclared files and unreferenced symlinks, ensuring every retained non-manifest file is covered by the package schema and integrity verification. Added regression tests; Windows CI execution is pending.
+
 
 - Connected the Model & Dataset Hub desktop tab to authenticated model-registry version listing, integrity status, active-version display and explicit activation/rollback confirmation. All API calls run on a background QThread. Publisher signatures, legal license approval, package import, per-user RBAC, runtime hot-swap and CI verification remain pending.
 
