@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import re
+from datetime import UTC, datetime
 from collections.abc import Mapping, Sequence
 from decimal import Decimal
 from pathlib import PureWindowsPath
@@ -44,6 +46,7 @@ _STAGE_STATUSES = {
     "failed",
     "skipped",
     "review_required",
+    "not_implemented",
 }
 _REVIEW_DECISIONS = {"approve", "correct", "reject", "need_review"}
 _WINDOWS_RESERVED_NAMES = {
@@ -240,6 +243,131 @@ def record_stage_execution(
     session.add(stage)
     session.flush()
     return stage
+
+
+
+def persist_pipeline_report(
+    session: Session,
+    *,
+    run_id: UUID,
+    stages: Sequence[Mapping[str, Any]],
+) -> ProcessingRun:
+    """Persist all fourteen ordered stage results and finalize the run atomically."""
+    run = session.scalar(
+        select(ProcessingRun).where(ProcessingRun.id == run_id).with_for_update()
+    )
+    if run is None:
+        raise RecordNotFoundError("Processing run was not found.")
+    if run.status not in {"queued", "running"}:
+        raise RepositoryError("Only queued or running processing runs can be finalized.")
+    if session.scalar(
+        select(StageExecution.id).where(StageExecution.run_id == run_id).limit(1)
+    ) is not None:
+        raise RepositoryError("A processing report has already been persisted for this run.")
+    if len(stages) != 14:
+        raise RepositoryError("A complete pipeline report must contain exactly 14 stages.")
+
+    ordered = sorted(stages, key=lambda item: item.get("stage_index", -1))
+    expected_indices = list(range(14))
+    indices = [item.get("stage_index") for item in ordered]
+    keys = [item.get("module_key") for item in ordered]
+    if indices != expected_indices or len(set(keys)) != 14:
+        raise RepositoryError("Pipeline stages must have unique keys and indices 0 through 13.")
+
+    allowed_statuses = {
+        "completed",
+        "failed",
+        "skipped",
+        "review_required",
+        "not_implemented",
+    }
+    statuses: list[str] = []
+    for item in ordered:
+        stage_index = item.get("stage_index")
+        module_key = item.get("module_key")
+        stage_status = item.get("status")
+        if not isinstance(module_key, str) or not module_key.strip() or len(module_key) > 64:
+            raise RepositoryError("Pipeline stage module_key must contain 1–64 characters.")
+        if stage_status not in allowed_statuses:
+            raise RepositoryError("Final pipeline reports cannot contain pending or running stages.")
+        statuses.append(stage_status)
+
+        confidence = item.get("confidence")
+        quality = item.get("quality")
+        for metric_name, metric_value in (("confidence", confidence), ("quality", quality)):
+            if metric_value is not None and (
+                isinstance(metric_value, bool)
+                or not isinstance(metric_value, (int, float, Decimal))
+                or not 0 <= metric_value <= 1
+            ):
+                raise RepositoryError(f"{metric_name} must be a number between 0 and 1.")
+
+        processing_ms = item.get("processing_ms")
+        if processing_ms is not None and (type(processing_ms) is not int or processing_ms < 0):
+            raise RepositoryError("processing_ms must be a non-negative integer.")
+        for field_name, maximum in (("input_ref", 1024), ("output_ref", 1024), ("model_version", 128)):
+            value = item.get(field_name)
+            if value is not None and (not isinstance(value, str) or len(value) > maximum):
+                raise RepositoryError(f"{field_name} must be text up to {maximum} characters.")
+
+        warnings = item.get("warnings", [])
+        error = item.get("error")
+        data = item.get("data", {})
+        metrics = item.get("metrics", {})
+        if not isinstance(warnings, Sequence) or isinstance(warnings, (str, bytes)):
+            raise RepositoryError("Stage warnings must be a list.")
+        if not all(isinstance(value, str) for value in warnings):
+            raise RepositoryError("Stage warnings must contain text values.")
+        if error is not None and not isinstance(error, Mapping):
+            raise RepositoryError("Stage error must be an object.")
+        if not isinstance(data, Mapping) or not isinstance(metrics, Mapping):
+            raise RepositoryError("Stage data and metrics must be objects.")
+        try:
+            payload_json = json.dumps(
+                {"data": dict(data), "metrics": dict(metrics), "warnings": list(warnings), "error": dict(error) if error else None},
+                ensure_ascii=False,
+                allow_nan=False,
+                separators=(",", ":"),
+            )
+        except (TypeError, ValueError) as exc:
+            raise RepositoryError("Stage payload must contain finite JSON-compatible values.") from exc
+        if len(payload_json.encode("utf-8")) > 512 * 1024:
+            raise RepositoryError("Each stage payload must not exceed 512 KiB.")
+
+        session.add(
+            StageExecution(
+                run_id=run_id,
+                stage_index=stage_index,
+                module_key=module_key.strip(),
+                status=stage_status,
+                input_ref=item.get("input_ref"),
+                output_ref=item.get("output_ref"),
+                model_version=item.get("model_version"),
+                confidence=confidence,
+                quality=quality,
+                processing_ms=processing_ms,
+                warnings_json=[{"message": warning} for warning in warnings],
+                error_json=dict(error) if error is not None else None,
+                data_json=dict(data),
+                metrics_json=dict(metrics),
+            )
+        )
+
+    if all(value == "completed" for value in statuses):
+        run_status = "completed"
+    elif "review_required" in statuses:
+        run_status = "review_required"
+    elif "failed" in statuses:
+        run_status = "failed"
+    else:
+        run_status = "not_implemented"
+
+    now = datetime.now(UTC)
+    run.status = run_status
+    run.started_at = run.started_at or now
+    run.finished_at = now
+    session.flush()
+    return run
 
 
 def record_review_decision(
