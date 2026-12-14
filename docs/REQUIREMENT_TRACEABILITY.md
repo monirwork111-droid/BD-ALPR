@@ -48,3 +48,6 @@ A requirement may be marked TESTED only after its test has run successfully and 
 
 
 | PIPE-PERSIST-001 | migrations/versions/0002_pipeline_report_payloads.py; src/bdalpr/backend/models.py; src/bdalpr/backend/repositories.py; src/bdalpr/backend/services.py | tests/test_backend_migrations.py; tests/test_backend_models.py; tests/test_backend_services.py; tests/test_backend_api.py | Adds durable per-stage structured data/metrics, explicit not_implemented DB states, atomic 14-stage report persistence with run finalization and audit, and authenticated PipelineRunner execution, report submission and run list/detail API. Tests committed; CI runner has not yet executed them. PipelineRunner invocation and desktop Live Recognition integration remain pending. | IN PROGRESS |
+
+| STOR-VIDEO-001 | src/bdalpr/storage/ingestion.py; pyproject.toml backend extra | tests/test_video_ingestion.py | AVI/MP4 container format is checked against signature, stream dimensions are bounded before decode, first frame is decoded and validated, and decoder-derived width/height/duration are recorded. Tests committed; current GitHub Actions jobs fail before runner allocation, so execution is unverified. Full-frame decode, resource/time limits and malware scanning remain outstanding. | IN PROGRESS |
+
