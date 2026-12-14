@@ -119,7 +119,7 @@ class BangladeshPlateValidator:
             return _rejected_result("series number must be between 01 and 99.")
         if 1 <= int(series_ascii) <= 10:
             warnings.append("reserved_legacy_replacement_series")
-        if class_code in self._class_series_ranges:
+        if not 1 <= int(series_ascii) <= 10 and class_code in self._class_series_ranges:
             minimum, maximum = self._class_series_ranges[class_code]
             if not minimum <= int(series_ascii) <= maximum:
                 return _rejected_result(
