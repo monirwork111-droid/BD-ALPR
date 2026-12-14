@@ -54,3 +54,13 @@ All notable project changes are recorded here. This project is under active deve
 - Reconciled `docs/PROJECT_STATE.md` and `docs/WINDOWS_RELEASE_PLAN.md` with the verified Windows Server 2022 installer run: 147 passed, 2 skipped, Ruff passed, EXE/MSI lifecycle and MSI repair passed, and artifact upload succeeded. Corrected the MSI toolchain reference to WiX Toolset v5.
 - Retried Windows CI run 49210250062 and release run 49210250144. Both retries failed before runner allocation (`runner_id=0`, no runner name, no steps/logs); no new source-test result was produced. Pipeline, validator, hub, UI/API and upgrade tests remain unverified.
 - Next implementation milestone remains transactional persistence of complete pipeline reports and per-stage structured evidence, followed by validated image inference. This documentation update does not claim those features are implemented.
+
+
+## 2026-12-14 — transactional pipeline report persistence
+
+- Added Alembic migration `0002_pipeline_report_payloads` with durable per-stage structured data/metrics and explicit `not_implemented` status support.
+- Added canonical 14-stage report validation and atomic persistence of all stage rows, run terminal status/timestamps and the audit event.
+- Added authenticated API routes to submit complete pipeline reports, list recent processing runs and retrieve complete run/stage evidence.
+- Extended single-stage recording to persist structured data and metrics; bounded each stage's JSON payload to 512 KiB and reject non-finite JSON values.
+- Added migration, service and API tests for persistence, history, incomplete/duplicate report rejection and transaction rollback. These tests are committed but have not yet passed CI.
+- This milestone does not connect the PipelineRunner to the API, perform image inference or connect the desktop Live Recognition page. All 13 model handlers remain unimplemented; the Bangladesh format validator remains rule-based.
