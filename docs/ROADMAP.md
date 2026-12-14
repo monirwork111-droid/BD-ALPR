@@ -98,3 +98,17 @@ Linux DEB/RPM/AppImage, macOS DMG/PKG, Docker/VPS/cloud, web hosting and mobile 
 - [ ] Add and license-review a production inference backend and representative vehicle dataset.
 - [ ] Train/evaluate on leakage-controlled Bangladesh data and record precision, recall, mAP and latency.
 - [ ] Register the handler only after a real model package and runtime pass compatibility and acceptance tests.
+
+
+## Vehicle Detection — ONNX Runtime inference adapter
+
+- [x] Add a separately installable ONNX Runtime CPU inference extra for Windows x64.
+- [x] Implement manifest-declared RGB/NCHW letterbox preprocessing.
+- [x] Decode declared YOLOX-style objectness/class-probability output tensors.
+- [x] Add deterministic class-wise NMS and original-image coordinate restoration.
+- [x] Add CUDA provider initialization/execution fallback to CPU with recorded reason.
+- [x] Bound decoded image pixels, tensor candidate count, detections and ONNX thread pools.
+- [ ] Verify adapter tests and EXE/MSI packaging in a runner-backed Windows CI run.
+- [ ] Obtain a licensed Bangladesh vehicle dataset and a checkpoint with redistribution rights.
+- [ ] Train/evaluate a real detector, record mAP/precision/recall/latency and calibrate confidence.
+- [ ] Register the Vehicle Detection handler only after model and dataset acceptance.
