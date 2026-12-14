@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any, TypeVar
 from uuid import UUID
 
@@ -23,6 +24,17 @@ from bdalpr.backend.repositories import record_stage_execution as record_stage_e
 from bdalpr.backend.repositories import register_asset as register_asset_record
 
 Result = TypeVar("Result")
+
+
+@dataclass(frozen=True)
+class AssetMetadataSnapshot:
+    """Minimal immutable metadata used by read-only storage reconciliation."""
+
+    id: str
+    sha256: str
+    relative_path: str
+    size_bytes: int
+    media_type: str
 
 
 class BackendService:
@@ -174,6 +186,23 @@ class BackendService:
             return review, event
 
         return self._execute(operation)
+
+    def list_asset_metadata(self) -> tuple[AssetMetadataSnapshot, ...]:
+        """Read asset metadata without mutating or committing database state."""
+        with self._session_factory() as session:
+            records = session.scalars(
+                select(MediaAsset).order_by(MediaAsset.relative_path)
+            ).all()
+            return tuple(
+                AssetMetadataSnapshot(
+                    id=str(record.id),
+                    sha256=record.sha256,
+                    relative_path=record.relative_path,
+                    size_bytes=record.size_bytes,
+                    media_type=record.media_type,
+                )
+                for record in records
+            )
 
     def append_audit_event(
         self,
