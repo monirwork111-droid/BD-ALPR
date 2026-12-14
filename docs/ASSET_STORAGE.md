@@ -38,7 +38,7 @@ Use `AssetIngestionService(AssetStore(Path(<application data root> / "assets")),
 
 `AssetStore.scan()` inventories regular files, temporary `.part` files, symlink/unsafe paths and scan errors without creating a missing root or following links. `AssetReconciliationService.reconcile()` compares that inventory with database asset metadata and reports matching files, orphans, missing files, hash/size mismatches and scan warnings. It is strictly report-only: no files or database rows are modified or deleted.
 
-The authenticated `GET /api/v1/assets/reconciliation?limit=100` endpoint exposes the report with a bounded result limit of 1–500. There is no scheduled scan or explicit-approval cleanup workflow yet; the endpoint is report-only.
+The authenticated `GET /api/v1/assets/reconciliation?limit=100` endpoint exposes the report with a bounded result limit of 1–500. The report endpoint is read-only. Explicit cleanup is available through `POST /api/v1/assets/reconciliation/cleanup` and requires `approved: true`, a reason, an unregistered path and an exact SHA-256. Approval/completion/failure are audited. No scheduled or automatic deletion runs.
 
 ## Safety and limitations
 
@@ -48,8 +48,8 @@ The authenticated `GET /api/v1/assets/reconciliation?limit=100` endpoint exposes
 - Signature detection is not full media decoding or malware scanning. Corrupt/polyglot media and decompression bombs require further validation before production.
 - The authenticated `POST /api/v1/assets/upload?relative_path=...` endpoint accepts a raw request body, checks Content-Length when present and enforces the actual streamed byte count (2 GiB default). It spools through an 8 MiB memory threshold, then runs ingestion off the event loop. The metadata-only `POST /api/v1/assets` route remains available.
 - Client-supplied MIME type and dimensions are not accepted as verified metadata. Signature sniffing is not full decoder validation.
-- Automated orphan reconciliation, retention, deletion approvals, model/dataset package storage and encrypted backup/restore remain outstanding. When cleanup fails, the API returns the orphan's relative path, SHA-256 and size for manual reconciliation.
-- Run 49200600577 passed 129 tests, 2 optional skips and Ruff on Windows Server 2022/2025; AssetStore/ingestion/upload/reconciliation API tests passed. PostgreSQL 16 integration and PySide6 GUI smoke passed.
+- Scheduled orphan scans, trusted image/video decoding, retention, model/dataset package storage and encrypted backup/restore remain outstanding. Explicit-approval cleanup is implemented. When cleanup fails, the API returns the orphan's relative path, SHA-256 and size for manual reconciliation.
+- Run 49202199836 passed 145 tests, 3 optional skips and Ruff on Windows Server 2022/2025; upload, reconciliation, approved cleanup and token-store tests passed. PostgreSQL 16 integration and PySide6 GUI smoke passed.
 - Native Windows 10/11 filesystem acceptance remains outstanding.
 
 ## Tests
