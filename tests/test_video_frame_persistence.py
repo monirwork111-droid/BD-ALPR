@@ -58,9 +58,7 @@ def test_persists_frames_with_source_provenance_and_is_idempotent(tmp_path) -> N
     assert len(first) == len(second) == 1
     assert first[0].stored == second[0].stored
     assert first[0].asset.id == second[0].asset.id
-    assert first[0].stored.relative_path.endswith(
-        f"frame-0000000003-{frame.sha256[:16]}.png"
-    )
+    assert first[0].stored.relative_path.endswith(f"frame-{frame.sha256}.png")
     assert first[0].asset.metadata["asset_kind"] == "derived_video_frame"
     assert first[0].asset.metadata["source_asset_id"] == str(source_id)
     assert first[0].asset.metadata["frame_index"] == 3
@@ -110,3 +108,26 @@ def test_database_failure_removes_newly_written_frame(tmp_path) -> None:
 
     assert store.scan().files == ()
     assert store.scan().temporary_paths == ()
+
+
+
+def test_identical_frame_bytes_share_one_immutable_asset(tmp_path) -> None:
+    service = VideoFramePersistenceService(AssetStore(tmp_path / "assets"), FakeBackend())
+    source_id = uuid4()
+    original = png_frame(2, 80)
+    repeated = SampledVideoFrame(
+        frame_index=9,
+        timestamp_ms=360,
+        width=original.width,
+        height=original.height,
+        media_type=original.media_type,
+        sha256=original.sha256,
+        content=original.content,
+    )
+
+    result = service.persist(source_id, (original, repeated))
+
+    assert result[0].stored.relative_path == result[1].stored.relative_path
+    assert result[0].asset.id == result[1].asset.id
+    assert result[0].frame_index == 2
+    assert result[1].frame_index == 9
