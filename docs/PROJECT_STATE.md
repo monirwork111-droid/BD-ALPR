@@ -9,11 +9,11 @@
 Deliver one integrated Windows application through EXE and MSI. Both installers must install the same application version. Linux, macOS, Docker/cloud, web deployment and mobile targets are deferred until Windows release acceptance passes.
 
 ## Latest verified CI
-- GitHub Actions run 49199795441 (run 239) passed standard Windows test and lint jobs on Windows Server 2022 and 2025: 124 pytest tests passed, 2 optional tests skipped, and Ruff reported "All checks passed" on each runner.
+- GitHub Actions run 49200301363 (run 243) passed standard Windows test and lint jobs on Windows Server 2022 and 2025: 128 pytest tests passed, 2 optional tests skipped, and Ruff reported "All checks passed" on each runner.
 - Dedicated PySide6 GUI smoke passed 1/1 on both Windows Server 2022 and 2025.
 - PostgreSQL 16 integration passed using psycopg 3; it verifies connection, schema upgrade/table creation/downgrade and service-level asset/run/stage/review/audit transactions.
-- Run 239 verifies bearer-protected raw-body upload, size enforcement, media signature detection, no client-supplied dimensions, orphan reporting, AssetStore safety and PostgreSQL integration.
-- CI evidence: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49199795441
+- Run 243 verifies bearer-protected raw-body upload, size enforcement, media signature detection, no client-supplied dimensions, orphan reporting, read-only file inventory and database/filesystem reconciliation.
+- CI evidence: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49200301363
 
 ## Implemented foundation
 - Read-only host profile detection for OS family, architecture and environment.
@@ -37,9 +37,10 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - Transaction-scoped repository functions validate asset metadata/paths and create processing, stage, review and audit records. Repository functions flush but do not commit.
 - BackendService owns commit/rollback boundaries; review decisions and their audit event are written atomically.
 - PostgreSQL 16 CI verifies schema upgrade, table creation, service transactions and downgrade on a disposable database.
-- AssetStore supports bounded streaming writes, SHA-256 calculation, path containment, symlink rejection, no-overwrite atomic publication, safe reads and hash-guarded removal.
+- AssetStore supports bounded streaming writes, SHA-256 calculation, path containment, symlink rejection, no-overwrite atomic publication, safe reads, hash-guarded removal and read-only filesystem inventory.
 - AssetIngestionService detects JPEG/PNG/GIF/WebP/AVI/MP4 signatures, streams/hash-stores source media, registers metadata through BackendService and commits an asset audit event in the database transaction.
 - On database registration failure, ingestion attempts hash-guarded file cleanup; if cleanup fails or the hash changes, the API returns the orphan path/hash/size for manual reconciliation.
+- AssetReconciliationService compares file hashes/paths with database metadata and reports matching, orphaned, missing, mismatched, temporary and unsafe entries without deleting or changing anything.
 - Asset paths reject absolute paths, traversal, NUL/control characters, Windows reserved device names and ambiguous trailing dot/space segments.
 - Requirements, architecture, requirement traceability, security, dashboard and 14-module AI specifications are documented.
 
@@ -47,11 +48,12 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - Native Windows 10/11 client acceptance has not been performed. GUI and standard CI use Windows Server 2022/2025 runners.
 - Native physical Windows 10/11 hardware inventory has not been manually validated; CIM tests use mocked payloads.
 - CUDA, ROCm, Intel and CPU inference framework compatibility remains unverified. Executable discovery confirms only command presence/path.
-- Automated orphan reconciliation, full decoder validation and AssetStore integration with model/dataset lifecycle, retention and backup/restore are outstanding.
+- Reconciliation is currently a read-only service; no API/CLI trigger, scheduled scan or approved orphan-cleanup workflow is implemented.
+- Full decoder validation and AssetStore integration with model/dataset lifecycle, retention and backup/restore are outstanding.
 - API bearer token provisioning is environment-only; Windows Credential Manager integration and per-user identity/RBAC are outstanding.
 
 ## Not implemented
-- Automated orphan reconciliation, full decoder validation, per-camera quotas and model/dataset retention.
+- Reconciliation API/CLI, scheduled orphan scans and explicit-approval orphan cleanup; full decoder validation, per-camera quotas and model/dataset retention.
 - Windows Credential Manager integration, per-user authentication/authorization, RBAC, rate limiting and full read/query API endpoints.
 - Backup/restore, retention and recovery workflows.
 - Local PostgreSQL provisioning/lifecycle management for Windows.
@@ -63,7 +65,7 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - Clean Windows 10/11 x64 acceptance and release artifact verification.
 
 ## Next incomplete milestone
-1. Add automated orphan reconciliation, full media decoder validation and per-camera storage quotas.
+1. Expose read-only reconciliation through an authenticated API/CLI and add explicit-approval orphan cleanup; then implement full media decoder validation and per-camera quotas.
 2. Add persistent API token provisioning through Windows Credential Manager and design per-user identity/authorization.
 3. Implement backup/restore, retention and recovery with preflight validation and explicit approval before overwrite.
 4. Perform native Windows 10/11 x64 acceptance for permissions, settings, logs, diagnostics and API lifecycle.
