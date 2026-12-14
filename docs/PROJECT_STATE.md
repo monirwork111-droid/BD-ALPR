@@ -29,7 +29,7 @@
 - Windows CI on Windows Server 2022/2025 and PostgreSQL 16 integration.
 - Initial 14-stage registry and typed pipeline result contracts, including dependency validation, failure isolation, confidence/quality bounds, timing, structured stage output and explicit `not_implemented` states. Authenticated module-catalogue API and desktop AI Pipeline table use the same registry. Only the rule-based Bangladesh plate-format validator is registered; upstream OCR and detection models are not.
 - Added schema-v1 normalized-coordinate stage visualization evidence (canonical UUID image-asset reference + SHA-256, bounding boxes, polygons and keypoints), strict finite/range/bounds validation, and a Pillow overlay renderer. `StageResult` and API schemas reject visual evidence on failed, skipped and `not_implemented` stages. Repository transactions require the referenced UUID to resolve to a registered image asset with the same SHA-256 and require that asset to be the run's source image or carry source-video/source-asset derivation metadata linking it to the run. Live Recognition now selects stage evidence, fetches the registered image through the authenticated content endpoint, verifies its SHA-256 and renders the overlay on a QThread. No AI stage currently produces detections; the viewer is ready for model-produced evidence only.
-- Dataset/model manifest validation contracts, deterministic group-level split assignment, and bounded ZIP extraction with path/symlink/size/compression-ratio checks, expected SHA-256 verification and atomic publication. Full manifest parsing/import/export, signature verification and model compatibility enforcement remain pending.
+- Dataset/model manifest validation contracts, deterministic group-level split assignment, and bounded ZIP extraction with path/symlink/size/compression-ratio checks, expected SHA-256 verification and atomic publication. Full dataset manifest parsing/import/export and model compatibility enforcement remain pending; model package signatures are now implemented separately.
 - Conservative Bangladesh plate syntax parser based on Road Transport Rules 2022, Rule 36 and Schedules 6/7. Versioned catalogue includes all 72 official registration-area labels, 31 Bengali class symbols, explicit aliases and class-specific series bounds. Series 01–10, western digits, unknown areas/classes and historical/special layouts require review. It does not verify BRTA ownership or registration status.
 
 ## Windows packaging
@@ -44,7 +44,7 @@
 - Dataset annotation/import, leakage-controlled splits, training queues, checkpoints, evaluation and model comparison.
 - Human review queue and verified-correction workflow; only trusted labels may enter training.
 - Controlled learning, calibrated 95% approval policy, model promotion, history and rollback.
-- Universal model/dataset hub with package import/export, version registry, compatibility and signatures.
+- Universal model/dataset hub with dataset import/export, model export, compatibility, legal license evidence and full lifecycle integration.
 - Adaptive compute/runtime verification for CPU/GPU backends.
 - Per-user identity/RBAC, stronger secret lifecycle, audit, retention, encrypted backup/restore and recovery.
 - Windows 10/11 native clean-machine acceptance, installer upgrade/rollback verification and final release evidence.
@@ -154,7 +154,7 @@
 - Added `src/bdalpr/hub/model_package.py` to load a bounded UTF-8 JSON model manifest (1 MiB maximum), reject duplicate JSON keys and unknown fields, convert supported package formats and validate the typed manifest.
 - Added `verify_model_package` to reject unsafe, missing, non-regular and symlink artifact paths; stream SHA-256 for declared model weights and optional training-state files; enforce a 4 GiB default per-file limit; and return the verified digest map.
 - Added `tests/test_model_package.py` for valid packages, tampered weights, unsafe paths, duplicate/unknown manifest fields, optional training-state hashes, symlink rejection and file-size limits. These tests have not yet run successfully in Windows CI.
-- This is a verification library only. It does not authenticate package publishers, verify digital signatures, approve license rights, execute ONNX, connect to the desktop Model Hub, or register a production pipeline handler. A matching digest proves integrity relative to the manifest, not publisher identity.
+- The low-level verifier validates manifests and artifact hashes only; detached publisher authentication is provided by publisher_trust.py and enforced by the production API registry. Neither layer approves license rights, executes ONNX, or registers a production pipeline handler.
 - Documentation: `docs/MODEL_PACKAGE_VERIFICATION.md`.
 
 - Model package verifier source commit `6e1f0e891a93268bce498558cfb1ccf5f27f8931` triggered Windows CI run `49270602003` and release run `49270601999`. Both completed as failure, but every job returned `steps=null` and `logs_url=null`; no runner output or test/build logs are available. The package-verifier tests and installer rebuild are therefore unverified, not confirmed source failures.
@@ -165,7 +165,7 @@
 - Added `src/bdalpr/hub/model_registry.py` with immutable package-version installation, verify-before-copy and post-copy SHA-256 checks, full package-tree symlink/non-regular-file rejection, safe identifiers, version listing, active-version metadata, atomic activation pointer replacement and rollback history.
 - Exported `ModelRegistry`, `ModelActivation`, `RegisteredModelVersion` and `ModelRegistryError` from `bdalpr.hub`.
 - Added `tests/test_model_registry.py` for version installation/immutability, persisted activation, rollback, tampered artifact rejection, invalid identifiers, missing rollback and symlink rejection.
-- Registry is a local filesystem foundation only. It is not connected to the desktop Model Hub UI, database audit trail, permissions or runtime hot-swap; its lock coordinates threads in one process only. It does not authenticate publishers, verify signatures, establish license rights, or qualify a model for production. Aggregate package quota and cross-process locking remain future work.
+- The registry is connected to the desktop Model Hub and production API audit events. Production API instances require trusted Ed25519 signatures on install/list/activation/rollback. Per-user RBAC, runtime hot-swap, legal license approval, aggregate package quota and cross-process locking remain future work.
 - Documentation: `docs/MODEL_REGISTRY.md`.
 
 - Model registry source commit `429833bc9e8d0b809a64303d568d5e16f6f1b2fe` triggered Windows CI run `49272521074` and release run `49272521116`. Both completed with failure metadata; all jobs have `steps=null` and `logs_url=null`. Direct job-log retrieval returned GitHub `BlobNotFound` (404). Therefore registry tests and EXE/MSI rebuild remain unverified; this does not establish a code-level failure.
@@ -177,7 +177,7 @@
 
 - Added authenticated endpoints to list registered model versions and their persisted active/history state, activate a verified version and roll back to the prior version.
 - Every activation/rollback request and outcome is recorded as append-only audit events. The filesystem registry and PostgreSQL audit writes are separate commits; this is an audit trail, not a cross-resource atomic transaction.
-- The API explicitly reports publisher authentication as false and inference runtime reload as false. Hash verification proves package bytes match the manifest only; it does not authenticate the publisher, approve a license, execute the model, or load it into inference.
+- Model ZIP import now reports publisher authentication true only after Ed25519 verification against a locally trusted key; it continues to report license approval false and inference runtime reload false. Signature verification does not approve a license or execute/load the model.
 - The Model Hub desktop tab is not yet connected. Shared-token authentication is not per-user RBAC.
 - Latest source commit before this integration: 1765d1a8c15d7df769b6010e5d2843af6a96dbb1. Windows CI run 49272876839 and release run 49272876953 have failed metadata-only jobs (steps and log URLs were null); no test or installer output is available.
 
@@ -185,8 +185,8 @@
 ## Model Hub desktop UI integration (source committed; CI pending)
 - Added a desktop Model Hub page for registered version listing, active-version display, per-file hash count/integrity state, publisher-authentication disclosure, and explicit confirmation before activation/rollback.
 - The page uses the authenticated loopback API client and performs requests on a QThread; window shutdown waits for the page worker to finish.
-- This UI manages existing registry entries only. Package import/staging, signatures, legal license review, per-user RBAC, runtime hot-swap/model health checks, and cross-resource transaction recovery remain incomplete.
-- The UI states that hash verification is not publisher authentication and that activation does not reload inference.
+- This UI manages registry entries, authenticated ZIP import, and explicit fingerprint-confirmed publisher-key trust. Legal license review, per-user RBAC, runtime hot-swap/model health checks, and cross-resource transaction recovery remain incomplete.
+- The UI distinguishes SHA-256 integrity from Ed25519 publisher authentication, requires explicit confirmation against an out-of-band fingerprint before trusting a key, and states that activation does not reload inference.
 - Source implementation commit: `4b9cb51ab08e8e60bf8f19e5bd32da0db47599ef`; follow-up safety fixes: `397884e81a4473de197e0ceab1aa28572e6d04b1` and `f95e17f41457fc0968f963a5e568489d3892ee6a`. The follow-up keeps Qt widget reads on the UI thread and disables rollback unless history exists. CI run 49281979966/49281980043 failed with no runner steps/logs; current-source tests and installer remain unverified.
 
 
@@ -197,7 +197,7 @@
 - Model package verification now rejects undeclared files and unreferenced symlinks; only `manifest.json`, declared weights and optional declared training state are accepted. All retained model artifact bytes are therefore covered by manifest SHA-256 checks.
 - Upload and extraction staging use a temporary directory under the managed models root and are removed after success or failure. API records append-only import success/failure audit events; registry and audit persistence remain separate resources, so cross-resource crash recovery is not atomic.
 - Model Hub desktop page now offers ZIP selection and runs upload/import in its background QThread. Client streams file chunks and validates the response. Import sets the package ID but does not activate or execute the model.
-- API response explicitly reports publisher authentication false, license approval false and inference runtime reload false. Publisher signatures/trust, legal license review, runtime compatibility evaluation, RBAC, package quotas, cross-process locking, dataset import/export and model health checks remain incomplete.
+- API import requires and verifies a trusted Ed25519 signature; it reports publisher authentication true only after verification, while license approval and inference runtime reload remain false. Legal license review, runtime compatibility evaluation, RBAC, package quotas, cross-process locking, dataset import/export and model health checks remain incomplete.
 - Regression tests added: `tests/test_model_import_api.py`, expanded `tests/test_model_package.py`, `tests/test_desktop_api_client.py` and `tests/test_desktop_qt.py`. These are source tests only until a runner executes them successfully.
 - Source implementation commits: `8eed2db88c6a88b93b5f1d8aad7c82b3535692eb`, `01ad2c8782c46188bb5e39c74a12f6ac1ef136f6`, `afd82c454e0b2e1e4947e856b2315e68f17e22b`, `5088e74f645c11379389916ecad8f0542d8a1c13`, `1261896531ef54948455018c979cc64e4a679eb6`, `1e1201ba34e215caa45a3df6162157a22f1862f6`, `17d4a7f4822c682832e02fa8245091eefb3eb035`, `2cd088118c889c47b6be48da49e623101eb3c8a2`, `898a1f4f3cd0a67bd0c089c250e0a838649b0dc4`. Current-source CI/release evidence must be checked before claiming tests or installers passed.
 
