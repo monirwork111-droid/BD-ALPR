@@ -2,59 +2,55 @@
 
 **Project:** BD-ALPR Autonomous Learning AI  
 **Repository:** https://github.com/monirwork111-droid/BD-ALPR  
-**Current priority:** Windows 10/11 x64 EXE + MSI only  
-**Current implementation phase:** Foundation; Windows app and installers are not yet implemented  
+**Active release target:** Windows 10/11 x64 EXE + MSI only  
+**Current phase:** Windows foundation / CI stabilization  
 **Last reviewed:** 2026-12-14
 
 ## User-approved delivery priority
-The user explicitly prioritized completing Windows EXE/MSI first because of limited conversation time. Linux, macOS, Docker/cloud, web deployment and mobile clients are deferred until the Windows release is complete. Preserve one integrated product and shared core; EXE and MSI are two distribution formats for the same release.
+Deliver one integrated Windows application through EXE and MSI. Both installers must install the same application version. Linux, macOS, Docker/cloud, web deployment and mobile targets are deferred until Windows release acceptance passes.
 
-## Repository facts
-- Private repository; default branch: main.
-- Latest known commit before this scope update: 2b0d0d3cc15abf79277f9a4dfaf0b4989befd9d6.
-- Baseline CI run 49183604502 passed package installation, 2 pytest tests and Ruff.
-- Latest expanded tests/platform detection have been committed, but a passing CI result for the latest commit has not been verified.
+## Latest verified repository state
+- Latest main commit at review: 427a28afbacc18aad73249f4fb654f9be802a946 (test: make container probe mock platform independent).
+- Previous commit: d2b3b742cd3595d5ca506108e5d3258a00ca5236 isolates host path checks behind a helper.
+- Latest observed Windows CI for prior head 5813a29e55507e1e1547ef1be96a7f86c788b4b7, run 49185683149, failed on both windows-2022 and windows-2025.
+- Each runner collected 17 tests: 16 passed, 1 failed. Failure: test_linux_profile_detects_container; Windows Path string representation caused the test's POSIX path assertion to fail.
+- The implementation/test correction is committed in the two commits above. A CI run for the corrected head has not yet been observed; do not mark it tested until a fresh run passes.
+- Earlier baseline run 49183604502 passed package installation, 2 pytest tests and Ruff, but it predates expanded tests and is not evidence for the current head.
 
 ## Implemented foundation (not a completed application)
 - Read-only host profile detection for OS family, architecture, environment and installer-family hints.
-- Read-only system profile probes for OS/release, CPU, logical CPUs, best-effort RAM, storage and GPU candidates.
-- Mock-based unit tests have been added; latest passing status is unverified.
-- Requirements, architecture, traceability, security, dashboard and AI module specifications are documented.
+- Read-only system probes for OS/release, CPU, logical CPUs, best-effort RAM, storage and GPU candidates.
+- Mock-based tests for platform and system probes.
+- Requirements, architecture, traceability, security, dashboard and AI module specifications.
 
 ## Not implemented
-- Windows desktop application shell and backend/service orchestration.
-- Production database migrations and managed data/model storage.
-- Full Windows hardware/runtime/service/port detection.
-- Adaptive inference/training runtime.
-- Production implementations of the 14 AI modules.
-- Unified dashboard, training, datasets, human review and controlled learning.
-- EXE bootstrapper, MSI, offline installer, upgrade/repair/uninstall.
-- Clean Windows 10/11 installation and end-to-end acceptance tests.
-- Production signing and distribution pipeline.
+- Full Windows host probes for OS build, CPU/RAM, GPU/VRAM/driver, storage, runtimes, services and port conflicts.
+- Desktop shell, startup/shutdown lifecycle, settings, logs and health UI.
+- Backend orchestration, PostgreSQL data layer, safe migrations and managed media/model storage.
+- Backup/restore and recovery workflows.
+- Adaptive CPU/GPU inference and training runtime, job queue and checkpoints.
+- Production implementations of all 14 independent AI modules.
+- Dashboard, model/dataset hub, analytics, diagnostics, audit and human review.
+- Controlled learning, verified-correction gate, independent evaluation, approval, model versioning and rollback.
+- Windows EXE bootstrapper and MSI, offline install, prerequisites, upgrade/repair/uninstall.
+- Clean Windows 10/11 x64 acceptance and release artifact verification.
 
-## Windows-only work sequence
-1. Verify and stabilize Windows CI.
-2. Implement read-only Windows environment probes.
-3. Implement desktop shell and lifecycle.
-4. Implement backend, data storage and safe migrations.
-5. Implement AI runtime and 14-stage ALPR pipeline.
-6. Implement dashboard and human-review/training workflows.
-7. Package EXE/MSI with offline setup, upgrade, repair, rollback and uninstall.
-8. Run clean Windows 10/11 x64 acceptance tests and publish verified artifacts.
+## Next incomplete milestone
+1. Obtain a fresh Windows CI result for corrected head 427a28afbacc18aad73249f4fb654f9be802a946; fix any remaining failures and record passing evidence.
+2. Complete read-only Windows environment probes and tests.
+3. Continue in the Windows delivery order in docs/WINDOWS_RELEASE_PLAN.md.
 
-See docs/WINDOWS_RELEASE_PLAN.md for acceptance criteria.
-
-## Safety and verification rules
+## Safety and verification
 - Environment inspection is read-only by default.
 - Ask before privileged driver/runtime installation, firewall/security changes, destructive operations, data overwrite/restore, external uploads, public exposure or billable resources.
 - Back up before migrations and upgrades.
 - Never execute arbitrary code from imported model/dataset packages.
 - Never claim platform, GPU backend, module or release support until tested on the stated target.
-- Never mark a requirement TESTED without a recorded result.
+- Never mark a requirement TESTED without a recorded passing result.
 - Do not claim 95% accuracy from architecture alone; use calibrated metrics and human review.
 
 ## Development host limitation
-The supplied host is Ubuntu 26.04.1 x86_64 under WSL2, i5-3427U (2 cores/4 threads), 1.8 GiB RAM and about 65 GB free on the backing Windows C: volume. GPU status is unknown. This host is suitable for lightweight coding/tests, not full model training or production multi-service deployment. Do not confuse it with the separately mentioned Ubuntu 24.04 VM/server.
+The previously supplied host was Ubuntu 26.04.1 x86_64 under WSL2, i5-3427U (2 cores/4 threads), 1.8 GiB RAM and about 65 GB free on the backing Windows C: volume. It is suitable for lightweight coding/tests, not full model training or production multi-service deployment. Do not confuse it with the separately mentioned Ubuntu 24.04 VM/server.
 
 ## Deferred platforms
-Linux, macOS, Docker/cloud, web deployment and mobile companion apps remain in the long-term product architecture but are outside active implementation until Windows EXE/MSI passes its acceptance criteria.
+Linux, macOS, Docker/cloud, web deployment and mobile remain in long-term product architecture but are outside active implementation until Windows EXE/MSI acceptance criteria pass.
