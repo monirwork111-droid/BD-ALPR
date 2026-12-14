@@ -158,3 +158,12 @@
 - Documentation: `docs/MODEL_PACKAGE_VERIFICATION.md`.
 
 - Model package verifier source commit `6e1f0e891a93268bce498558cfb1ccf5f27f8931` triggered Windows CI run `49270602003` and release run `49270601999`. Both completed as failure, but every job returned `steps=null` and `logs_url=null`; no runner output or test/build logs are available. The package-verifier tests and installer rebuild are therefore unverified, not confirmed source failures.
+
+
+## Local model registry and rollback (CI pending)
+
+- Added `src/bdalpr/hub/model_registry.py` with immutable package-version installation, verify-before-copy and post-copy SHA-256 checks, full package-tree symlink/non-regular-file rejection, safe identifiers, version listing, active-version metadata, atomic activation pointer replacement and rollback history.
+- Exported `ModelRegistry`, `ModelActivation`, `RegisteredModelVersion` and `ModelRegistryError` from `bdalpr.hub`.
+- Added `tests/test_model_registry.py` for version installation/immutability, persisted activation, rollback, tampered artifact rejection, invalid identifiers, missing rollback and symlink rejection.
+- Registry is a local filesystem foundation only. It is not connected to the desktop Model Hub UI, database audit trail, permissions or runtime hot-swap; its lock coordinates threads in one process only. It does not authenticate publishers, verify signatures, establish license rights, or qualify a model for production. Aggregate package quota and cross-process locking remain future work.
+- Documentation: `docs/MODEL_REGISTRY.md`.
