@@ -118,3 +118,33 @@ def test_uuid_primary_keys_are_generated_by_the_model() -> None:
         size_bytes=1,
     )
     assert asset.id is not None
+
+
+
+def test_correct_review_decision_requires_corrected_plate() -> None:
+    engine = create_engine("sqlite+pysqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    try:
+        with Session(engine) as session:
+            asset = MediaAsset(
+                sha256="d" * 64,
+                relative_path="originals/asset-d.jpg",
+                media_type="image/jpeg",
+                size_bytes=10,
+            )
+            session.add(asset)
+            session.flush()
+            run = ProcessingRun(asset_id=asset.id, pipeline_version="0.1.0")
+            session.add(run)
+            session.flush()
+            session.add(
+                ReviewDecision(
+                    run_id=run.id,
+                    decision="correct",
+                    reviewer_id="reviewer-test",
+                )
+            )
+            with pytest.raises(IntegrityError):
+                session.flush()
+    finally:
+        engine.dispose()
