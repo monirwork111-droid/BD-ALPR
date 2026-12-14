@@ -16,6 +16,8 @@ Statuses: NOT STARTED, IN PROGRESS, IMPLEMENTED, TESTED, BLOCKED, NOT APPLICABLE
 - ENV-001c: Discover GPU candidates using available read-only OS utilities and clearly label vendor/backend candidates as unverified.
 - ENV-001d: Collect GPU model, driver, and VRAM details where reliable system utilities expose them; unsupported fields remain unknown.
 - ENV-001e: Verify CUDA, ROCm, Apple MPS, Intel backend, and CPU runtime compatibility separately from hardware discovery.
+- ENV-001g: Inventory relevant runtime/tool executables by presence and path without treating availability as framework compatibility.
+- ENV-001h: Inventory selected Windows service states and TCP listening endpoints; report conflicts only against explicitly configured application-required ports. Probes must remain read-only.
 - ENV-002: Provide online and offline installation paths where technically supported.
 - COMPUTE-001: Select supported CUDA, ROCm, Apple MPS, Intel backend, or CPU fallback only after compatibility checks.
 - COMPUTE-002: Adapt batch size, workers, precision, and resource use to available hardware.
