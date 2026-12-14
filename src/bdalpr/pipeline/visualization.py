@@ -10,6 +10,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from math import isfinite
 from typing import Any
+from uuid import UUID
 
 
 
@@ -112,14 +113,18 @@ class StageVisualization:
         }
 
 
-def render_stage_overlay(image: Image.Image, visualization: StageVisualization) -> Image.Image:
-    """Return a copy with normalized boxes, polygons and keypoints drawn over it."""
+def render_stage_overlay(
+    image: Any, visualization: StageVisualization, *, image_sha256: str
+) -> Any:
+    """Return a copy with overlays after matching the fetched asset hash to evidence."""
     try:
         from PIL import Image, ImageDraw
     except ImportError as exc:
         raise RuntimeError("Pillow is required to render stage overlays.") from exc
     if not isinstance(image, Image.Image):
         raise TypeError("image must be a Pillow Image.")
+    if image_sha256 != visualization.image_sha256:
+        raise VisualizationValidationError("Preview image SHA-256 does not match stage evidence.")
     base = image.convert("RGB").copy()
     width, height = base.size
     if width <= 0 or height <= 0:
