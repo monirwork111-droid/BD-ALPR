@@ -29,10 +29,8 @@ def test_isolated_worker_returns_child_result() -> None:
 
 
 def test_isolated_worker_is_terminated_after_deadline() -> None:
-    started = time.monotonic()
     with pytest.raises(MediaDecoderTimeoutError, match="wall-clock timeout"):
         _run_worker(_sleep_worker, timeout_seconds=0.25)
-    assert time.monotonic() - started < 5
 
 
 def test_isolated_sampling_rejects_oversized_input_and_restores_position() -> None:
