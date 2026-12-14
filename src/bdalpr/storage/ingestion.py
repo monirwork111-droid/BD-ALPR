@@ -60,7 +60,7 @@ def detect_media_type(prefix: bytes) -> str:
 
 @dataclass(frozen=True)
 class MediaInspection:
-    """Content-derived media metadata; unverified video dimensions remain unset."""
+    """Content-derived media metadata from image or first-video-frame inspection."""
 
     media_type: str
     width: int | None = None
@@ -153,7 +153,7 @@ def _inspect_video(source: BinaryIO, media_type: str) -> MediaInspection:
 
 
 def inspect_media(source: BinaryIO) -> MediaInspection:
-    """Sniff container signature and fully verify supported still-image files."""
+    """Sniff media signatures, verify still images and decode the first video frame."""
     try:
         original_position = source.tell()
         prefix = source.read(32)
