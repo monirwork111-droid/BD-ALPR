@@ -96,15 +96,28 @@ Repository functions flush but never commit. The caller owns the SQLAlchemy tran
 
 The service-level `AssetIngestionService` connects AssetStore with BackendService metadata registration. It sniffs JPEG/PNG/GIF/WebP/AVI/MP4 signatures, streams and hashes the file, then commits metadata and the `asset.registered` audit event. On database failure it attempts hash-guarded file cleanup; if cleanup fails or the file hash changed, it raises `AssetIngestionError`. The upload API returns the orphan's relative path, SHA-256 and size so it can be reconciled. The authenticated `POST /api/v1/assets/upload` route exposes this saga; `POST /api/v1/assets` remains metadata-only. Automated orphan reconciliation, full decoder validation, retention and model/dataset storage remain outstanding.
 
+## Read-only asset reconciliation
+
+`AssetStore.scan()` produces a read-only inventory of regular files, temporary `.part` files, symlink/unsafe paths and scan errors. It does not create a missing root, follow symlinks, delete files or mutate database state.
+
+`AssetReconciliationService.reconcile()` compares the inventory with `BackendService.list_asset_metadata()` and reports:
+- Matching file/database records.
+- Orphan files with no database metadata.
+- Database records whose files are missing.
+- SHA-256 or size mismatches.
+- Temporary files, unsafe paths and scan errors.
+
+The report is diagnostic only. No automatic deletion or repair is performed. A protected API/CLI entry point and explicit-approval cleanup workflow remain outstanding.
+
 ## Verification evidence
 
-GitHub Actions run 49199795441 passed:
-- Windows Server 2022 and 2025: 124 tests passed, 2 optional tests skipped, Ruff passed on each runner.
+GitHub Actions run 49200301363 passed:
+- Windows Server 2022 and 2025: 128 tests passed, 2 optional tests skipped, Ruff passed on each runner.
 - PySide6 desktop smoke: 1/1 passed on each Windows runner.
 - PostgreSQL 16 integration: connection, schema upgrade/table verification/downgrade and service-level asset/run/stage/review/audit transactions passed.
-- API bearer-token allow/deny, bounded raw-body upload, signature detection, no client-supplied dimensions, AssetStore path/write safety and orphan-reporting tests passed.
+- API bearer-token allow/deny, bounded raw-body upload, signature detection, no client-supplied dimensions, AssetStore path/write safety, ingestion compensation/orphan reporting and read-only reconciliation tests passed.
 
-Workflow: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49199795441
+Workflow: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49200301363
 
 ## Remaining limitations and next work
 
@@ -116,7 +129,7 @@ Workflow: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49199795441
 - PostgreSQL CI is infrastructure testing only; it does not make Linux a supported application delivery target.
 
 Next:
-1. Add automated orphan reconciliation and full media decoder validation, then integrate retention policies.
+1. Expose read-only reconciliation through an authenticated API/CLI, then add explicit-approval orphan cleanup and full media decoder validation.
 2. Add Windows Credential Manager provisioning and per-user identity/authorization.
 3. Add managed model/dataset storage, retention and encrypted backup/restore with preflight checks.
 4. Decide and test the Windows local PostgreSQL provisioning/lifecycle model before packaging it in EXE/MSI.
