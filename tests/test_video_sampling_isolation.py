@@ -46,3 +46,14 @@ def test_isolated_sampling_rejects_oversized_input_and_restores_position() -> No
             max_input_bytes=4,
         )
     assert source.tell() == 3
+
+
+@pytest.mark.skipif(__import__("os").name != "nt", reason="Windows Job Objects are Windows-only")
+def test_windows_worker_is_assigned_to_memory_limited_job() -> None:
+    from bdalpr.storage.video_sampling_isolated import DEFAULT_VIDEO_WORKER_MEMORY_LIMIT_BYTES
+
+    assert _run_worker(
+        _return_worker,
+        timeout_seconds=5,
+        memory_limit_bytes=DEFAULT_VIDEO_WORKER_MEMORY_LIMIT_BYTES,
+    ) == ("ok", "worker-result")
