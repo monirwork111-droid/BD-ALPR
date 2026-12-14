@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import multiprocessing
+import time
 from multiprocessing.connection import Connection
 from typing import Any, BinaryIO
 
@@ -54,6 +55,7 @@ def _run_worker(
     if timeout_seconds <= 0 or timeout_seconds == float("inf") or timeout_seconds != timeout_seconds:
         raise ValueError("timeout_seconds must be a positive finite number.")
 
+    deadline = time.monotonic() + float(timeout_seconds)
     context = multiprocessing.get_context("spawn")
     parent_connection, child_connection = context.Pipe(duplex=True)
     process = context.Process(target=target, args=(child_connection,), daemon=True)
@@ -62,7 +64,8 @@ def _run_worker(
         child_connection.close()
         if message is not None:
             parent_connection.send(message)
-        if not parent_connection.poll(float(timeout_seconds)):
+        remaining = max(0.0, deadline - time.monotonic())
+        if not parent_connection.poll(remaining):
             process.terminate()
             process.join(timeout=3)
             if process.is_alive():
