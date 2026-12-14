@@ -93,8 +93,14 @@ class OnnxRuntimeYoloXPredictor:
     ) -> None:
         if requested_device not in {"auto", "cpu", "cuda"}:
             raise VehicleDetectionError("requested_device must be auto, cpu or cuda.")
-        if manifest.format is not PackageFormat.ONNX or manifest.runtime != "onnxruntime":
-            raise VehicleDetectionError("ONNX Runtime adapter requires an ONNX/onnxruntime manifest.")
+        if (
+            manifest.format is not PackageFormat.ONNX
+            or manifest.runtime != "onnxruntime"
+            or manifest.architecture != "yolox"
+        ):
+            raise VehicleDetectionError(
+                "Adapter requires an ONNX/onnxruntime manifest with architecture='yolox'."
+            )
         input_schema = manifest.input_schema
         output_schema = manifest.output_schema
         preprocessing = manifest.preprocessing
@@ -112,14 +118,14 @@ class OnnxRuntimeYoloXPredictor:
             raise VehicleDetectionError("Model input_schema must declare width/height from 32 to 4096.")
         if input_schema.get("layout") != "NCHW" or input_schema.get("dtype") != "float32":
             raise VehicleDetectionError("Only float32 NCHW ONNX model inputs are supported.")
-        if input_schema.get("color", "RGB") != "RGB":
-            raise VehicleDetectionError("Only RGB model inputs are supported.")
+        if input_schema.get("color") != "RGB":
+            raise VehicleDetectionError("input_schema.color must be RGB.")
         if preprocessing.get("normalization") != "zero_to_one":
             raise VehicleDetectionError("Preprocessing must declare normalization='zero_to_one'.")
         if preprocessing.get("resize") != "letterbox":
             raise VehicleDetectionError("Preprocessing must declare resize='letterbox'.")
-        if preprocessing.get("letterbox_value", 114) != 114:
-            raise VehicleDetectionError("Only letterbox_value=114 is supported.")
+        if preprocessing.get("letterbox_value") != 114:
+            raise VehicleDetectionError("preprocessing.letterbox_value must be 114.")
         if output_schema.get("tensor_format") != "yolox_decoded":
             raise VehicleDetectionError("Output tensor_format must be 'yolox_decoded'.")
         if output_schema.get("tensor_coordinate_space") != "letterboxed_pixels":
