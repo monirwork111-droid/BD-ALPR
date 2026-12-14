@@ -74,10 +74,10 @@ jobs:
           if (-not (Test-Path $iscc)) { throw "Inno Setup compiler not found: $iscc" }
           & $iscc "/DAppVersion=$env:APP_VERSION" "packaging/BD-ALPR.iss"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Install WiX Toolset and build MSI
+      - name: Install WiX Toolset v5 and build MSI
         shell: pwsh
         run: |
-          dotnet tool install --global wix --version 4.0.5
+          dotnet tool install --global wix --version 5.0.2
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $env:PATH += ";$env:USERPROFILE\.dotnet\tools"
           wix build -arch x64 -d AppVersion=$env:APP_VERSION -d PublishDir="$((Resolve-Path 'dist/app/BD-ALPR').Path)" -o "dist/installer/BD-ALPR-$env:APP_VERSION-x64.msi" packaging/Product.wxs
