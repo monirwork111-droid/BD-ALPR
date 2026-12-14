@@ -3,8 +3,8 @@ from uuid import uuid4
 
 import httpx
 from sqlalchemy import create_engine, func, select
-from sqlalchemy.pool import StaticPool
 from sqlalchemy.orm import Session
+from sqlalchemy.pool import StaticPool
 
 from bdalpr.backend.api import create_app
 from bdalpr.backend.database import create_session_factory
