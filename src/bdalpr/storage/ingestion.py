@@ -165,8 +165,10 @@ def inspect_media(source: BinaryIO) -> MediaInspection:
     expected_format = _IMAGE_FORMATS.get(media_type)
     if expected_format is None:
         if media_type in _VIDEO_FORMATS:
+            from bdalpr.storage.video_sampling_isolated import inspect_video_isolated
+
             try:
-                return _inspect_video(source, media_type)
+                return inspect_video_isolated(source, media_type)
             finally:
                 source.seek(original_position)
         return MediaInspection(media_type=media_type)

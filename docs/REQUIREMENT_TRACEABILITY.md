@@ -99,3 +99,6 @@ A requirement may be marked TESTED only after its test has run successfully and 
 
 
 | MEDIA-DEC-001 | `src/bdalpr/storage/video_sampling_isolated.py`; authenticated `POST /api/v1/assets/{asset_id}/sample-frames` | `tests/test_video_sampling_isolation.py`; updated API sampling integration test | Spawned decoder process, 512 MiB input snapshot ceiling, parent-enforced 20-second default timeout, terminate/kill escalation and Windows Job Object kill-on-close with a 2 GiB per-process memory ceiling. Source stream position restored. Tests committed; runner execution pending. Upload-time first-frame inspection remains in-process. | IN PROGRESS |
+
+
+| MEDIA-DEC-002 | `src/bdalpr/storage/ingestion.py`; `src/bdalpr/storage/video_sampling_isolated.py`; authenticated asset upload ingestion | `tests/test_video_ingestion.py` | AVI/MP4 upload-time first-frame validation now delegates to the spawned worker; 512 MiB input ceiling, 20-second deadline, Windows Job Object memory limit, timeout 504 and worker-failure 503 mapping. Regression tests added for worker routing, input bound, stream-position restoration and timeout propagation. PR branch only; runner-backed verification pending. | IN PROGRESS |

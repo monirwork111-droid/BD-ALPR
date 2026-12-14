@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-14 — isolated upload-time video inspection
+
+- Routed AVI/MP4 first-frame inspection during asset ingestion through the spawned decoder worker used by frame sampling. The worker uses a 512 MiB input snapshot ceiling, 20-second wall-clock deadline, terminate/kill cleanup and Windows Job Object 2 GiB per-process memory limit. Added API timeout/worker-failure responses and regression tests for isolated routing, input bounds, stream-position restoration and timeout propagation. Changes are on PR #4 branch; CI verification is pending.
+
+
 ## 2026-12-14 — isolated decoder CI attempt
 
 - PR #4 Windows CI run 49315087005 and its failed-job retry both ended without runner steps or downloadable logs; direct log retrieval returned BlobNotFound. Test outcomes remain unknown. The Windows EXE/MSI release workflow is not configured for pull requests and was not run.

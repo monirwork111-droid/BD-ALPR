@@ -243,6 +243,24 @@ def create_app(
     ) -> JSONResponse:
         return JSONResponse(status_code=503, content={"detail": str(exc)})
 
+    @app.exception_handler(MediaDecoderTimeoutError)
+    async def media_decoder_timeout_handler(
+        request: Request, exc: MediaDecoderTimeoutError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=504,
+            content={"detail": "Video inspection exceeded its time limit."},
+        )
+
+    @app.exception_handler(MediaDecoderWorkerError)
+    async def media_decoder_worker_error_handler(
+        request: Request, exc: MediaDecoderWorkerError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=503,
+            content={"detail": "The isolated video inspection worker failed safely."},
+        )
+
     @app.exception_handler(AssetIngestionError)
     async def asset_ingestion_error_handler(
         request: Request, exc: AssetIngestionError

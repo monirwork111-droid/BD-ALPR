@@ -48,6 +48,25 @@ def _decoder_worker(connection: Connection) -> None:
 
 
 
+def _inspection_worker(connection: Connection) -> None:
+    """Validate a video's container and first frame in an isolated process."""
+    try:
+        payload, media_type = connection.recv()
+        import io
+
+        from bdalpr.storage.ingestion import _inspect_video
+
+        inspection = _inspect_video(io.BytesIO(payload), media_type)
+        connection.send(("ok", inspection))
+    except BaseException as exc:
+        try:
+            connection.send(("error", type(exc).__name__, str(exc)[:500]))
+        except (BrokenPipeError, EOFError, OSError):
+            pass
+    finally:
+        connection.close()
+
+
 def _assign_windows_job(
     process_id: int,
     memory_limit_bytes: int,
@@ -277,3 +296,49 @@ def sample_video_frames_isolated(
             raise ValueError(detail)
         raise MediaDecoderWorkerError(f"{name}: {detail}")
     raise MediaDecoderWorkerError("Video decoder returned an invalid response.")
+
+
+
+def inspect_video_isolated(
+    source: BinaryIO,
+    media_type: str,
+    *,
+    timeout_seconds: float = DEFAULT_VIDEO_DECODE_TIMEOUT_SECONDS,
+    max_input_bytes: int = DEFAULT_MAX_VIDEO_INPUT_BYTES,
+) -> Any:
+    """Inspect the first video frame in a spawned worker with bounded input."""
+    if type(max_input_bytes) is not int or max_input_bytes <= 0:
+        raise ValueError("max_input_bytes must be a positive integer.")
+    try:
+        original_position = source.tell()
+        source.seek(original_position)
+        payload = source.read(max_input_bytes + 1)
+    except (AttributeError, OSError) as exc:
+        raise ValueError("Video source must be a seekable binary stream.") from exc
+    finally:
+        if "original_position" in locals():
+            source.seek(original_position)
+    if len(payload) > max_input_bytes:
+        raise UnsupportedMediaTypeError(
+            "Video source exceeds the isolated decoder input-byte limit."
+        )
+
+    result = _run_worker(
+        _inspection_worker,
+        message=(payload, media_type),
+        timeout_seconds=timeout_seconds,
+    )
+    if not isinstance(result, tuple) or not result:
+        raise MediaDecoderWorkerError("Video inspection worker returned an invalid response.")
+    if result[0] == "ok" and len(result) == 2:
+        return result[1]
+    if result[0] == "error" and len(result) == 3:
+        name, detail = result[1], result[2]
+        if name == "UnsupportedMediaTypeError":
+            raise UnsupportedMediaTypeError(detail)
+        if name == "MediaDecoderUnavailableError":
+            raise MediaDecoderUnavailableError(detail)
+        if name == "ValueError":
+            raise ValueError(detail)
+        raise MediaDecoderWorkerError(f"{name}: {detail}")
+    raise MediaDecoderWorkerError("Video inspection worker returned an invalid response.")

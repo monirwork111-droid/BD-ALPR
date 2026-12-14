@@ -139,3 +139,47 @@ def test_video_decoder_is_required_for_video_ingestion(monkeypatch) -> None:
 
     with pytest.raises(MediaDecoderUnavailableError, match="PyAV"):
         inspect_media(io.BytesIO(b"RIFF0000AVI " + b"payload"))
+
+
+
+def test_inspect_media_uses_isolated_video_worker_and_restores_position(monkeypatch) -> None:
+    from bdalpr.storage import video_sampling_isolated as isolated
+    from bdalpr.storage.ingestion import MediaInspection
+
+    expected = MediaInspection("video/mp4", width=640, height=360, duration_ms=5000)
+
+    def fake_run_worker(target, *, message, timeout_seconds, **kwargs):
+        assert target is isolated._inspection_worker
+        assert message == (b"\\x00\\x00\\x00\\x18ftypisomvideo", "video/mp4")
+        assert timeout_seconds == isolated.DEFAULT_VIDEO_DECODE_TIMEOUT_SECONDS
+        return ("ok", expected)
+
+    monkeypatch.setattr(isolated, "_run_worker", fake_run_worker)
+    source = io.BytesIO(b"\\x00\\x00\\x00\\x18ftypisomvideo")
+    source.seek(2)
+
+    result = inspect_media(source)
+
+    assert result == expected
+    assert source.tell() == 2
+
+
+def test_isolated_video_inspection_rejects_oversized_input(monkeypatch) -> None:
+    from bdalpr.storage.video_sampling_isolated import inspect_video_isolated
+
+    source = io.BytesIO(b"video-payload")
+    source.seek(4)
+    with pytest.raises(UnsupportedMediaTypeError, match="input-byte limit"):
+        inspect_video_isolated(source, "video/mp4", max_input_bytes=5)
+    assert source.tell() == 4
+
+
+def test_isolated_video_inspection_preserves_timeout(monkeypatch) -> None:
+    from bdalpr.storage import video_sampling_isolated as isolated
+
+    def timeout(*args, **kwargs):
+        raise isolated.MediaDecoderTimeoutError("deadline")
+
+    monkeypatch.setattr(isolated, "_run_worker", timeout)
+    with pytest.raises(isolated.MediaDecoderTimeoutError, match="deadline"):
+        isolated.inspect_video_isolated(io.BytesIO(b"video"), "video/mp4")
