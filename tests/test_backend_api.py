@@ -2,6 +2,7 @@ import asyncio
 import hashlib
 import io
 import uuid
+from types import SimpleNamespace
 
 import httpx
 import pytest
@@ -22,6 +23,7 @@ from bdalpr.backend.models import (
 )
 from bdalpr.backend.services import BackendService
 from bdalpr.storage.asset_store import AssetStorageError, AssetStore
+from bdalpr.storage.video_sampling import SampledVideoFrame
 
 
 def make_test_image(size: tuple[int, int] = (20, 10), image_format: str = "JPEG") -> bytes:
@@ -822,5 +824,90 @@ def test_execute_endpoint_runs_registered_stages_and_persists_honest_missing_mod
         assert stages[0]["error"]["code"] == "not_implemented"
         with Session(engine) as session:
             assert session.scalar(select(func.count()).select_from(StageExecution)) == 14
+    finally:
+        engine.dispose()
+
+
+
+def test_authenticated_video_frame_sampling_persists_derived_assets(
+    tmp_path, monkeypatch
+) -> None:
+    from bdalpr.backend import api as api_module
+
+    engine, service = create_test_backend()
+    store = AssetStore(tmp_path / "assets")
+    video_bytes = b"\x00\x00\x00\x18ftypmp42" + (b"video-data" * 8)
+    stored_video = store.store_bytes("incoming/source.mp4", video_bytes)
+    source_asset = service.register_asset(
+        sha256=stored_video.sha256,
+        relative_path=stored_video.relative_path,
+        media_type="video/mp4",
+        size_bytes=stored_video.size_bytes,
+        duration_ms=1000,
+    )
+
+    frame_bytes = make_test_image((16, 12), "PNG")
+    frame = SampledVideoFrame(
+        frame_index=0,
+        timestamp_ms=0,
+        width=16,
+        height=12,
+        media_type="image/png",
+        sha256=hashlib.sha256(frame_bytes).hexdigest(),
+        content=frame_bytes,
+    )
+    calls = {}
+
+    def fake_sampler(source, media_type, **kwargs):
+        calls["media_type"] = media_type
+        calls.update(kwargs)
+        assert source.read() == video_bytes
+        return (frame,)
+
+    monkeypatch.setattr(api_module, "sample_video_frames", fake_sampler)
+    app = create_app(backend_service=service, api_token=API_TOKEN, asset_store=store)
+    try:
+        response = request_response(
+            app,
+            f"/api/v1/assets/{source_asset.id}/sample-frames",
+            method="POST",
+            params={
+                "frame_stride": 12,
+                "max_decoded_frames": 240,
+                "max_sampled_frames": 20,
+            },
+        )
+        assert response.status_code == 201, response.json()
+        payload = response.json()
+        assert payload["source_asset_id"] == str(source_asset.id)
+        assert payload["frame_count"] == 1
+        assert payload["frames"][0]["frame_index"] == 0
+        assert payload["frames"][0]["timestamp_ms"] == 0
+        assert payload["frames"][0]["sha256"] == frame.sha256
+        assert calls == {
+            "media_type": "video/mp4",
+            "frame_stride": 12,
+            "max_decoded_frames": 240,
+            "max_sampled_frames": 20,
+        }
+        detail = service.list_asset_metadata()
+        assert len(detail) == 2
+        assert any(item.id == payload["frames"][0]["asset_id"] for item in detail)
+    finally:
+        engine.dispose()
+
+
+def test_video_frame_sampling_requires_authentication(tmp_path) -> None:
+    engine, service = create_test_backend()
+    store = AssetStore(tmp_path / "assets")
+    app = create_app(backend_service=service, api_token=API_TOKEN, asset_store=store)
+    try:
+        response = request_response(
+            app,
+            f"/api/v1/assets/{uuid.uuid4()}/sample-frames",
+            method="POST",
+            headers={},
+        )
+        assert response.status_code == 401
     finally:
         engine.dispose()
