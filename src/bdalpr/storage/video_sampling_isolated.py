@@ -7,7 +7,6 @@ import math
 import multiprocessing
 import os
 import time
-import time
 from multiprocessing.connection import Connection
 from typing import Any, BinaryIO
 
@@ -152,7 +151,6 @@ def _run_worker(
     if timeout_seconds <= 0 or not math.isfinite(timeout_seconds):
         raise ValueError("timeout_seconds must be a positive finite number.")
 
-    deadline = time.monotonic() + float(timeout_seconds)
     if type(memory_limit_bytes) is not int or memory_limit_bytes <= 0:
         raise ValueError("memory_limit_bytes must be a positive integer.")
     deadline = time.monotonic() + float(timeout_seconds)
