@@ -10,7 +10,6 @@ from uuid import UUID
 from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.responses import JSONResponse
 from starlette.requests import Request
-from sqlalchemy.orm import Session, sessionmaker
 
 from bdalpr.backend.config import (
     DatabaseConfig,
