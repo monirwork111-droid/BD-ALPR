@@ -167,3 +167,5 @@
 - Added `tests/test_model_registry.py` for version installation/immutability, persisted activation, rollback, tampered artifact rejection, invalid identifiers, missing rollback and symlink rejection.
 - Registry is a local filesystem foundation only. It is not connected to the desktop Model Hub UI, database audit trail, permissions or runtime hot-swap; its lock coordinates threads in one process only. It does not authenticate publishers, verify signatures, establish license rights, or qualify a model for production. Aggregate package quota and cross-process locking remain future work.
 - Documentation: `docs/MODEL_REGISTRY.md`.
+
+- Model registry source commit `429833bc9e8d0b809a64303d568d5e16f6f1b2fe` triggered Windows CI run `49272521074` and release run `49272521116`. Both completed with failure metadata; all jobs have `steps=null` and `logs_url=null`. Direct job-log retrieval returned GitHub `BlobNotFound` (404). Therefore registry tests and EXE/MSI rebuild remain unverified; this does not establish a code-level failure.
