@@ -196,7 +196,7 @@ def test_api_runs_asset_stage_review_and_audit_workflow() -> None:
             assert session.scalar(select(func.count()).select_from(ProcessingRun)) == 1
             assert session.scalar(select(func.count()).select_from(StageExecution)) == 1
             assert session.scalar(select(func.count()).select_from(ReviewDecision)) == 1
-            assert session.scalar(select(func.count()).select_from(AuditEvent)) == 2
+            assert session.scalar(select(func.count()).select_from(AuditEvent)) == 3
     finally:
         engine.dispose()
 
