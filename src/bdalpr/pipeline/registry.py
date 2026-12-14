@@ -9,6 +9,7 @@ from time import perf_counter
 from bdalpr.alpr.validation import (
     BangladeshPlateValidator,
     PlateValidationStatus,
+    build_official_2022_validator,
 )
 from bdalpr.pipeline.contracts import (
     PipelineContext,
@@ -135,6 +136,7 @@ def create_bangladesh_plate_validation_handler(
             "series_ascii": validation.series_ascii,
             "serial_ascii": validation.serial_ascii,
             "validation_status": validation.status.value,
+            "catalogue_version": validator.catalogue_version,
             "warnings": "; ".join(warnings),
         }
         return StageResult(
@@ -165,7 +167,7 @@ def build_default_registry(
     registry.register(
         "bangladesh_plate_validation",
         create_bangladesh_plate_validation_handler(
-            plate_validator or BangladeshPlateValidator()
+            plate_validator or build_official_2022_validator()
         ),
     )
     return registry
