@@ -9,11 +9,12 @@
 Deliver one integrated Windows application through EXE and MSI. Both installers must install the same application version. Linux, macOS, Docker/cloud, web deployment and mobile targets are deferred until Windows release acceptance passes.
 
 ## Latest verified CI
-- GitHub Actions run 49186771644 (run 60) passed on both Windows Server 2022 and Windows Server 2025.
-- Each runner: 27 pytest tests passed; Ruff reported "All checks passed".
-- This verifies the Windows CIM inventory, GPU candidate integration, shell-free bounded PowerShell probe, and their mocked tests through the run-60 commit.
-- Run 59 failed only at Ruff import ordering after its 27 tests passed; import ordering was corrected and run 60 passed.
-- Workflow: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49186771644
+- GitHub Actions run 49186868651 (run 62) passed on both Windows Server 2022 and Windows Server 2025.
+- Each runner: 36 pytest tests passed; Ruff reported "All checks passed".
+- This verifies Windows CIM hardware inventory, GPU candidate integration, shell-free bounded PowerShell probes, runtime command discovery, selected service inventory, TCP listeners, and explicit-port conflict matching using mocked fixtures.
+- Earlier run 60 also passed 27/27 tests and Ruff on both runners.
+- Run 59 failed only at Ruff import ordering after its 27 tests passed; import ordering was corrected and later CI passed.
+- Workflow: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49186868651
 
 ## Implemented foundation
 - Read-only host profile detection for OS family, architecture and environment.
@@ -24,13 +25,12 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - Windows WMI AdapterRAM is explicitly labelled unreliable/unverified and is not reported as verified VRAM.
 - Windows CIM display adapters are integrated into GPU candidate inventory.
 - Mock-based tests for parser behavior, unavailable probes, GPU candidate conversion and safety.
-- Read-only Windows prerequisite inventory added for runtime/tool executable presence, selected PostgreSQL/Redis/Docker/WSL/BD-ALPR service metadata, and TCP listeners. Port conflicts are computed only when an explicit required-port list is supplied.
+- Read-only Windows prerequisite inventory added for runtime/tool executable presence, selected PostgreSQL/Redis/Docker/WSL/BD-ALPR service metadata, and TCP listeners. Port conflicts are computed only when an explicit required-port list is supplied; this implementation passed run 62 CI.
 - Project requirements, architecture, traceability, security, dashboard and 14-module specifications.
 
 ## Current unverified changes
-- Windows prerequisite inventory source and tests are committed; GitHub Actions runs 49186848570 and 49186868651 are pending verification at the time of this update.
-- Do not mark runtime/service/port inventory TESTED until a fresh Windows workflow passes.
-- Native physical Windows 10/11 host inventory has not yet been manually validated; CI tests use mocked PowerShell/CIM payloads.
+- Native physical Windows 10/11 host inventory has not yet been manually validated; CI tests run on Windows Server 2022/2025 and use mocked PowerShell/CIM payloads.
+- Executable discovery confirms only command presence/path; CUDA, ROCm, Intel and CPU inference framework compatibility remains unverified.
 
 ## Not implemented
 - Full Windows runtime compatibility checks for CUDA, ROCm, Intel and CPU inference; executable presence alone is not runtime compatibility.
@@ -46,9 +46,9 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - Clean Windows 10/11 x64 acceptance and release artifact verification.
 
 ## Next incomplete milestone
-1. Verify Windows prerequisite inventory and port-conflict tests on both Windows CI runners.
-2. Review native Windows 10/11 probe behavior and refine only where evidence requires it.
-3. Build the launchable Windows desktop shell, then backend/data and AI application layers.
+1. Validate Windows inventory on native Windows 10 and Windows 11 machines.
+2. Implement the launchable Windows desktop shell with startup/shutdown, settings, logs and health status.
+3. Build backend/data, backup/recovery, adaptive inference and the 14 AI modules.
 4. Build and test EXE and MSI only after the application lifecycle and data safety are in place.
 
 ## Safety and verification
