@@ -138,6 +138,10 @@ def upgrade() -> None:
             "decision IN ('approve', 'correct', 'reject', 'need_review')",
             name="ck_review_decisions_value",
         ),
+        sa.CheckConstraint(
+            "decision != 'correct' OR corrected_plate IS NOT NULL",
+            name="ck_review_decisions_correction_required",
+        ),
         sa.ForeignKeyConstraint(["run_id"], ["processing_runs.id"], ondelete="RESTRICT"),
         sa.PrimaryKeyConstraint("id"),
     )
