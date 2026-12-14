@@ -211,3 +211,16 @@ class LocalApiClient:
         run = self.create_run(asset["id"])
         self.execute_run(run["id"])
         return self.get_run(run["id"])
+
+
+    def list_model_versions(self, package_id: str) -> dict:
+        """List hash-verified versions for a model package."""
+        return self._request("GET", f"/api/v1/models/{quote(package_id, safe='')}/versions")
+
+    def activate_model_version(self, package_id: str, version: str) -> dict:
+        """Activate a verified package version without implying inference hot-swap."""
+        return self._request("POST", f"/api/v1/models/{quote(package_id, safe='')}/activate", payload={"version": version})
+
+    def rollback_model_version(self, package_id: str) -> dict:
+        """Roll back the active model package version pointer."""
+        return self._request("POST", f"/api/v1/models/{quote(package_id, safe='')}/rollback")

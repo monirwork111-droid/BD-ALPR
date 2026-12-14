@@ -216,3 +216,17 @@ def test_get_asset_content_rejects_non_image_response(monkeypatch) -> None:
 
     with pytest.raises(LocalApiError, match="did not return an image"):
         client.get_asset_content("asset-1")
+
+
+def test_model_registry_client_uses_authenticated_endpoints(monkeypatch) -> None:
+    client = LocalApiClient(token="m" * 40)
+    calls = []
+    monkeypatch.setattr(client, "_request", lambda method, path, *, payload=None: calls.append((method, path, payload)) or {"ok": True})
+    assert client.list_model_versions("vehicle/model") == {"ok": True}
+    assert client.activate_model_version("vehicle/model", "1.0.0") == {"ok": True}
+    assert client.rollback_model_version("vehicle/model") == {"ok": True}
+    assert calls == [
+        ("GET", "/api/v1/models/vehicle%2Fmodel/versions", None),
+        ("POST", "/api/v1/models/vehicle%2Fmodel/activate", {"version": "1.0.0"}),
+        ("POST", "/api/v1/models/vehicle%2Fmodel/rollback", None),
+    ]

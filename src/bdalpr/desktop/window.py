@@ -7,6 +7,7 @@ import logging
 from bdalpr.desktop.diagnostics import create_diagnostics_worker
 from bdalpr.desktop.health import DesktopHealthSnapshot, get_desktop_health_snapshot
 from bdalpr.desktop.live_recognition import create_live_recognition_page
+from bdalpr.desktop.model_hub import create_model_hub_page
 from bdalpr.desktop.paths import AppPaths, get_app_paths
 from bdalpr.desktop.settings import DesktopSettings, SettingsError, save_settings
 from bdalpr.environment.windows_prerequisites import WindowsPrerequisiteInventory
@@ -52,6 +53,7 @@ class MainWindow:
                 self._close_after_diagnostics = False
                 self._close_after_live_task = False
                 self._live_recognition_page = None
+                self._model_hub_page = None
                 self._stage_dialogs = []
                 self.setWindowTitle("BD-ALPR Autonomous Learning AI")
                 self.resize(1120, 760)
@@ -138,16 +140,20 @@ class MainWindow:
                 placeholders = (
                     ("Training", "Training jobs, datasets and checkpoints are not implemented in this build."),
                     ("Human Review", "Review queues and verified corrections are not implemented in this build."),
-                    ("Model & Dataset Hub", "Model and dataset import, validation and versioning are not implemented in this build."),
                 )
                 for title, message in placeholders:
                     page = QWidget()
                     page_layout = QVBoxLayout(page)
-                    label = QLabel(f"{title}\n\n{message}\n\nNo background processing is performed.")
+                    label = QLabel(f"{title}\\n\\n{message}\\n\\nNo background processing is performed.")
                     label.setWordWrap(True)
                     page_layout.addWidget(label)
                     page_layout.addStretch(1)
                     self._tabs.addTab(page, title)
+
+                model_hub_page = create_model_hub_page()
+                self._model_hub_page = model_hub_page
+                model_hub_page.task_finished.connect(self._finish_close_if_idle)
+                self._tabs.addTab(model_hub_page, "Model & Dataset Hub")
 
                 diagnostics_page = QWidget()
                 diagnostics_layout = QVBoxLayout(diagnostics_page)
@@ -310,6 +316,9 @@ class MainWindow:
                 live_page = self._live_recognition_page
                 if live_page is not None and live_page.is_busy():
                     return
+                model_hub_page = self._model_hub_page
+                if model_hub_page is not None and model_hub_page.is_busy():
+                    return
                 self._close_after_diagnostics = False
                 self._close_after_live_task = False
                 self.close()
@@ -362,9 +371,11 @@ class MainWindow:
                 diagnostics_busy = worker is not None and worker.isRunning()
                 live_page = self._live_recognition_page
                 live_busy = live_page is not None and live_page.is_busy()
-                if diagnostics_busy or live_busy:
+                model_hub_page = self._model_hub_page
+                model_hub_busy = model_hub_page is not None and model_hub_page.is_busy()
+                if diagnostics_busy or live_busy or model_hub_busy:
                     self._close_after_diagnostics = diagnostics_busy
-                    self._close_after_live_task = live_busy
+                    self._close_after_live_task = live_busy or model_hub_busy
                     self.setEnabled(False)
                     event.ignore()
                     return

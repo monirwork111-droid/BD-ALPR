@@ -280,3 +280,43 @@ def test_live_recognition_renders_verified_stage_overlay_in_background(monkeypat
 
     assert not page._stage_preview.pixmap().isNull()
     page.close()
+
+
+def test_model_hub_page_lists_versions_and_confirms_activation(monkeypatch) -> None:
+    pytest.importorskip("PySide6")
+    from PySide6.QtWidgets import QApplication, QMessageBox, QPushButton, QTableWidget
+    from bdalpr.desktop.api_client import LocalApiClient
+    from bdalpr.desktop.model_hub import create_model_hub_page
+    application = QApplication.instance() or QApplication([])
+    calls = []
+    monkeypatch.setattr(LocalApiClient, "list_model_versions", lambda self, package: {
+        "package_id": package, "active_version": "1.0.0", "publisher_authenticated": False,
+        "versions": [
+            {"version": "1.0.0", "file_hashes": {"weights.onnx": "a" * 64}, "integrity_verified": True},
+            {"version": "1.1.0", "file_hashes": {"weights.onnx": "b" * 64}, "integrity_verified": True},
+        ],
+    })
+    monkeypatch.setattr(LocalApiClient, "activate_model_version", lambda self, package, version: calls.append((package, version)) or {"active_version": version, "inference_runtime_reloaded": False})
+    monkeypatch.setattr(QMessageBox, "question", lambda *args, **kwargs: QMessageBox.StandardButton.Yes)
+    page = create_model_hub_page()
+    page._token.setText("m" * 40)
+    page._package_id.setText("vehicle-detector")
+    page._refresh()
+    task = page._task
+    assert task is not None and task.wait(3000)
+    application.processEvents()
+    table = page.findChild(QTableWidget)
+    assert table.rowCount() == 2
+    assert table.item(0, 1).text() == "SHA-256 verified"
+    assert "publisher: not authenticated" in page._status.text().lower()
+    table.selectRow(1)
+    page._update_actions()
+    button = next(b for b in page.findChildren(QPushButton) if b.text() == "Activate selected version")
+    assert button.isEnabled()
+    button.click()
+    task = page._task
+    assert task is not None and task.wait(3000)
+    application.processEvents()
+    assert calls == [("vehicle-detector", "1.1.0")]
+    assert "not reloaded" in page._status.text().lower()
+    page.close()
