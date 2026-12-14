@@ -42,7 +42,7 @@ jobs:
         shell: pwsh
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e ".[desktop,dev,backend,inference]" pyinstaller==6.16.0
+          python -m pip install -e ".[desktop,dev,backend,inference,security]" pyinstaller==6.16.0
           python -c "import os, bdalpr; assert bdalpr.__version__ == os.environ['APP_VERSION'], f'version mismatch: {bdalpr.__version__}'"
       - name: Run project tests and lint
         shell: pwsh
