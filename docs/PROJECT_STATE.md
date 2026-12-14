@@ -9,10 +9,10 @@
 Deliver one integrated Windows application through EXE and MSI. Both installers must install the same application version. Linux, macOS, Docker/cloud, web deployment and mobile targets are deferred until Windows release acceptance passes.
 
 ## Latest verified CI
-- GitHub Actions run 49195395270 (run 158) passed the standard Windows test and lint jobs on Windows Server 2022 and 2025: 94 pytest tests passed, 2 optional tests skipped, and Ruff reported "All checks passed" on each runner.
-- Dedicated PySide6 GUI smoke run 49195395270 passed 1/1 on both Windows Server 2022 and 2025.
-- PostgreSQL 16 integration in run 49195395270 passed against a disposable service database using psycopg 3; it verified connection, initial schema upgrade, expected table creation and downgrade.
-- Standard tests and PostgreSQL migration integration: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49195395270
+- GitHub Actions run 49196268807 (run 168) passed the standard Windows test and lint jobs on Windows Server 2022 and 2025: 97 pytest tests passed, 2 optional tests skipped, and Ruff reported "All checks passed" on each runner.
+- Dedicated PySide6 GUI smoke run 49196268807 passed 1/1 on both Windows Server 2022 and 2025.
+- PostgreSQL 16 integration in run 49196268807 passed against a disposable service database using psycopg 3; it verified connection, schema upgrade/table creation/downgrade and transaction-owning service operations across all five core tables.
+- Standard tests and PostgreSQL service integration: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49196268807
 
 ## Implemented foundation
 - Read-only host profile detection for OS family, architecture and environment.
@@ -35,7 +35,8 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - Initial SQLAlchemy models and Alembic migration now cover media asset metadata, processing runs, per-stage evidence, human review decisions and audit events.
 - Transaction-scoped repository functions now register assets idempotently, validate relative paths, create processing runs, record stage evidence/reviews and append audit events. Repositories flush but do not commit; the caller owns transaction boundaries.
 - Asset path validation rejects absolute paths, traversal, NUL/control characters, Windows reserved device names and ambiguous trailing dot/space segments.
-- Run 158 standard CI passed 94 tests, 2 optional skips and Ruff on both Windows runners; dedicated GUI smoke passed 1/1 on both; PostgreSQL 16 migration integration passed.
+- A transaction-owning BackendService facade now commits successful operations and rolls back failures; it requires a session factory configured with expire_on_commit=False.
+- Run 168 standard CI passed 97 tests, 2 optional skips and Ruff on both Windows runners; dedicated GUI smoke passed 1/1 on both; PostgreSQL 16 integration verified the complete repository/service flow and migration rollback.
 - Project requirements, architecture, traceability, security, dashboard and 14-module specifications.
 
 ## Current unverified changes
@@ -47,7 +48,7 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - Full Windows runtime compatibility checks for CUDA, ROCm, Intel and CPU inference; executable presence alone is not runtime compatibility.
 - Native Windows 10/11 validation of runtime/service/port inventory and real-world port ownership.
 - Production dashboard, analytics and diagnostic interpretation. The Diagnostics tab currently displays observed inventory only; it does not certify runtime compatibility or infer required-port conflicts.
-- Transaction-owning service layer, API routes for asset/run/review workflows, processing orchestration and managed media/model file storage. Repository functions and schema exist, but production API workflows do not use them yet.
+- Production API routes for asset/run/review workflows, authentication for local write operations, processing orchestration and managed media/model file storage. The service facade exists but is not yet exposed through API routes.
 - Backup/restore and recovery workflows.
 - Adaptive CPU/GPU inference and training runtime, job queue and checkpoints.
 - Production implementations of all 14 independent AI modules.
@@ -57,8 +58,8 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - Clean Windows 10/11 x64 acceptance and release artifact verification.
 
 ## Next incomplete milestone
-1. Add a transaction-owning service layer and loopback API routes for asset registration, processing-run lifecycle, stage evidence, human review and audit events.
-2. Add managed filesystem media/model storage with path containment, content hashes, atomic writes and retention, then backup/restore preflight.
+1. Design local API authentication and expose the transaction-owning services through validated loopback routes.
+2. Add managed filesystem media/model storage with symlink-safe containment, content hashes, atomic no-overwrite writes and retention, then backup/restore preflight.
 3. Perform native Windows 10/11 x64 acceptance for permissions, settings, logs and diagnostics.
 4. Continue backend orchestration, adaptive inference and the 14 AI modules; build EXE/MSI after lifecycle and data safety are in place.
 
