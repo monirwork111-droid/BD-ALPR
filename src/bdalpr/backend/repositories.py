@@ -14,6 +14,11 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from bdalpr.pipeline.visualization import (
+    VisualizationValidationError,
+    validate_stage_visualization,
+)
+
 from bdalpr.backend.models import (
     AuditEvent,
     MediaAsset,
@@ -75,6 +80,25 @@ _WINDOWS_RESERVED_NAMES = {
     *(f"LPT{number}" for number in range(1, 10)),
 }
 _SHA256_PATTERN = re.compile(r"[0-9a-f]{64}")
+
+
+def _validate_visualization_asset(
+    session: Session, *, data: Mapping[str, Any], status: str
+) -> None:
+    """Require visual evidence to point to a registered image with the same hash."""
+    try:
+        visualization = validate_stage_visualization(data, status)
+    except VisualizationValidationError as exc:
+        raise RepositoryError(str(exc)) from exc
+    if visualization is None:
+        return
+    asset = session.get(MediaAsset, UUID(visualization.image_asset_id))
+    if asset is None:
+        raise RecordNotFoundError("Stage visualization image asset was not found.")
+    if not asset.media_type.startswith("image/"):
+        raise RepositoryError("Stage visualization must reference a registered image asset.")
+    if asset.sha256 != visualization.image_sha256:
+        raise AssetConflictError("Stage visualization image SHA-256 does not match the registered asset.")
 
 
 def normalize_relative_asset_path(value: str) -> str:
@@ -246,6 +270,9 @@ def record_stage_execution(
         raise RepositoryError("Stage error must be an object.")
     if data is not None and not isinstance(data, Mapping):
         raise RepositoryError("Stage data must be an object.")
+    _validate_visualization_asset(
+        session, data=data or {}, status=status
+    )
     if metrics is not None and not isinstance(metrics, Mapping):
         raise RepositoryError("Stage metrics must be an object.")
     try:
@@ -375,6 +402,9 @@ def persist_pipeline_report(
             raise RepositoryError("Stage error must be an object.")
         if not isinstance(data, Mapping) or not isinstance(metrics, Mapping):
             raise RepositoryError("Stage data and metrics must be objects.")
+        _validate_visualization_asset(
+            session, data=data, status=stage_status
+        )
         try:
             payload_json = json.dumps(
                 {
