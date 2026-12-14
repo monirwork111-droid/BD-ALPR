@@ -10,7 +10,12 @@ Statuses: NOT STARTED, IN PROGRESS, IMPLEMENTED, TESTED, BLOCKED, NOT APPLICABLE
 - CORE-005: Failed or uncertain upstream stages must not be represented as successful downstream results.
 
 ## Environment and compute
-- ENV-001: Detect OS, architecture, CPU, RAM, GPU/VRAM, drivers, storage, and free space.
+- ENV-001: Detect OS, architecture, CPU, RAM, GPU/VRAM, drivers, storage, and free space; the parent requirement remains IN PROGRESS until all supported-platform probes and runtime checks are complete.
+- ENV-001a: Detect OS, release, architecture, processor label, logical CPU count, and best-effort total RAM.
+- ENV-001b: Report total, used, and free capacity for the filesystem containing a selected path; report unavailable measurements safely.
+- ENV-001c: Discover GPU candidates using available read-only OS utilities and clearly label vendor/backend candidates as unverified.
+- ENV-001d: Collect GPU model, driver, and VRAM details where reliable system utilities expose them; unsupported fields remain unknown.
+- ENV-001e: Verify CUDA, ROCm, Apple MPS, Intel backend, and CPU runtime compatibility separately from hardware discovery.
 - ENV-002: Provide online and offline installation paths where technically supported.
 - COMPUTE-001: Select supported CUDA, ROCm, Apple MPS, Intel backend, or CPU fallback only after compatibility checks.
 - COMPUTE-002: Adapt batch size, workers, precision, and resource use to available hardware.
