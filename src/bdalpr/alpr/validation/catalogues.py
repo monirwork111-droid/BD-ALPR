@@ -98,6 +98,11 @@ REGISTRATION_AREA_ALIASES_2022 = {
 # Schedule 7 reuses Bengali class symbols across several vehicle subcategories.
 # These ranges are the union of the published rows for each displayed symbol.
 VEHICLE_CLASS_SERIES_RANGES_2022 = {
-    **{symbol: (11, 99) for symbol in VEHICLE_CLASS_CODES_2022 if symbol != "ঈ"},
+    **{
+        symbol: (11, 99)
+        for symbol in VEHICLE_CLASS_CODES_2022
+        if symbol not in {"ই", "ঈ"}
+    },
+    "ই": (11, 60),
     "ঈ": (61, 99),
 }
