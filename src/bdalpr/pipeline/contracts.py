@@ -8,6 +8,8 @@ from enum import StrEnum
 from math import isfinite
 from typing import Any
 
+from bdalpr.pipeline.visualization import validate_stage_visualization
+
 
 class StageStatus(StrEnum):
     PENDING = "pending"
@@ -62,7 +64,7 @@ class StageResult:
     model_version: str | None = None
     processing_ms: int | None = None
     metrics: Mapping[str, float | int | str] = field(default_factory=dict)
-    data: Mapping[str, str | int | float | bool | None] = field(default_factory=dict)
+    data: Mapping[str, Any] = field(default_factory=dict)
     warnings: tuple[str, ...] = ()
     error_code: str | None = None
     error_message: str | None = None
@@ -81,6 +83,7 @@ class StageResult:
             raise ValueError("A failed stage must contain an error_code.")
         if self.status is StageStatus.NOT_IMPLEMENTED and self.error_code != "not_implemented":
             raise ValueError("An unimplemented stage must use error_code='not_implemented'.")
+        validate_stage_visualization(self.data, self.status.value)
 
 
 @dataclass(frozen=True, slots=True)
