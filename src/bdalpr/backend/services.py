@@ -412,6 +412,8 @@ class BackendService:
                 )
                 session.add(record)
             else:
+                if record.status == "approved":
+                    raise ValueError("Approved license evidence is immutable; a separate revocation workflow is required before replacement.")
                 record.license_id = license_id
                 record.license_name = license_name
                 record.license_url = license_url
@@ -474,6 +476,10 @@ class BackendService:
                 raise ValueError("Only pending model license evidence can be reviewed.")
             if reviewer_id == record.submitted_by:
                 raise ValueError("The evidence submitter cannot approve or reject their own submission.")
+            if decision == "approved" and (
+                not record.commercial_use_allowed or not record.redistribution_allowed
+            ):
+                raise ValueError("Approval requires explicit commercial-use and redistribution rights for the Windows distribution target.")
             record.status = decision
             record.reviewed_by = reviewer_id
             record.review_comment = comment
