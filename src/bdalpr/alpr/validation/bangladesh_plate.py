@@ -54,6 +54,7 @@ class BangladeshPlateValidator:
         known_class_codes: Collection[str] | None = None,
         allow_ascii_legacy_class: bool = True,
         area_aliases: dict[str, str] | None = None,
+        catalogue_version: str | None = None,
     ) -> None:
         self._known_areas = (
             frozenset(_normalize_text(value) for value in known_areas)
@@ -70,6 +71,7 @@ class BangladeshPlateValidator:
             _normalize_text(alias): _normalize_text(canonical)
             for alias, canonical in (area_aliases or {}).items()
         }
+        self.catalogue_version = catalogue_version
 
     def validate(self, first_line: str, second_line: str) -> PlateValidationResult:
         """Validate area-class on line one and two-digit-series/four-digit-serial on line two."""
@@ -162,7 +164,7 @@ def _normalize_text(value: str) -> str:
 
 
 def _is_bangla_letter_code(value: str) -> bool:
-    return bool(value) and all(
+    return len(value) == 1 and all(
         "\u0980" <= character <= "\u09ff"
         and unicodedata.category(character).startswith("L")
         for character in value
@@ -212,4 +214,5 @@ def build_official_2022_validator() -> BangladeshPlateValidator:
         known_areas=REGISTRATION_AREAS_2022,
         known_class_codes=VEHICLE_CLASS_CODES_2022,
         area_aliases=REGISTRATION_AREA_ALIASES_2022,
+        catalogue_version=CATALOGUE_VERSION,
     )
