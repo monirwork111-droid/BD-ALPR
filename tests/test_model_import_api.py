@@ -296,6 +296,12 @@ def test_publisher_key_trust_rejects_fingerprint_mismatch(model_api) -> None:
         encoding=serialization.Encoding.PEM,
         format=serialization.PublicFormat.SubjectPublicKeyInfo,
     ).decode("ascii")
+    expected_key_id = hashlib.sha256(
+        foreign_key.public_key().public_bytes(
+            encoding=serialization.Encoding.Raw,
+            format=serialization.PublicFormat.Raw,
+        )
+    ).hexdigest()
     response = _json_request(
         app,
         "/api/v1/models/publishers/trust",
@@ -307,6 +313,4 @@ def test_publisher_key_trust_rejects_fingerprint_mismatch(model_api) -> None:
         },
     )
     assert response.status_code == 422
-    assert not list((models_root / "trusted_publishers").glob("*.json")) or len(
-        list((models_root / "trusted_publishers").glob("*.json"))
-    ) == 1
+    assert not (models_root / "trusted_publishers" / f"{expected_key_id}.json").exists()
