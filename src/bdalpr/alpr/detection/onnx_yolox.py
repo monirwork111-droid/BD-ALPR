@@ -267,7 +267,10 @@ class OnnxRuntimeYoloXPredictor:
             class_scores = row[5:]
             class_index = int(np.argmax(class_scores))
             confidence = objectness * float(class_scores[class_index])
-            if not 0.0 <= objectness <= 1.0 or not 0.0 <= float(class_scores[class_index]) <= 1.0:
+            if (
+                not 0.0 <= objectness <= 1.0
+                or not np.logical_and(class_scores >= 0.0, class_scores <= 1.0).all()
+            ):
                 raise VehicleDetectionError("YOLOX objectness and class scores must be probabilities.")
             if confidence < self.score_threshold:
                 continue
