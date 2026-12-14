@@ -75,6 +75,70 @@ _IMAGE_FORMATS = {
     "image/gif": "GIF",
     "image/webp": "WEBP",
 }
+_VIDEO_FORMATS = {
+    "video/x-msvideo": {"avi"},
+    "video/mp4": {"mov", "mp4", "m4a", "3gp", "3g2", "mj2"},
+}
+
+
+def _inspect_video(source: BinaryIO, media_type: str) -> MediaInspection:
+    """Open a video container and decode its first frame before accepting it."""
+    try:
+        import av
+    except ImportError as exc:
+        raise MediaDecoderUnavailableError(
+            "Install the backend extra with PyAV to enable trusted video decoding."
+        ) from exc
+
+    container = None
+    try:
+        container = av.open(source, mode="r")
+        format_names = set((container.format.name or "").split(","))
+        if not format_names.intersection(_VIDEO_FORMATS[media_type]):
+            raise UnsupportedMediaTypeError(
+                "Video decoder container format does not match the file signature."
+            )
+
+        streams = tuple(container.streams.video)
+        if not streams:
+            raise UnsupportedMediaTypeError("Video container has no video stream.")
+        stream = streams[0]
+        frame = next(container.decode(stream), None)
+        if frame is None:
+            raise UnsupportedMediaTypeError("Video stream contains no decodable frames.")
+
+        width = int(frame.width)
+        height = int(frame.height)
+        if width <= 0 or height <= 0 or width * height > MAX_IMAGE_PIXELS:
+            raise UnsupportedMediaTypeError(
+                "Video frame dimensions are invalid or exceed the pixel limit."
+            )
+
+        duration_ms = None
+        if stream.duration is not None and stream.time_base is not None:
+            duration_value = float(stream.duration * stream.time_base * 1000)
+            if 0 < duration_value < 9_223_372_036_854_775_807:
+                duration_ms = int(duration_value)
+        if duration_ms is None and container.duration is not None:
+            duration_value = float(container.duration * 1000 / av.time_base)
+            if 0 < duration_value < 9_223_372_036_854_775_807:
+                duration_ms = int(duration_value)
+
+        return MediaInspection(
+            media_type=media_type,
+            width=width,
+            height=height,
+            duration_ms=duration_ms,
+        )
+    except UnsupportedMediaTypeError:
+        raise
+    except Exception as exc:
+        raise UnsupportedMediaTypeError(
+            "Video decoder rejected the uploaded file or its first frame."
+        ) from exc
+    finally:
+        if container is not None:
+            container.close()
 
 
 def inspect_media(source: BinaryIO) -> MediaInspection:
@@ -89,6 +153,11 @@ def inspect_media(source: BinaryIO) -> MediaInspection:
     media_type = detect_media_type(prefix)
     expected_format = _IMAGE_FORMATS.get(media_type)
     if expected_format is None:
+        if media_type in _VIDEO_FORMATS:
+            try:
+                return _inspect_video(source, media_type)
+            finally:
+                source.seek(original_position)
         return MediaInspection(media_type=media_type)
 
     try:
