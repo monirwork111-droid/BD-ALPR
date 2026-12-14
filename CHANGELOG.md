@@ -64,3 +64,5 @@ All notable project changes are recorded here. This project is under active deve
 - Extended single-stage recording to persist structured data and metrics; bounded each stage's JSON payload to 512 KiB and reject non-finite JSON values.
 - Added migration, service and API tests for persistence, history, incomplete/duplicate report rejection and transaction rollback. These tests are committed but have not yet passed CI.
 - This milestone does not connect the PipelineRunner to the API, perform image inference or connect the desktop Live Recognition page. All 13 model handlers remain unimplemented; the Bangladesh format validator remains rule-based.
+
+- CI run 49223494771 and Windows release run 49223494849 were retried; every job again failed before runner allocation (`runner_id=0`, no steps or logs). No new test or installer verification result is available.
