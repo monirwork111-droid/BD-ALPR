@@ -28,7 +28,7 @@ Use AssetStore(Path(<application data root> / 'assets')), then call store_stream
 - File extension and client-provided MIME type are not proof of actual content type; content sniffing/decoding validation is not implemented.
 - The store is not yet integrated with an authenticated upload endpoint or the database asset-registration transaction. A database failure after a successful file write may leave an orphan that a future reconciliation task must detect.
 - Retention, deletion approvals, model/dataset package storage and encrypted backup/restore remain outstanding.
-- Windows CI verification is pending; do not treat this module as production-accepted until Windows 10/11 filesystem behavior is tested.
+- Run 49198166372 passed AssetStore tests on Windows Server 2022 and 2025. Native Windows 10/11 filesystem acceptance remains outstanding; do not treat this module as production-accepted yet.
 
 ## Tests
 
