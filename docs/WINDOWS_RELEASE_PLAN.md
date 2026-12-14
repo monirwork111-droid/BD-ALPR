@@ -44,3 +44,8 @@ A successful package build alone does not prove a production-ready application. 
 ## Vehicle Detection runtime packaging
 
 The Windows CI and release workflows now install the optional `inference` extra (`numpy` and CPU `onnxruntime`). Latest adapter-triggered CI run 49268515614 and release run 49268515681 failed without job steps or retrievable logs, so actual dependency resolution, test results and installer contents remain unknown. The PyInstaller command explicitly collects ONNX Runtime and NumPy so a future licensed ONNX model can run without a developer Python installation. This only packages the inference runtime; no model checkpoint is bundled, and no trained detection capability is implied. CUDA execution is optional and requires a compatible GPU runtime/driver stack on the target PC; CPU remains the supported fallback. Release artifact size and clean-machine startup must be re-verified after the dependency change.
+
+
+## Model package verifier CI evidence
+
+The on-disk model package verifier commit `6e1f0e891a93268bce498558cfb1ccf5f27f8931` triggered Windows CI run `49270602003` and Windows release run `49270601999`. Both runs completed with failure metadata, but every job reports `steps=null` and `logs_url=null`. There is no runner-backed test, Ruff, PyInstaller, EXE, or MSI output to inspect. Treat the verifier tests and release build as unknown/unverified; do not infer source failure or success from these results.
