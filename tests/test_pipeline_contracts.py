@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from bdalpr.alpr.validation import BangladeshPlateValidator
 from bdalpr.pipeline import (
     PipelineContext,
     PipelineRunner,
@@ -106,3 +107,47 @@ def test_registry_rejects_duplicate_handlers() -> None:
     registry.register("vehicle_detection", _complete)
     with pytest.raises(ValueError):
         registry.register("vehicle_detection", _complete)
+
+
+def test_bangladesh_plate_validation_handler_consumes_ocr_fusion_output() -> None:
+    registry = build_default_registry(
+        BangladeshPlateValidator(
+            known_areas={"ঢাকা মেট্রো"},
+            known_class_codes={"গ"},
+        )
+    )
+    upstream_keys = (
+        "vehicle_detection",
+        "vehicle_tracking",
+        "plate_detection",
+        "plate_corner_detection",
+        "plate_rectification",
+        "image_quality",
+        "image_enhancement",
+        "character_detection",
+        "bangla_ocr",
+        "digit_ocr",
+    )
+    for key in upstream_keys:
+        registry.register(key, _complete)
+
+    def fused_ocr(
+        stage: StageDefinition,
+        context: PipelineContext,
+        previous: dict[str, StageResult],
+    ) -> StageResult:
+        return StageResult(
+            stage_key=stage.key,
+            status=StageStatus.COMPLETED,
+            input_ref=context.asset_ref,
+            output_ref="memory://ocr-fusion",
+            data={"line1": "ঢাকা মেট্রো-গ", "line2": "১১-১২২৯"},
+        )
+
+    registry.register("ocr_fusion", fused_ocr)
+    report = PipelineRunner(registry).run(PipelineContext("asset://source"))
+    result = report.by_stage["bangladesh_plate_validation"]
+    assert result.status is StageStatus.COMPLETED
+    assert result.output_ref == "ঢাকা মেট্রো-গ ১১-১২২৯"
+    assert result.data["validation_status"] == "accepted"
+    assert result.metrics["error_count"] == 0
