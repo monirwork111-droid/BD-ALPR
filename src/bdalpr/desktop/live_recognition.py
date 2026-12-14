@@ -11,6 +11,7 @@ def create_live_recognition_page(parent=None):
     """Build a non-blocking media upload, pipeline-run and persisted-history page."""
     try:
         from PySide6.QtCore import QThread, Signal, Qt
+        from PySide6.QtGui import QPixmap
         from PySide6.QtWidgets import (
             QFileDialog,
             QHBoxLayout,
@@ -133,7 +134,13 @@ def create_live_recognition_page(parent=None):
                 ["Frame", "Timestamp (ms)", "Dimensions", "SHA-256", "Stored asset"]
             )
             self._frames.horizontalHeader().setStretchLastSection(True)
+            self._frames.itemSelectionChanged.connect(self._preview_selected_frame)
             layout.addWidget(self._frames, 1)
+            self._frame_preview = QLabel("Select a sampled frame to preview its stored image.")
+            self._frame_preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            self._frame_preview.setMinimumHeight(180)
+            self._frame_preview.setWordWrap(True)
+            layout.addWidget(self._frame_preview)
 
             self._details = QPlainTextEdit()
             self._details.setReadOnly(True)
@@ -233,16 +240,47 @@ def create_live_recognition_page(parent=None):
                     frame.get("relative_path", ""),
                 ]
                 for column, value in enumerate(values):
-                    self._frames.setItem(
-                        row,
-                        column,
-                        QTableWidgetItem("—" if value is None else str(value)),
-                    )
+                    item = QTableWidgetItem("—" if value is None else str(value))
+                    if column == 4:
+                        item.setData(Qt.ItemDataRole.UserRole, frame.get("asset_id"))
+                    self._frames.setItem(row, column, item)
+            if frames:
+                self._frames.setCurrentCell(0, 0)
             self._status.setText(
                 f"Video sampling completed: {len(frames)} derived frame asset(s) registered. "
                 "This is frame extraction, not ALPR inference."
             )
             self._details.setPlainText(json.dumps(payload, ensure_ascii=False, indent=2))
+
+        def _preview_selected_frame(self) -> None:
+            selected = self._frames.selectedItems()
+            if not selected:
+                return
+            row = selected[0].row()
+            asset_item = self._frames.item(row, 4)
+            asset_id = asset_item.data(Qt.ItemDataRole.UserRole) if asset_item else None
+            if not asset_id:
+                return
+            endpoint = self._endpoint.text().strip()
+            token = self._token.text().strip() or None
+            self._start_task(
+                lambda: LocalApiClient(base_url=endpoint, token=token).get_asset_content(asset_id),
+                self._show_frame_preview,
+                f"Loading sampled frame {self._frames.item(row, 0).text()}...",
+            )
+
+        def _show_frame_preview(self, content: bytes) -> None:
+            pixmap = QPixmap()
+            if not pixmap.loadFromData(content):
+                self._frame_preview.setText("The stored asset could not be decoded for preview.")
+                return
+            self._frame_preview.setPixmap(
+                pixmap.scaled(
+                    self._frame_preview.size(),
+                    Qt.AspectRatioMode.KeepAspectRatio,
+                    Qt.TransformationMode.SmoothTransformation,
+                )
+            )
 
         def _refresh_history(self) -> None:
             endpoint = self._endpoint.text().strip()
