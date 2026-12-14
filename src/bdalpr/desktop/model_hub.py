@@ -237,7 +237,7 @@ def create_model_hub_page(parent=None):
                 ("Submitter ID", "Submitter identity:"),
             ]
             values = []
-            for title, prompt in prompts:
+            for _title, prompt in prompts:
                 value, accepted = QInputDialog.getText(self, "Submit model license evidence", prompt)
                 if not accepted or not value.strip():
                     return
