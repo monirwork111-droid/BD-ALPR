@@ -37,7 +37,7 @@ python -m bdalpr.desktop
 - PySide6 is an optional dependency group so non-GUI tests and tooling do not install the GUI runtime.
 - A dedicated PySide6 smoke test creates the real window, inspects all seven tabs and checks the explicit non-implemented state. It passed on Windows Server 2022 and 2025 CI runners in run 49187429346.
 - The standard CI job also verifies health reporting and missing-PySide6 guidance in run 49187439702.
-- Standard Windows CI run 49192088500 passed 55 tests and Ruff on both Windows Server 2022 and 2025 runners. The settings GUI smoke in that run is still in progress.
+- Standard Windows CI run 49192088500 passed 55 tests and Ruff on both Windows Server 2022 and 2025 runners. The dedicated PySide6 settings GUI smoke also passed 1/1 on both runners, including settings persistence and saved-status feedback.
 - Clean native Windows 10 and Windows 11 client acceptance has not yet been performed.
 - EXE/MSI packaging, signing, offline dependencies, upgrade/repair/uninstall and rollback are not implemented.
 - Before distribution, review PySide6 and all bundled dependency licenses and redistribution obligations.
