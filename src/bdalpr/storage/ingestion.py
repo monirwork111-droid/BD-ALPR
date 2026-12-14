@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from pathlib import Path
-from typing import Any, BinaryIO
 from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Any, BinaryIO
 
 from bdalpr.backend.models import MediaAsset
 from bdalpr.backend.services import BackendService
@@ -21,7 +20,7 @@ class UnsupportedMediaTypeError(ValueError):
 
 
 class AssetIngestionError(RuntimeError):
-    """Database registration failed after the immutable file was safely stored."""
+    """Database registration failed and the stored file could not be safely removed."""
 
     def __init__(self, message: str, *, stored_asset: StoredAsset) -> None:
         super().__init__(message)
@@ -54,11 +53,11 @@ def detect_media_type(prefix: bytes) -> str:
 
 
 class AssetIngestionService:
-    """Store verified media first, then commit its database metadata.
+    """Store verified media, commit metadata, and compensate on database failure.
 
     Filesystem and database transactions cannot be committed atomically together.
-    If database registration fails, the immutable file is deliberately retained
-    and its path/hash are returned on AssetIngestionError for later reconciliation.
+    The file is written first; a database failure triggers hash-guarded cleanup.
+    If cleanup is unsafe or fails, AssetIngestionError exposes the orphan path/hash.
     """
 
     def __init__(self, store: AssetStore, backend: BackendService) -> None:
@@ -101,10 +100,23 @@ class AssetIngestionService:
                 duration_ms=duration_ms,
                 metadata=metadata,
             )
-        except Exception as exc:
-            raise AssetIngestionError(
-                "Asset bytes were stored, but database registration failed; "
-                "the stored path requires orphan reconciliation.",
-                stored_asset=stored,
-            ) from exc
+        except Exception as original_error:
+            try:
+                removed = self._store.remove_if_matches(
+                    stored.relative_path,
+                    stored.sha256,
+                )
+            except Exception as cleanup_error:
+                raise AssetIngestionError(
+                    "Database registration failed and file cleanup failed; "
+                    "manual orphan reconciliation is required.",
+                    stored_asset=stored,
+                ) from cleanup_error
+            if not removed:
+                raise AssetIngestionError(
+                    "Database registration failed and the stored file hash changed; "
+                    "manual orphan reconciliation is required.",
+                    stored_asset=stored,
+                ) from original_error
+            raise
         return IngestedAsset(asset=asset, stored=stored)
