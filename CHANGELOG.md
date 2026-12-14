@@ -3,6 +3,7 @@
 All notable project changes are recorded here. This project is under active development; entries do not imply a production release.
 
 ## 2026-12-14
+- Prioritized Windows EXE/MSI delivery and added a PyInstaller onedir build, Inno Setup EXE installer definition, WiX 4 MSI definition, local PowerShell packaging script, and Windows release CI workflow. The workflow is designed to run tests/lint, smoke-test the packaged GUI, exercise EXE/MSI install lifecycle operations, generate SHA-256 checksums and upload artifacts. Build/test evidence is pending; this entry records implementation, not a completed release.
 - Reconciled docs/PROJECT_STATE.md against latest main commit cf1cbea09f4ce4f28b94f7b3d61302d70b16a292 and push workflow run 49203117005 (run 291). Job metadata confirms Windows Server 2022/2025 tests and lint, PySide6 desktop smoke on both runners, and PostgreSQL integration completed successfully. The job metadata did not expose test totals; no artifact was published. This is documentation reconciliation only, not a new application feature or release.
 - Verified corrected foundation in GitHub Actions run 49186157887: 17/17 tests and Ruff passed on both Windows Server 2022 and 2025.
 - Added read-only Windows CIM inventory for OS/build, CPU/core counts, total visible memory and display adapters.
