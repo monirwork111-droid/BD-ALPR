@@ -43,8 +43,8 @@ def safe_extract_archive(
     """
     source = Path(archive_path)
     target = Path(destination)
-    if not source.is_file():
-        raise PackageArchiveError("Package archive does not exist or is not a regular file.")
+    if source.is_symlink() or not source.is_file():
+        raise PackageArchiveError("Package archive must be a regular, non-symlink file.")
     if target.exists():
         raise PackageArchiveError("Destination already exists; refusing to overwrite it.")
     if min(max_files, max_total_bytes, max_file_bytes, max_compression_ratio) <= 0:
@@ -82,6 +82,8 @@ def safe_extract_archive(
                 raise PackageArchiveError(f"{issue.code}: {issue.field}: {issue.message}")
 
             files = [info for info in infos if not info.is_dir()]
+            if not files:
+                raise PackageArchiveError("Package archive contains no files.")
             if len(files) > max_files:
                 raise PackageArchiveError("Package contains too many files.")
             total_size = sum(info.file_size for info in files)
@@ -135,7 +137,7 @@ def safe_extract_archive(
             sha256_by_path=hashes,
             total_uncompressed_bytes=written_total,
         )
-    except Exception:
+    except Exception:  # noqa: BLE001 - remove temporary files before propagating any failure
         shutil.rmtree(temporary, ignore_errors=True)
         raise
 
