@@ -1,7 +1,8 @@
 """Initial schema for immutable media references and inspectable ALPR evidence."""
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 
 revision = "0001_initial_schema"
