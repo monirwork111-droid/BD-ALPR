@@ -230,3 +230,42 @@ def test_model_registry_client_uses_authenticated_endpoints(monkeypatch) -> None
         ("POST", "/api/v1/models/vehicle%2Fmodel/activate", {"version": "1.0.0"}),
         ("POST", "/api/v1/models/vehicle%2Fmodel/rollback", None),
     ]
+
+
+def test_model_package_upload_streams_zip_and_validates_response(tmp_path, monkeypatch) -> None:
+    package = tmp_path / "model.zip"
+    source_bytes = b"PK\\x03\\x04" + (b"model-package" * 100_000)
+    package.write_bytes(source_bytes)
+    captured = {}
+
+    class Response:
+        is_error = False
+
+        @staticmethod
+        def json():
+            return {"package_id": "vehicle-detector", "version": "1.0.0", "file_hashes": {}}
+
+    def fake_post(url, **kwargs):
+        captured.update(url=url, **kwargs)
+        captured["body"] = b"".join(kwargs["content"])
+        return Response()
+
+    monkeypatch.setattr(httpx, "post", fake_post)
+    client = LocalApiClient(token="i" * 40)
+    result = client.upload_model_package(package)
+
+    assert result["package_id"] == "vehicle-detector"
+    assert captured["url"] == "http://127.0.0.1:8765/api/v1/models/import"
+    assert captured["headers"]["Authorization"] == f"Bearer {'i' * 40}"
+    assert captured["headers"]["Content-Type"] == "application/zip"
+    assert captured["headers"]["Content-Length"] == str(len(source_bytes))
+    assert captured["body"] == source_bytes
+    assert captured["trust_env"] is False
+
+
+def test_model_package_upload_rejects_non_zip_before_network_access(tmp_path) -> None:
+    package = tmp_path / "model.tar"
+    package.write_bytes(b"archive")
+    client = LocalApiClient(token="j" * 40)
+    with pytest.raises(LocalApiError, match="regular ZIP"):
+        client.upload_model_package(package)
