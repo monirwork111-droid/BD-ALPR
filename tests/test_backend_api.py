@@ -494,3 +494,61 @@ def test_authenticated_reconciliation_report_is_read_only(tmp_path) -> None:
             assert source.read() == b"actual-image"
     finally:
         engine.dispose()
+
+
+
+def test_orphan_cleanup_api_requires_auth_and_explicit_approval(tmp_path) -> None:
+    engine, service = create_test_backend()
+    store = AssetStore(tmp_path / "assets")
+    content = b"approved-orphan-bytes"
+    stored = store.store_bytes("orphan/api-cleanup.jpg", content)
+    app = create_app(
+        backend_service=service,
+        api_token=API_TOKEN,
+        asset_store=store,
+    )
+    payload = {
+        "relative_path": stored.relative_path,
+        "expected_sha256": stored.sha256,
+        "approved": True,
+        "reason": "Approved after reconciliation review.",
+    }
+    try:
+        unauthorized = request_response(
+            app,
+            "/api/v1/assets/reconciliation/cleanup",
+            method="POST",
+            headers={},
+            payload=payload,
+        )
+        assert unauthorized.status_code == 401
+
+        unapproved = request_response(
+            app,
+            "/api/v1/assets/reconciliation/cleanup",
+            method="POST",
+            payload={**payload, "approved": False},
+        )
+        assert unapproved.status_code == 400
+        with store.open_asset(stored.relative_path) as source:
+            assert source.read() == content
+
+        approved = request_response(
+            app,
+            "/api/v1/assets/reconciliation/cleanup",
+            method="POST",
+            payload=payload,
+        )
+        assert approved.status_code == 200, approved.json()
+        assert approved.json()["deleted"] is True
+        assert approved.json()["sha256"] == stored.sha256
+        with pytest.raises(AssetStorageError):
+            store.open_asset(stored.relative_path)
+        with Session(engine) as session:
+            actions = set(session.scalars(select(AuditEvent.action)).all())
+            assert actions == {
+                "asset.orphan_cleanup_approved",
+                "asset.orphan_cleanup_completed",
+            }
+    finally:
+        engine.dispose()
