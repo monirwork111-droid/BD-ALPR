@@ -39,3 +39,8 @@ Windows 10/11 x64 EXE + MSI only. Linux, macOS, Docker/VPS/cloud, web deployment
 - Artifacts have SHA-256 checksums; code signing is enabled only with a valid signing identity.
 
 A successful package build alone does not prove a production-ready application. Do not mark acceptance criteria complete without implementation and test evidence.
+
+
+## Vehicle Detection runtime packaging
+
+The Windows CI and release workflows now install the optional `inference` extra (`numpy` and CPU `onnxruntime`). The PyInstaller command explicitly collects ONNX Runtime and NumPy so a future licensed ONNX model can run without a developer Python installation. This only packages the inference runtime; no model checkpoint is bundled, and no trained detection capability is implied. CUDA execution is optional and requires a compatible GPU runtime/driver stack on the target PC; CPU remains the supported fallback. Release artifact size and clean-machine startup must be re-verified after the dependency change.
