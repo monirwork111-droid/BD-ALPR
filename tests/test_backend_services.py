@@ -1,0 +1,110 @@
+import pytest
+from sqlalchemy import create_engine, func, select
+from sqlalchemy.orm import Session, sessionmaker
+
+from bdalpr.backend.database import create_session_factory
+from bdalpr.backend.models import (
+    AuditEvent,
+    Base,
+    MediaAsset,
+    ProcessingRun,
+    ReviewDecision,
+    StageExecution,
+)
+from bdalpr.backend.repositories import RecordNotFoundError, RepositoryError
+from bdalpr.backend.services import BackendService
+
+
+def test_backend_service_commits_complete_workflow_records() -> None:
+    engine = create_engine("sqlite+pysqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    service = BackendService(create_session_factory(engine))
+    try:
+        asset = service.register_asset(
+            sha256="e" * 64,
+            relative_path="originals/asset-e.jpg",
+            media_type="image/jpeg",
+            size_bytes=512,
+        )
+        run = service.create_processing_run(
+            asset_id=asset.id,
+            pipeline_version="0.1.0",
+        )
+        stage = service.record_stage_execution(
+            run_id=run.id,
+            stage_index=0,
+            module_key="plate_detection",
+            status="completed",
+            confidence=0.95,
+            quality=0.90,
+        )
+        review = service.record_review_decision(
+            run_id=run.id,
+            decision="approve",
+            reviewer_id="reviewer-01",
+        )
+        audit = service.append_audit_event(
+            actor_id="reviewer-01",
+            action="review.approved",
+            target_type="processing_run",
+            target_id=str(run.id),
+            details={"review_id": str(review.id)},
+        )
+
+        assert asset.id is not None
+        assert run.id is not None
+        assert stage.run_id == run.id
+        assert review.run_id == run.id
+        assert audit.target_id == str(run.id)
+
+        with Session(engine) as session:
+            assert session.scalar(select(func.count()).select_from(MediaAsset)) == 1
+            assert session.scalar(select(func.count()).select_from(ProcessingRun)) == 1
+            assert session.scalar(select(func.count()).select_from(StageExecution)) == 1
+            assert session.scalar(select(func.count()).select_from(ReviewDecision)) == 1
+            assert session.scalar(select(func.count()).select_from(AuditEvent)) == 1
+    finally:
+        engine.dispose()
+
+
+def test_backend_service_rolls_back_failed_operation() -> None:
+    engine = create_engine("sqlite+pysqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    service = BackendService(create_session_factory(engine))
+    try:
+        with pytest.raises(RecordNotFoundError):
+            service.create_processing_run(
+                asset_id=__import__("uuid").uuid4(),
+                pipeline_version="0.1.0",
+            )
+        with Session(engine) as session:
+            assert session.scalar(select(func.count()).select_from(ProcessingRun)) == 0
+
+        asset = service.register_asset(
+            sha256="f" * 64,
+            relative_path="originals/asset-f.jpg",
+            media_type="image/jpeg",
+            size_bytes=1,
+        )
+        with pytest.raises(RepositoryError):
+            service.record_review_decision(
+                run_id=__import__("uuid").uuid4(),
+                decision="approve",
+                reviewer_id="reviewer-01",
+            )
+        with Session(engine) as session:
+            assert session.scalar(select(func.count()).select_from(MediaAsset)) == 1
+            assert session.scalar(select(func.count()).select_from(ReviewDecision)) == 0
+            assert session.get(MediaAsset, asset.id) is not None
+    finally:
+        engine.dispose()
+
+
+def test_backend_service_rejects_expiring_session_factory() -> None:
+    engine = create_engine("sqlite+pysqlite:///:memory:")
+    try:
+        default_factory = sessionmaker(bind=engine)
+        with pytest.raises(ValueError, match="create_session_factory"):
+            BackendService(default_factory)
+    finally:
+        engine.dispose()
