@@ -197,17 +197,22 @@ class MainWindow:
                 dialog.setWindowTitle(f"{stage.name} — View")
                 dialog.resize(520, 320)
                 layout = QVBoxLayout(dialog)
+                readiness = (
+                    "HANDLER READY"
+                    if build_default_registry().handler_for(stage.key) is not None
+                    else "NOT IMPLEMENTED"
+                )
                 details = QLabel(
                     f"Module: {stage.name}\n"
                     f"Key: {stage.key}\n"
                     f"Stage index: {stage.index}\n"
                     f"Dependencies: {', '.join(stage.dependencies) or 'Source input'}\n\n"
-                    "Readiness: NOT IMPLEMENTED\n"
+                    f"Readiness: {readiness}\n"
                     "Model version: None\n"
                     "Confidence: None\n"
                     "Quality: None\n"
                     "Processing time: Not available\n"
-                    "No model handler is registered. This view does not fabricate "
+                    "No trained neural model is loaded. This view does not fabricate "
                     "predictions, confidence scores or training history."
                 )
                 details.setWordWrap(True)
