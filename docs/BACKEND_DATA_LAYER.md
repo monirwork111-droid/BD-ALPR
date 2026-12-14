@@ -58,6 +58,18 @@ A downgrade to `base` removes the application tables and is destructive. It is u
 
 Run 49194644589 passed the initial migration upgrade, table verification and downgrade against PostgreSQL 16. The same migration is tested against an in-memory SQLite database for fast developer tests.
 
+## Transaction-scoped repositories
+
+`bdalpr.backend.repositories` exposes validated operations for:
+
+- Registering source assets by SHA-256 and canonical relative path. Re-registering the same hash/path is idempotent; conflicting hash/path assignments are rejected.
+- Creating queued processing runs against an existing asset.
+- Recording per-stage status, model version, input/output references, confidence, quality, duration, warnings and error metadata.
+- Recording human review decisions; a `correct` decision requires a corrected plate.
+- Appending audit events. No update/delete repository operation is provided for audit records.
+
+Repository functions flush pending changes but never commit. The caller owns the SQLAlchemy transaction and must commit or roll back it. Asset paths reject absolute paths, traversal, NUL/control characters, Windows reserved device names and ambiguous trailing dots/spaces.
+
 ## Safety and current limitations
 
 - The API starts only when explicitly launched; the desktop application does not auto-start it.
@@ -68,11 +80,12 @@ Run 49194644589 passed the initial migration upgrade, table verification and dow
 - The PostgreSQL integration job is infrastructure testing only; it does not make Linux a supported application delivery target.
 - PostgreSQL 16 CI verifies connectivity and the initial schema upgrade/downgrade. It does not verify full processing workflows, concurrency behavior, backups, recovery or production database provisioning.
 - Audit events are append-oriented by application design; database-level immutability enforcement is not implemented.
-- Media asset paths are stored as relative references, but the path-containment/file-write service is not implemented yet.
+- Media asset paths are stored as validated relative references, but actual filesystem path containment, symlink defense, atomic file writes and content verification are not implemented yet.
+- Repository functions are not yet exposed through production API routes or a transaction-owning service layer.
 
 ## Next data-layer work
 
-1. Add repository/service APIs for asset registration, processing-run lifecycle, stage evidence, review decisions and append-oriented audit events.
-2. Add managed filesystem storage with path containment, content hashes, atomic writes and retention policy.
+1. Add a transaction-owning service layer and loopback API routes around the repository operations.
+2. Add managed filesystem storage with path containment, symlink defense, content hashes, atomic writes and retention policy.
 3. Implement encrypted backup/restore with preflight validation and explicit approval before overwrite.
 4. Decide and test the Windows local PostgreSQL provisioning and lifecycle model before packaging it in EXE/MSI.
