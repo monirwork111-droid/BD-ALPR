@@ -111,3 +111,33 @@ def test_hardware_dictionary_marks_runtime_unverified(monkeypatch, tmp_path) -> 
     assert result["runtime_compatibility_verified"] is False
     assert result["storage"]["free_bytes"] == 6
     assert result["gpus"] == []
+
+
+def test_amd_gpu_is_reported_as_rocm_candidate(monkeypatch) -> None:
+    monkeypatch.setattr(
+        hardware.shutil,
+        "which",
+        lambda name: "/opt/rocm/bin/rocm-smi" if name == "rocm-smi" else None,
+    )
+    monkeypatch.setattr(hardware.platform, "system", lambda: "Windows")
+    monkeypatch.setattr(
+        hardware,
+        "_run_read_only_command",
+        lambda _args: "GPU[0] : AMD Radeon Test" if "rocm-smi" in _args[0] else None,
+    )
+    result = hardware.get_gpu_info()
+    assert len(result) == 1
+    assert result[0].vendor == "AMD"
+    assert result[0].runtime_candidate == "ROCm"
+    assert result[0].vram_bytes is None
+
+
+def test_gpu_probe_failure_is_safe(monkeypatch) -> None:
+    monkeypatch.setattr(
+        hardware.shutil,
+        "which",
+        lambda name: "/usr/bin/nvidia-smi" if name == "nvidia-smi" else None,
+    )
+    monkeypatch.setattr(hardware.platform, "system", lambda: "Windows")
+    monkeypatch.setattr(hardware, "_run_read_only_command", lambda _args: None)
+    assert hardware.get_gpu_info() == []
