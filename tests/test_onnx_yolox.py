@@ -372,9 +372,9 @@ def test_onnx_input_tensor_must_be_float32():
 def test_global_detection_limit_does_not_starve_later_classes():
     rows = []
     for index in range(501):
-        center_x = 2.0 + (index % 25) * 2.4
-        center_y = 18.0 + (index // 25) * 2.1
-        rows.append([center_x, center_y, 1.0, 1.0, 0.9, 0.9, 0.05, 0.05, 0.05])
+        center_x = 1.0 + (index % 63)
+        center_y = 17.0 + (index // 63) * 3.0
+        rows.append([center_x, center_y, 0.4, 0.4, 0.9, 0.9, 0.05, 0.05, 0.05])
     rows.append([32.0, 32.0, 4.0, 4.0, 0.99, 0.01, 0.99, 0.01, 0.01])
     output = np.asarray([rows], dtype=np.float32)
     predictor = _load_predictor(FakeOrt(output))
