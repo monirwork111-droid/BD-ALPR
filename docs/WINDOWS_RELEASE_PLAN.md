@@ -54,3 +54,8 @@ The on-disk model package verifier commit `6e1f0e891a93268bce498558cfb1ccf5f27f8
 ## Model registry packaging note
 
 The local model registry is implemented as Python filesystem logic and is included through the existing application package. No additional external dependency was introduced. It has not been verified in a runner-backed Windows CI run. Before release acceptance, test installation/activation/rollback under the Windows service/user account model, ProgramData ACLs, disk-full conditions, interrupted installation cleanup, and concurrent application processes. The current lock is process-local only.
+
+
+## Model registry Windows CI evidence
+
+The model registry hardening commit `429833bc9e8d0b809a64303d568d5e16f6f1b2fe` triggered CI run `49272521074` and EXE/MSI release run `49272521116`. Both are marked failed, but all jobs have null step metadata and null log URLs. Direct retrieval of the Windows test and installer job logs returned GitHub `BlobNotFound` (404). Treat the registry tests and installer build as unknown/unverified, not as confirmed source failures or successes.
