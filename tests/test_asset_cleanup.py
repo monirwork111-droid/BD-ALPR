@@ -9,9 +9,9 @@ from bdalpr.backend.models import AuditEvent, Base
 from bdalpr.backend.services import BackendService
 from bdalpr.storage.asset_store import AssetStorageError, AssetStore
 from bdalpr.storage.cleanup import (
+    AssetCleanupService,
     AssetHashMismatchError,
     AssetNotOrphanError,
-    AssetCleanupService,
     CleanupApprovalRequiredError,
 )
 
@@ -43,7 +43,7 @@ def test_cleanup_requires_explicit_approval_and_does_not_modify_file(tmp_path) -
 
 
 def test_approved_cleanup_removes_only_orphan_and_records_audit(tmp_path) -> None:
-    engine, store, backend, cleanup = make_cleanup_service(tmp_path)
+    engine, store, _backend, cleanup = make_cleanup_service(tmp_path)
     content = b"orphaned-source-image"
     stored = store.store_bytes("orphan/approved.jpg", content)
     try:
