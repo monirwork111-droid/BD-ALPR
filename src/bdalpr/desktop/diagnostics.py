@@ -21,7 +21,7 @@ def create_diagnostics_worker():
         def run(self) -> None:
             try:
                 self.completed.emit(get_windows_prerequisites())
-            except Exception:
+            except (OSError, RuntimeError, TypeError, ValueError):
                 self.failed.emit("Read-only prerequisite diagnostics failed.")
 
     return _DiagnosticsWorker()
