@@ -1,30 +1,39 @@
 # Project State
 
 **Project:** BD-ALPR Autonomous Learning AI  
-**Repository:** https://github.com/monirwork111-droid/BD-ALPR  
 **Active release target:** Windows 10/11 x64 EXE + MSI only  
-**Current phase:** Windows foundation / CI stabilization  
+**Current phase:** Windows environment inventory  
 **Last reviewed:** 2026-12-14
 
-## User-approved delivery priority
+## Delivery priority
 Deliver one integrated Windows application through EXE and MSI. Both installers must install the same application version. Linux, macOS, Docker/cloud, web deployment and mobile targets are deferred until Windows release acceptance passes.
 
-## Latest verified repository state
-- Latest main commit at review: 427a28afbacc18aad73249f4fb654f9be802a946 (test: make container probe mock platform independent).
-- Previous commit: d2b3b742cd3595d5ca506108e5d3258a00ca5236 isolates host path checks behind a helper.
-- Latest observed Windows CI for prior head 5813a29e55507e1e1547ef1be96a7f86c788b4b7, run 49185683149, failed on both windows-2022 and windows-2025.
-- Each runner collected 17 tests: 16 passed, 1 failed. Failure: test_linux_profile_detects_container; Windows Path string representation caused the test's POSIX path assertion to fail.
-- The implementation/test correction is committed in the two commits above. A CI run for the corrected head has not yet been observed; do not mark it tested until a fresh run passes.
-- Earlier baseline run 49183604502 passed package installation, 2 pytest tests and Ruff, but it predates expanded tests and is not evidence for the current head.
+## Latest verified CI
+- Corrected foundation passed GitHub Actions run 49186157887 (run 49).
+- Both Windows Server 2022 and Windows Server 2025 jobs passed.
+- Each runner: 17 pytest tests passed; Ruff reported "All checks passed".
+- This verifies the commit tested by run 49. It does not verify later Windows CIM inventory changes.
+- Workflow: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49186157887
 
-## Implemented foundation (not a completed application)
-- Read-only host profile detection for OS family, architecture, environment and installer-family hints.
-- Read-only system probes for OS/release, CPU, logical CPUs, best-effort RAM, storage and GPU candidates.
-- Mock-based tests for platform and system probes.
-- Requirements, architecture, traceability, security, dashboard and AI module specifications.
+## Implemented foundation
+- Read-only host profile detection for OS family, architecture and environment.
+- Basic OS, CPU, logical CPU and best-effort memory reporting.
+- Storage capacity reporting.
+- GPU candidate discovery via nvidia-smi / rocm-smi and Linux lspci.
+- New Windows CIM inventory: OS caption/version/build/architecture, CPU name/core counts, total visible memory, display adapter names and driver versions.
+- Windows WMI AdapterRAM is explicitly labelled unreliable/unverified and is not reported as verified VRAM.
+- Windows CIM display adapters are integrated into GPU candidate inventory.
+- Mock-based tests for parser behavior, unavailable probes, GPU candidate conversion and safety.
+- Project requirements, architecture, traceability, security, dashboard and 14-module specifications.
+
+## Current unverified changes
+- Windows CIM inventory and GPU integration have been committed after CI run 49.
+- CI for the newest source/test commits has not yet been observed. Do not mark those changes TESTED until a fresh Windows workflow passes.
+- Native physical Windows 10/11 host inventory has not yet been manually validated; CI tests use mocked CIM payloads.
 
 ## Not implemented
-- Full Windows host probes for OS build, CPU/RAM, GPU/VRAM/driver, storage, runtimes, services and port conflicts.
+- Full Windows runtime compatibility checks for CUDA, ROCm, Intel and CPU inference.
+- Runtime/service/port-conflict prerequisite checks.
 - Desktop shell, startup/shutdown lifecycle, settings, logs and health UI.
 - Backend orchestration, PostgreSQL data layer, safe migrations and managed media/model storage.
 - Backup/restore and recovery workflows.
@@ -36,9 +45,10 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - Clean Windows 10/11 x64 acceptance and release artifact verification.
 
 ## Next incomplete milestone
-1. Obtain a fresh Windows CI result for corrected head 427a28afbacc18aad73249f4fb654f9be802a946; fix any remaining failures and record passing evidence.
-2. Complete read-only Windows environment probes and tests.
-3. Continue in the Windows delivery order in docs/WINDOWS_RELEASE_PLAN.md.
+1. Verify current Windows CIM inventory changes on both Windows CI runners.
+2. Complete read-only Windows runtime/service/port prerequisite inventory.
+3. Build the launchable Windows desktop shell, then backend/data and AI application layers.
+4. Build and test EXE and MSI only after the application lifecycle and data safety are in place.
 
 ## Safety and verification
 - Environment inspection is read-only by default.
