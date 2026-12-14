@@ -22,8 +22,10 @@ from bdalpr.hub.manifest import ModelPackageManifest, PackageFormat
 
 
 class FakeNode:
-    def __init__(self, name):
+    def __init__(self, name, *, tensor_type="tensor(float)", shape=None):
         self.name = name
+        self.type = tensor_type
+        self.shape = shape
 
 
 class FakeSessionOptions:
@@ -43,10 +45,10 @@ class FakeSession:
         self.last_tensor = None
 
     def get_inputs(self):
-        return [FakeNode("images")]
+        return [FakeNode("images", shape=[1, 3, 64, 64])]
 
     def get_outputs(self):
-        return [FakeNode("predictions")]
+        return [FakeNode("predictions", shape=[1, 3, 9])]
 
     def run(self, output_names, feed):
         if self.fail_run:
@@ -326,3 +328,43 @@ def test_runtime_provider_selection_overrides_missing_external_device_hint(tmp_p
     )
     assert result.metrics["device"] == "cuda"
     assert result.metrics["gpu_fallback"] == ""
+
+
+def test_onnx_input_dimensions_must_match_manifest():
+    class WrongShapeSession(FakeSession):
+        def get_inputs(self):
+            return [FakeNode("images", shape=[1, 3, 32, 32])]
+
+    class WrongShapeOrt(FakeOrt):
+        def InferenceSession(self, path, *, sess_options, providers):
+            session = WrongShapeSession(self.output, providers)
+            self.sessions.append(session)
+            return session
+
+    predictor = OnnxRuntimeYoloXPredictor(ort_module=WrongShapeOrt(_output()))
+    with pytest.raises(VehicleDetectionError, match="dimension"):
+        predictor.load(
+            Path("model.onnx"),
+            manifest=_manifest(),
+            requested_device="cpu",
+        )
+
+
+def test_onnx_input_tensor_must_be_float32():
+    class WrongTypeSession(FakeSession):
+        def get_inputs(self):
+            return [FakeNode("images", tensor_type="tensor(float16)", shape=[1, 3, 64, 64])]
+
+    class WrongTypeOrt(FakeOrt):
+        def InferenceSession(self, path, *, sess_options, providers):
+            session = WrongTypeSession(self.output, providers)
+            self.sessions.append(session)
+            return session
+
+    predictor = OnnxRuntimeYoloXPredictor(ort_module=WrongTypeOrt(_output()))
+    with pytest.raises(VehicleDetectionError, match="float32"):
+        predictor.load(
+            Path("model.onnx"),
+            manifest=_manifest(),
+            requested_device="cpu",
+        )
