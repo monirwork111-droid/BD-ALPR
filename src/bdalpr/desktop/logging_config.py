@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import logging
+from logging import INFO, getLogger
 from logging.handlers import RotatingFileHandler
 
 from bdalpr.desktop.paths import AppPaths, ensure_app_directories
@@ -16,8 +16,8 @@ _BACKUP_COUNT = 3
 def configure_logging(paths: AppPaths | None = None) -> logging.Logger:
     """Configure a bounded UTF-8 log file in the current user's app data folder."""
     selected = ensure_app_directories(paths)
-    logger = logging.getLogger(_LOGGER_NAME)
-    logger.setLevel(logging.INFO)
+    logger = getLogger(_LOGGER_NAME)
+    logger.setLevel(INFO)
     logger.propagate = False
 
     if not any(getattr(handler, "_bdalpr_handler", False) for handler in logger.handlers):
