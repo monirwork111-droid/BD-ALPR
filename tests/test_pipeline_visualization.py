@@ -83,3 +83,37 @@ def test_stage_result_contract_accepts_evidence_on_completed_stage():
         data={"visualization": payload()},
     )
     assert result.data["visualization"]["image_asset_id"] == "asset-123"
+
+
+def test_api_stage_schemas_reject_visual_evidence_for_noncompleted_states():
+    from pydantic import ValidationError
+
+    from bdalpr.backend.schemas import PipelineStageResultCreate, StageExecutionCreate
+
+    base = payload()
+    with pytest.raises(ValidationError, match="Only completed"):
+        StageExecutionCreate(
+            stage_index=0,
+            module_key="vehicle_detection",
+            status="not_implemented",
+            data={"visualization": base},
+        )
+    with pytest.raises(ValidationError, match="Only completed"):
+        PipelineStageResultCreate(
+            stage_index=0,
+            module_key="vehicle_detection",
+            status="skipped",
+            data={"visualization": base},
+        )
+
+
+def test_api_stage_schemas_accept_valid_completed_visual_evidence():
+    from bdalpr.backend.schemas import PipelineStageResultCreate
+
+    stage = PipelineStageResultCreate(
+        stage_index=2,
+        module_key="plate_detection",
+        status="completed",
+        data={"visualization": payload()},
+    )
+    assert stage.data["visualization"]["schema_version"] == 1
