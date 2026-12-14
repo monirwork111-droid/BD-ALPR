@@ -29,7 +29,7 @@ class ProcessingRunCreate(RequestModel):
 class StageExecutionCreate(RequestModel):
     stage_index: int = Field(ge=0)
     module_key: str = Field(min_length=1, max_length=64)
-    status: Literal["pending", "running", "completed", "failed", "skipped", "review_required"]
+    status: Literal["pending", "running", "completed", "failed", "skipped", "review_required", "not_implemented"]
     input_ref: str | None = Field(default=None, max_length=1024)
     output_ref: str | None = Field(default=None, max_length=1024)
     model_version: str | None = Field(default=None, max_length=128)
@@ -38,6 +38,28 @@ class StageExecutionCreate(RequestModel):
     processing_ms: int | None = Field(default=None, ge=0)
     warnings: list[dict[str, Any]] = Field(default_factory=list)
     error: dict[str, Any] | None = None
+    data: dict[str, Any] = Field(default_factory=dict)
+    metrics: dict[str, Any] = Field(default_factory=dict)
+
+
+class PipelineStageResultCreate(RequestModel):
+    stage_index: int = Field(ge=0, le=13)
+    module_key: str = Field(min_length=1, max_length=64)
+    status: Literal["completed", "failed", "skipped", "review_required", "not_implemented"]
+    input_ref: str | None = Field(default=None, max_length=1024)
+    output_ref: str | None = Field(default=None, max_length=1024)
+    model_version: str | None = Field(default=None, max_length=128)
+    confidence: float | None = Field(default=None, ge=0, le=1)
+    quality: float | None = Field(default=None, ge=0, le=1)
+    processing_ms: int | None = Field(default=None, ge=0)
+    warnings: list[str] = Field(default_factory=list)
+    error: dict[str, Any] | None = None
+    data: dict[str, Any] = Field(default_factory=dict)
+    metrics: dict[str, Any] = Field(default_factory=dict)
+
+
+class PipelineReportCreate(RequestModel):
+    stages: list[PipelineStageResultCreate] = Field(min_length=14, max_length=14)
 
 
 class ReviewDecisionCreate(RequestModel):
