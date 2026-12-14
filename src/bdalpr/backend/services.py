@@ -21,7 +21,6 @@ from bdalpr.backend.repositories import record_review_decision as record_review_
 from bdalpr.backend.repositories import record_stage_execution as record_stage_execution_record
 from bdalpr.backend.repositories import register_asset as register_asset_record
 
-
 Result = TypeVar("Result")
 
 
