@@ -1075,7 +1075,7 @@ def create_app(
             "versions": [
                 {
                     "version": item.version,
-                    "license_id": verify_model_package(item.package_path).manifest.license_id,
+                    "license_id": item.license_id,
                     "file_hashes": dict(item.file_hashes),
                     "integrity_verified": True,
                     "license_status": (
