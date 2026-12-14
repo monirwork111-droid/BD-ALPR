@@ -26,19 +26,23 @@ python -m bdalpr.desktop
 - Native resizable desktop window with Overview and feature navigation tabs.
 - Read-only OS, CPU, memory, architecture, environment and current filesystem capacity summary.
 - Manual refresh of the host summary.
-- Explicit not-implemented notices for recognition, training, human review, model/dataset hub, diagnostics integration and persistent settings.
+- Functional Settings tab with system/light/dark theme and DEBUG/INFO/WARNING/ERROR log-level preferences.
+- Settings are stored in a versioned JSON file under the current user's BD-ALPR config directory. Invalid or unknown settings are rejected and preserved; valid writes use an atomic replace.
+- User-scoped config, data, logs, cache, models, datasets and backups directories are created only when the app initializes logging or saves settings.
+- UTF-8 rotating logs are bounded to 5 MiB per file with three backup files; startup, shutdown and window-close events are recorded according to the selected log level.
+- Explicit not-implemented notices remain for recognition, training, human review, model/dataset hub and full diagnostics integration.
 - No camera capture, image processing, model loading, training, service installation or background worker is started by this shell.
 
 ## Runtime and release notes
 - PySide6 is an optional dependency group so non-GUI tests and tooling do not install the GUI runtime.
 - A dedicated PySide6 smoke test creates the real window, inspects all seven tabs and checks the explicit non-implemented state. It passed on Windows Server 2022 and 2025 CI runners in run 49187429346.
 - The standard CI job also verifies health reporting and missing-PySide6 guidance in run 49187439702.
+- Standard Windows CI run 49192088500 passed 55 tests and Ruff on both Windows Server 2022 and 2025 runners. The settings GUI smoke in that run is still in progress.
 - Clean native Windows 10 and Windows 11 client acceptance has not yet been performed.
 - EXE/MSI packaging, signing, offline dependencies, upgrade/repair/uninstall and rollback are not implemented.
 - Before distribution, review PySide6 and all bundled dependency licenses and redistribution obligations.
 
 ## Next implementation work
 1. Verify the shell's actual Qt window creation on clean Windows 10/11 x64.
-2. Add persistent application data/configuration/log directories and controlled shutdown.
-3. Connect diagnostics and health UI to the Windows prerequisite inventory without blocking the UI thread.
-4. Implement backend orchestration and the data layer before wiring AI pipeline features.
+2. Connect diagnostics and health UI to the Windows prerequisite inventory without blocking the UI thread.
+3. Implement backend orchestration and the data layer before wiring AI pipeline features.
