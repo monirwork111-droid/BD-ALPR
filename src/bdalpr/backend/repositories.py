@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from decimal import Decimal
 from collections.abc import Mapping, Sequence
 from pathlib import PureWindowsPath
 from typing import Any
@@ -94,8 +95,10 @@ def register_asset(
     if not isinstance(sha256, str) or _SHA256_PATTERN.fullmatch(sha256) is None:
         raise AssetValidationError("SHA-256 must be 64 lowercase hexadecimal characters.")
     safe_path = normalize_relative_asset_path(relative_path)
-    if not isinstance(media_type, str) or not media_type.strip():
-        raise AssetValidationError("Media type is required.")
+    if len(safe_path) > 1024:
+        raise AssetValidationError("Asset path exceeds 1024 characters.")
+    if not isinstance(media_type, str) or not media_type.strip() or len(media_type.strip()) > 128:
+        raise AssetValidationError("Media type must contain 1–128 characters.")
     if type(size_bytes) is not int or size_bytes < 0:
         raise AssetValidationError("Asset size must be a non-negative integer.")
     if width is not None and (type(width) is not int or width <= 0):
@@ -146,8 +149,12 @@ def create_processing_run(
     """Create a queued processing run without committing the caller's transaction."""
     if session.get(MediaAsset, asset_id) is None:
         raise RecordNotFoundError("Source asset was not found.")
-    if not isinstance(pipeline_version, str) or not pipeline_version.strip():
-        raise RepositoryError("Pipeline version is required.")
+    if (
+        not isinstance(pipeline_version, str)
+        or not pipeline_version.strip()
+        or len(pipeline_version.strip()) > 128
+    ):
+        raise RepositoryError("Pipeline version must contain 1–128 characters.")
     if metadata is not None and not isinstance(metadata, Mapping):
         raise RepositoryError("Run metadata must be an object.")
 
@@ -183,13 +190,26 @@ def record_stage_execution(
         raise RecordNotFoundError("Processing run was not found.")
     if type(stage_index) is not int or stage_index < 0:
         raise RepositoryError("Stage index must be a non-negative integer.")
-    if not isinstance(module_key, str) or not module_key.strip():
-        raise RepositoryError("Module key is required.")
-    if status not in _STAGE_STATUSES:
+    if not isinstance(module_key, str) or not module_key.strip() or len(module_key.strip()) > 64:
+        raise RepositoryError("Module key must contain 1–64 characters.")
+    if not isinstance(status, str) or status not in _STAGE_STATUSES:
         raise RepositoryError("Stage status is not supported.")
     for metric_name, metric_value in (("confidence", confidence), ("quality", quality)):
-        if metric_value is not None and not 0 <= metric_value <= 1:
-            raise RepositoryError(f"{metric_name} must be between 0 and 1.")
+        if metric_value is not None and (
+            isinstance(metric_value, bool)
+            or not isinstance(metric_value, (int, float, Decimal))
+            or not 0 <= metric_value <= 1
+        ):
+            raise RepositoryError(f"{metric_name} must be a number between 0 and 1.")
+    for reference_name, reference_value in (("input_ref", input_ref), ("output_ref", output_ref)):
+        if reference_value is not None and (
+            not isinstance(reference_value, str) or len(reference_value) > 1024
+        ):
+            raise RepositoryError(f"{reference_name} must be text up to 1024 characters.")
+    if model_version is not None and (
+        not isinstance(model_version, str) or len(model_version) > 128
+    ):
+        raise RepositoryError("Model version must be text up to 128 characters.")
     if processing_ms is not None and (type(processing_ms) is not int or processing_ms < 0):
         raise RepositoryError("Processing duration must be a non-negative integer.")
     if warnings is not None and not all(isinstance(item, Mapping) for item in warnings):
@@ -228,14 +248,25 @@ def record_review_decision(
     """Record a human review decision; a correction must include the corrected plate."""
     if session.get(ProcessingRun, run_id) is None:
         raise RecordNotFoundError("Processing run was not found.")
-    if decision not in _REVIEW_DECISIONS:
+    if not isinstance(decision, str) or decision not in _REVIEW_DECISIONS:
         raise RepositoryError("Review decision is not supported.")
-    if not isinstance(reviewer_id, str) or not reviewer_id.strip():
-        raise RepositoryError("Reviewer identity is required.")
+    if (
+        not isinstance(reviewer_id, str)
+        or not reviewer_id.strip()
+        or len(reviewer_id.strip()) > 128
+    ):
+        raise RepositoryError("Reviewer identity must contain 1–128 characters.")
     if decision == "correct" and (
         not isinstance(corrected_plate, str) or not corrected_plate.strip()
     ):
         raise RepositoryError("A corrected plate is required for a correction decision.")
+
+    if corrected_plate is not None and (
+        not isinstance(corrected_plate, str) or len(corrected_plate.strip()) > 64
+    ):
+        raise RepositoryError("Corrected plate must be text up to 64 characters.")
+    if comment is not None and not isinstance(comment, str):
+        raise RepositoryError("Review comment must be text.")
 
     review = ReviewDecision(
         run_id=run_id,
@@ -265,8 +296,20 @@ def append_audit_event(
         ("target_type", target_type),
         ("target_id", target_id),
     ):
-        if not isinstance(value, str) or not value.strip():
-            raise RepositoryError(f"{field_name} is required.")
+        maximum_length = {
+            "actor_id": 128,
+            "action": 128,
+            "target_type": 64,
+            "target_id": 128,
+        }[field_name]
+        if (
+            not isinstance(value, str)
+            or not value.strip()
+            or len(value.strip()) > maximum_length
+        ):
+            raise RepositoryError(
+                f"{field_name} must contain 1–{maximum_length} characters."
+            )
     if details is not None and not isinstance(details, Mapping):
         raise RepositoryError("Audit details must be an object.")
 
