@@ -193,6 +193,7 @@ def create_live_recognition_page(parent=None):
             self._task = None
             if task is not None:
                 task.deleteLater()
+            self._set_busy(False, self._status.text())
             self.task_finished.emit()
 
         def _process_media(self) -> None:
