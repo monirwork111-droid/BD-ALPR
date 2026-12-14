@@ -66,7 +66,10 @@ class ModelRegistry:
 
     def install(self, source: str | Path) -> RegisteredModelVersion:
         """Verify and copy a package as an immutable version."""
-        verified = verify_model_package(source)
+        try:
+            verified = verify_model_package(source)
+        except ModelPackageError as exc:
+            raise ModelRegistryError(f"Model package verification failed: {exc}") from exc
         package_id = _identifier(verified.manifest.package_id, "package_id")
         version = _identifier(verified.manifest.version, "version")
         package_dir = self.packages / package_id
