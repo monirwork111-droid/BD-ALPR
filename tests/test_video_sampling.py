@@ -128,6 +128,7 @@ def test_sampling_rejects_oversized_decoded_frame_and_closes(monkeypatch) -> Non
         ({"frame_stride": 0}, "frame_stride"),
         ({"max_decoded_frames": True}, "max_decoded_frames"),
         ({"max_sampled_frames": 31, "max_decoded_frames": 30}, "cannot exceed"),
+        ({"max_total_output_bytes": True}, "max_total_output_bytes"),
     ],
 )
 def test_sampling_rejects_invalid_limits(kwargs, message) -> None:
@@ -146,4 +147,21 @@ def test_sampling_rejects_video_without_decodable_frames(monkeypatch) -> None:
 
     with pytest.raises(UnsupportedMediaTypeError, match="no frames"):
         sample_video_frames(video_source(), "video/x-msvideo")
+    assert container.closed
+
+
+
+def test_sampling_enforces_cumulative_png_output_byte_limit(monkeypatch) -> None:
+    container = FakeContainer([FakeFrame(0), FakeFrame(1)])
+    install_av(monkeypatch, container)
+
+    with pytest.raises(UnsupportedMediaTypeError, match="output-byte limit"):
+        sample_video_frames(
+            video_source(),
+            "video/x-msvideo",
+            frame_stride=1,
+            max_sampled_frames=2,
+            max_total_output_bytes=15,
+        )
+
     assert container.closed
