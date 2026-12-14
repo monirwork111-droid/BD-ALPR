@@ -90,7 +90,7 @@ def test_backend_service_rolls_back_failed_operation() -> None:
         )
         with pytest.raises(RepositoryError):
             service.record_review_decision(
-                run_id=__import__("uuid").uuid4(),
+                run_id=uuid4(),
                 decision="approve",
                 reviewer_id="reviewer-01",
             )
