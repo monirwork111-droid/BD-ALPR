@@ -19,17 +19,22 @@ from bdalpr.backend.models import (
 from bdalpr.backend.services import BackendService
 
 
+API_TOKEN = "bdalpr-test-api-token-" + ("x" * 40)
+AUTH_HEADERS = {"Authorization": f"Bearer {API_TOKEN}"}
+
+
 def request_response(
     app,
     path: str,
     *,
     method: str = "GET",
     payload: dict | None = None,
+    headers: dict[str, str] | None = None,
 ) -> httpx.Response:
     async def request():
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
-            return await client.request(method, path, json=payload)
+            return await client.request(method, path, json=payload, headers=headers)
 
     return asyncio.run(request())
 
@@ -79,8 +84,8 @@ def test_default_readiness_does_not_assume_database_credentials(monkeypatch) -> 
     assert "database" in response.json()["detail"].lower()
 
 
-def test_default_workflow_routes_fail_closed_without_database(monkeypatch) -> None:
-    monkeypatch.delenv("BDALPR_DATABASE_URL", raising=False)
+def test_default_workflow_routes_fail_closed_without_api_token(monkeypatch) -> None:
+    monkeypatch.delenv("BDALPR_API_TOKEN", raising=False)
     response = request_response(
         create_app(),
         "/api/v1/assets",
@@ -93,16 +98,22 @@ def test_default_workflow_routes_fail_closed_without_database(monkeypatch) -> No
         },
     )
     assert response.status_code == 503
+    assert "authentication" in response.json()["detail"].lower()
 
 
 def test_api_runs_asset_stage_review_and_audit_workflow() -> None:
     engine, service = create_test_backend()
-    app = create_app(database_probe=lambda: True, backend_service=service)
+    app = create_app(
+        database_probe=lambda: True,
+        backend_service=service,
+        api_token=API_TOKEN,
+    )
     try:
         asset_response = request_response(
             app,
             "/api/v1/assets",
             method="POST",
+            headers=AUTH_HEADERS,
             payload={
                 "sha256": "b" * 64,
                 "relative_path": "incoming/source-b.jpg",
@@ -121,6 +132,7 @@ def test_api_runs_asset_stage_review_and_audit_workflow() -> None:
             app,
             "/api/v1/runs",
             method="POST",
+            headers=AUTH_HEADERS,
             payload={
                 "asset_id": asset["id"],
                 "pipeline_version": "test-pipeline",
@@ -164,8 +176,8 @@ def test_api_runs_asset_stage_review_and_audit_workflow() -> None:
             app,
             "/api/v1/audit-events",
             method="POST",
+            headers=AUTH_HEADERS,
             payload={
-                "actor_id": "operator-01",
                 "action": "review.corrected",
                 "target_type": "processing_run",
                 "target_id": run["id"],
@@ -185,7 +197,7 @@ def test_api_runs_asset_stage_review_and_audit_workflow() -> None:
 
 def test_api_maps_conflict_missing_records_and_validation_errors() -> None:
     engine, service = create_test_backend()
-    app = create_app(backend_service=service)
+    app = create_app(backend_service=service, api_token=API_TOKEN)
     try:
         first = request_response(
             app,
