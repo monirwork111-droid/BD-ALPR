@@ -1,12 +1,14 @@
 """Desktop Model Hub lifecycle UI backed by the authenticated local API."""
 from __future__ import annotations
 
+from pathlib import Path
+
 
 def create_model_hub_page(parent=None):
     """Build a background-worker UI for registered versions, activation and rollback."""
     try:
         from PySide6.QtCore import QThread, Signal
-        from PySide6.QtWidgets import QFileDialog, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget
+        from PySide6.QtWidgets import QFileDialog, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QMessageBox, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget
     except ImportError as exc:
         raise RuntimeError("The Model Hub page requires PySide6.") from exc
     from bdalpr.desktop.api_client import LocalApiClient
@@ -30,6 +32,7 @@ def create_model_hub_page(parent=None):
             self._task = None
             self._active = None
             self._history = []
+            self._pending_publisher_trust = None
             layout = QVBoxLayout(self)
             heading = QLabel("Model Hub — Registered Model Versions")
             heading.setStyleSheet("font-size: 18px; font-weight: 600;")
@@ -59,6 +62,9 @@ def create_model_hub_page(parent=None):
             self._import_button = QPushButton("Import model ZIP...")
             self._import_button.clicked.connect(self._import_package)
             row.addWidget(self._import_button)
+            self._trust_button = QPushButton("Trust publisher key...")
+            self._trust_button.clicked.connect(self._trust_publisher)
+            row.addWidget(self._trust_button)
             layout.addLayout(row)
             self._table = QTableWidget(0, 4)
             self._table.setHorizontalHeaderLabels(["Version", "Integrity", "SHA-256 files", "Active"])
@@ -100,7 +106,7 @@ def create_model_hub_page(parent=None):
         def _start(self, operation, success, message):
             if self.is_busy():
                 return
-            for control in (self._endpoint, self._token, self._package_id, self._refresh_button, self._import_button):
+            for control in (self._endpoint, self._token, self._package_id, self._refresh_button, self._import_button, self._trust_button):
                 control.setEnabled(False)
             self._activate_button.setEnabled(False)
             self._rollback_button.setEnabled(False)
@@ -110,6 +116,55 @@ def create_model_hub_page(parent=None):
             self._task.failed.connect(lambda message: self._status.setText(f"Model Hub request failed: {message}"))
             self._task.finished.connect(self._finished)
             self._task.start()
+        def _trust_publisher(self):
+            path, _ = QFileDialog.getOpenFileName(self, "Select publisher Ed25519 public key", "", "PEM public keys (*.pem)")
+            if not path:
+                return
+            publisher_id, accepted = QInputDialog.getText(self, "Publisher identity", "Publisher ID (as provided by the publisher):")
+            if not accepted or not publisher_id.strip():
+                return
+            try:
+                key_path = Path(path)
+                if key_path.is_symlink() or not key_path.is_file() or key_path.stat().st_size > 16 * 1024:
+                    raise ValueError("Choose a regular PEM public-key file no larger than 16 KiB.")
+                public_key_pem = key_path.read_bytes()
+                public_key_pem.decode("ascii")
+            except (OSError, UnicodeDecodeError, ValueError) as exc:
+                QMessageBox.warning(self, "Invalid public key", str(exc))
+                return
+            base_url = self._endpoint.text().strip()
+            token = self._token.text().strip() or None
+            selected_publisher = publisher_id.strip()
+            self._start(
+                lambda: LocalApiClient(base_url=base_url, token=token).inspect_publisher_key(selected_publisher, public_key_pem),
+                lambda result: self._publisher_key_inspected(result, selected_publisher, public_key_pem, base_url, token),
+                "Inspecting publisher public key fingerprint...",
+            )
+        def _publisher_key_inspected(self, result, publisher_id, public_key_pem, base_url, token):
+            key_id = result.get("key_id")
+            if result.get("algorithm") != "Ed25519" or result.get("publisher_id") != publisher_id or not isinstance(key_id, str):
+                self._status.setText("Publisher key inspection returned an unexpected response; key was not trusted.")
+                return
+            if result.get("trusted") is True:
+                self._status.setText(f"Publisher {publisher_id} key {key_id} is already trusted.")
+                return
+            message = (
+                f"Publisher: {publisher_id}\\n"
+                f"Algorithm: Ed25519\\n"
+                f"SHA-256 key fingerprint: {key_id}\\n\\n"
+                "Compare this complete fingerprint with the publisher's fingerprint obtained through an independent trusted channel. "
+                "Trust this key only if they match."
+            )
+            if self._confirm("Confirm publisher public key", message):
+                self._pending_publisher_trust = (publisher_id, public_key_pem, key_id, base_url, token)
+                self._status.setText("Fingerprint confirmed. Saving the publisher key to the local trust store...")
+            else:
+                self._status.setText("Publisher key was not trusted; no trust-store change was made.")
+        def _publisher_trusted(self, result):
+            self._status.setText(
+                f"Trusted publisher {result.get('publisher_id')}. Ed25519 key ID: {result.get('key_id')}. "
+                "New imports signed by this key can now be verified."
+            )
         def _import_package(self):
             path, _ = QFileDialog.getOpenFileName(self, "Select model package ZIP", "", "ZIP archives (*.zip)")
             if not path:
@@ -179,8 +234,17 @@ def create_model_hub_page(parent=None):
             self._task = None
             if task is not None:
                 task.deleteLater()
-            for control in (self._endpoint, self._token, self._package_id, self._refresh_button, self._import_button):
+            pending = self._pending_publisher_trust
+            self._pending_publisher_trust = None
+            for control in (self._endpoint, self._token, self._package_id, self._refresh_button, self._import_button, self._trust_button):
                 control.setEnabled(True)
             self._update_actions()
+            if pending is not None:
+                publisher_id, public_key_pem, key_id, base_url, token = pending
+                self._start(
+                    lambda: LocalApiClient(base_url=base_url, token=token).trust_publisher_key(publisher_id, public_key_pem, key_id),
+                    self._publisher_trusted,
+                    f"Trusting publisher {publisher_id}...",
+                )
             self.task_finished.emit()
     return ModelHubPage(parent)
