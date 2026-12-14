@@ -117,3 +117,13 @@ def test_vehicle_class_must_be_one_bangla_letter() -> None:
         "১১-১২২৯",
     )
     assert result.status is PlateValidationStatus.REJECTED
+
+
+
+def test_class_specific_series_range_from_seventh_schedule() -> None:
+    validator = build_official_2022_validator()
+    assert validator.validate("ঢাকা মেট্রো-ঈ", "৬১-১২২৯").status is PlateValidationStatus.ACCEPTED
+    assert validator.validate("ঢাকা মেট্রো-ঈ", "১১-১২২৯").status is PlateValidationStatus.REJECTED
+    legacy = validator.validate("ঢাকা মেট্রো-ঈ", "০৫-১২২৯")
+    assert legacy.status is PlateValidationStatus.REVIEW_REQUIRED
+    assert "reserved_legacy_replacement_series" in legacy.warnings
