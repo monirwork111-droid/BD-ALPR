@@ -341,8 +341,16 @@ def create_app(
                     "name": stage.name,
                     "index": stage.index,
                     "dependencies": list(stage.dependencies),
-                    "status": "not_implemented",
-                    "readiness": "model_handler_not_registered",
+                    "status": (
+                        "handler_registered"
+                        if registry.handler_for(stage.key) is not None
+                        else "not_implemented"
+                    ),
+                    "readiness": (
+                        "awaiting_upstream_modules"
+                        if registry.handler_for(stage.key) is not None
+                        else "model_handler_not_registered"
+                    ),
                 }
                 for stage in registry.stages
             ],
