@@ -3,6 +3,8 @@
 All notable project changes are recorded here. This project is under active development; entries do not imply a production release.
 
 ## 2026-12-14
+
+- Added schema-v1 stage visualization evidence with normalized image coordinates, registered image asset identity and SHA-256 provenance, bounded boxes/polygons/keypoints, strict geometry validation and a non-destructive Pillow overlay renderer. StageResult rejects visualization payloads on failed, skipped or not_implemented stages. Added unit tests; Windows CI verification is pending. API/desktop selection wiring and real model-produced overlays are not yet implemented.
 - Configured PyAV video stream decoding to one thread by default, reducing decoder parallel fan-out for desktop workloads; added a regression assertion. This is not a hard codec-memory or wall-clock limit. CI verification remains pending.
 - Added a cumulative encoded-PNG output-byte budget to AVI/MP4 frame sampling (256 MiB default). The bounded writer rejects output as soon as the encoder exceeds the remaining budget; added regression coverage for cumulative overflow and invalid limits. Current-source CI verification is pending. This does not bound codec-internal memory or decode wall-clock time.
 - Added deterministic bounded AVI/MP4 frame sampling: configurable frame stride, strict decoded/sampled frame limits, frame-index/timestamp metadata, PNG output and per-frame SHA-256. Original source stream position is restored; persistence of derived frames and CI verification remain pending.
