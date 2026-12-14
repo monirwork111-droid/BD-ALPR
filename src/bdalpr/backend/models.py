@@ -64,7 +64,7 @@ class ProcessingRun(Base):
     __tablename__ = "processing_runs"
     __table_args__ = (
         CheckConstraint(
-            "status IN ('queued', 'running', 'completed', 'failed', 'review_required', 'cancelled')",
+            "status IN ('queued', 'running', 'completed', 'failed', 'review_required', 'not_implemented', 'cancelled')",
             name="ck_processing_runs_status",
         ),
         Index("ix_processing_runs_asset_created", "asset_id", "created_at"),
@@ -95,7 +95,7 @@ class StageExecution(Base):
     __table_args__ = (
         CheckConstraint("stage_index >= 0", name="ck_stage_executions_index_nonnegative"),
         CheckConstraint(
-            "status IN ('pending', 'running', 'completed', 'failed', 'skipped', 'review_required')",
+            "status IN ('pending', 'running', 'completed', 'failed', 'skipped', 'review_required', 'not_implemented')",
             name="ck_stage_executions_status",
         ),
         CheckConstraint(
@@ -131,6 +131,8 @@ class StageExecution(Base):
     processing_ms: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     warnings_json: Mapped[list[dict[str, object]]] = mapped_column(JSON, nullable=False, default=list)
     error_json: Mapped[dict[str, object] | None] = mapped_column(JSON, nullable=True)
+    data_json: Mapped[dict[str, object]] = mapped_column(JSON, nullable=False, default=dict)
+    metrics_json: Mapped[dict[str, object]] = mapped_column(JSON, nullable=False, default=dict)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
