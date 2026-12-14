@@ -192,7 +192,14 @@ def create_app(
     ) -> JSONResponse:
         return JSONResponse(
             status_code=500,
-            content={"detail": "Asset registration failed and cleanup needs manual reconciliation."},
+            content={
+                "detail": "Asset registration failed and cleanup needs manual reconciliation.",
+                "orphan": {
+                    "relative_path": exc.stored_asset.relative_path,
+                    "sha256": exc.stored_asset.sha256,
+                    "size_bytes": exc.stored_asset.size_bytes,
+                },
+            },
         )
 
     @app.get("/health/live", tags=["health"])
@@ -270,8 +277,8 @@ def create_app(
                 received_size += len(chunk)
                 if received_size > max_upload_bytes:
                     raise HTTPException(status_code=413, detail="Uploaded asset exceeds the size limit.")
-                spool.write(chunk)
-            spool.seek(0)
+                await run_in_threadpool(spool.write, chunk)
+            await run_in_threadpool(spool.seek, 0)
             result = await run_in_threadpool(
                 ingestion.ingest_stream,
                 relative_path,
