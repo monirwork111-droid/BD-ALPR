@@ -34,6 +34,12 @@ Filesystem and PostgreSQL cannot share one atomic transaction. If metadata regis
 
 Use `AssetIngestionService(AssetStore(Path(<application data root> / "assets")), backend_service)`, then call `ingest_stream("camera-01/frame-0001.jpg", file_object)`. The result contains the database asset record and stored-file metadata.
 
+## Read-only reconciliation
+
+`AssetStore.scan()` inventories regular files, temporary `.part` files, symlink/unsafe paths and scan errors without creating a missing root or following links. `AssetReconciliationService.reconcile()` compares that inventory with database asset metadata and reports matching files, orphans, missing files, hash/size mismatches and scan warnings. It is strictly report-only: no files or database rows are modified or deleted.
+
+There is not yet an API/CLI endpoint, scheduled scan or explicit-approval cleanup workflow for reconciliation.
+
 ## Safety and limitations
 
 - AssetStore uses a same-filesystem hard-link publication step; filesystems that do not support it fail closed.
@@ -43,7 +49,7 @@ Use `AssetIngestionService(AssetStore(Path(<application data root> / "assets")),
 - The authenticated `POST /api/v1/assets/upload?relative_path=...` endpoint accepts a raw request body, checks Content-Length when present and enforces the actual streamed byte count (2 GiB default). It spools through an 8 MiB memory threshold, then runs ingestion off the event loop. The metadata-only `POST /api/v1/assets` route remains available.
 - Client-supplied MIME type and dimensions are not accepted as verified metadata. Signature sniffing is not full decoder validation.
 - Automated orphan reconciliation, retention, deletion approvals, model/dataset package storage and encrypted backup/restore remain outstanding. When cleanup fails, the API returns the orphan's relative path, SHA-256 and size for manual reconciliation.
-- Run 49199795441 passed 124 tests, 2 optional skips and Ruff on Windows Server 2022/2025; AssetStore/ingestion/upload tests passed. PostgreSQL 16 integration and PySide6 GUI smoke passed.
+- Run 49200301363 passed 128 tests, 2 optional skips and Ruff on Windows Server 2022/2025; AssetStore/ingestion/upload/reconciliation tests passed. PostgreSQL 16 integration and PySide6 GUI smoke passed.
 - Native Windows 10/11 filesystem acceptance remains outstanding.
 
 ## Tests
