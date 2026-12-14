@@ -22,7 +22,10 @@ Workflow endpoints:
 - `POST /api/v1/assets`: register validated source-asset metadata (not the binary file).
 - `POST /api/v1/assets/upload?relative_path=...`: accept a raw image/video request body, enforce the configured size limit while streaming, sniff the file signature, store the binary and register metadata.
 - `POST /api/v1/runs`: create a queued processing run for an existing asset.
-- `POST /api/v1/runs/{run_id}/stages`: record one independently inspectable stage result.
+- `POST /api/v1/runs/{run_id}/stages`: record one independently inspectable stage result, including structured data and metrics.
+- `POST /api/v1/runs/{run_id}/report`: atomically persist a complete ordered 14-stage terminal report and finalize its run status. Duplicate reports and incomplete stage sets are rejected.
+- `GET /api/v1/runs?limit=50`: list recent processing runs with source-asset metadata; limit is bounded from 1 to 500.
+- `GET /api/v1/runs/{run_id}`: retrieve the source asset, run status/timestamps and every stage's references, model version, confidence, quality, duration, warnings, errors, structured data and metrics.
 - `POST /api/v1/runs/{run_id}/reviews`: record a human review decision and its audit event atomically.
 - `POST /api/v1/audit-events`: append an audit event.
 - `GET /api/v1/assets/reconciliation?limit=100`: compare stored files and database metadata; read-only and does not delete or modify data.
@@ -55,11 +58,11 @@ The API checks connectivity before workflow operations. It does not create datab
 
 ## Initial relational schema
 
-Alembic revision `0001_initial_schema` creates five tables:
+Alembic revision `0001_initial_schema` creates five tables; revision `0002_pipeline_report_payloads` adds durable per-stage `data_json` and `metrics_json` fields and allows explicit `not_implemented` run/stage states.
 
 - `media_assets`: source-media metadata, SHA-256, relative storage reference, MIME type, byte size and optional dimensions/duration. Binary content is not stored in PostgreSQL.
 - `processing_runs`: end-to-end pipeline attempt, status, pipeline version and timestamps.
-- `stage_executions`: per-module execution status, input/output references, model version, confidence, quality, duration, warnings and error details.
+- `stage_executions`: per-module execution status, input/output references, model version, confidence, quality, duration, warnings, error details, structured output data and numeric/string metrics.
 - `review_decisions`: reviewer decision, optional corrected plate and comment.
 - `audit_events`: actor, action, target and JSON details.
 
@@ -78,7 +81,8 @@ A downgrade to `base` removes the application tables and is destructive. It is u
 `bdalpr.backend.repositories` provides validated operations for:
 - Idempotent source-asset metadata registration by SHA-256 and canonical relative path.
 - Processing-run creation against an existing asset.
-- Per-stage execution evidence with confidence, quality, model version, references, duration, warnings and errors.
+- Per-stage execution evidence with confidence, quality, model version, references, duration, warnings, errors, structured data and metrics.
+- Complete 14-stage report persistence with run finalization and an audit event in one database transaction; read-only run history/detail queries.
 - Human review decisions; a `correct` decision requires a corrected plate.
 - Append-oriented audit events.
 
@@ -123,7 +127,8 @@ Workflow: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49200301363
 
 ## Remaining limitations and next work
 
-- The API is loopback-only and bearer-token protected, but it is not a complete production API: per-user identity, RBAC, rate limiting, pagination and read/query endpoints are outstanding.
+- The API is loopback-only and bearer-token protected, but it is not a complete production API: per-user identity, RBAC and rate limiting remain outstanding. Run history has bounded limit pagination; cursor pagination and filters remain future work.
+- The report endpoint persists caller-supplied stage results; it does not yet execute the PipelineRunner or load trained detection/OCR models. A complete 14-stage report may honestly contain not_implemented and skipped results. The Live Recognition desktop page is not yet connected to these endpoints.
 - Token provisioning is environment-only; Windows Credential Manager integration is not implemented.
 - Service-level file/database ingestion uses a compensating saga, not a truly atomic cross-resource transaction. Automated orphan reconciliation and full decoder validation are not implemented.
 - Database-level audit immutability, backup/restore, retention, recovery and production database provisioning are outstanding.
@@ -135,3 +140,15 @@ Next:
 2. Design per-user identity/authorization, RBAC and rate limiting; Windows Credential Manager token fallback is implemented.
 3. Add managed model/dataset storage, retention and encrypted backup/restore with preflight checks.
 4. Decide and test the Windows local PostgreSQL provisioning/lifecycle model before packaging it in EXE/MSI.
+
+
+## Pipeline report persistence milestone (new; CI pending)
+
+Migration `0002_pipeline_report_payloads` adds JSON fields for stage `data` and `metrics`, and expands database status constraints to represent `not_implemented` explicitly. The repository validates a report contains exactly 14 unique, ordered stage indices (0–13), valid terminal statuses, bounded confidence/quality/duration/references and finite JSON payloads no larger than 512 KiB per stage. Reports are persisted with run finalization and a `pipeline.report_persisted` audit event in one transaction; duplicate or already-finalized reports are rejected.
+
+The authenticated API now exposes:
+- `POST /api/v1/runs/{run_id}/report`
+- `GET /api/v1/runs?limit=...`
+- `GET /api/v1/runs/{run_id}`
+
+Run details return the full stage payload, including warnings, error, data and metrics. This is persistence/query infrastructure only: the API does not yet invoke PipelineRunner, perform image inference, or make the desktop Live Recognition page operational. New migration/service/API tests have been committed; no successful CI run has yet executed them.
