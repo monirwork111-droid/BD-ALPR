@@ -11,6 +11,7 @@ from bdalpr.backend.models import MediaAsset
 from bdalpr.backend.services import BackendService, asset_registry_lock
 from bdalpr.storage.asset_store import (
     DEFAULT_MAX_ASSET_BYTES,
+    AssetSizeLimitError,
     AssetStore,
     StoredAsset,
 )
@@ -157,6 +158,15 @@ class AssetIngestionService:
     ) -> IngestedAsset:
         """Sniff, stream/hash/store the file, then register its metadata."""
         with asset_registry_lock():
+            try:
+                original_position = source.tell()
+                source.seek(0, 2)
+                source_size = source.tell()
+                source.seek(original_position)
+            except (AttributeError, OSError) as exc:
+                raise ValueError("Asset source must be a seekable binary stream.") from exc
+            if source_size > max_bytes:
+                raise AssetSizeLimitError("Asset exceeds the configured size limit.")
             inspection = inspect_media(source)
             stored = self._store.store_stream(
                 relative_path,
