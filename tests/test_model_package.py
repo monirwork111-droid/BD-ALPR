@@ -109,3 +109,23 @@ def test_verify_model_package_enforces_artifact_size_limit(tmp_path: Path) -> No
     root = _package(tmp_path / "model")
     with pytest.raises(ModelPackageError, match="size limit"):
         verify_model_package(root, maximum_file_bytes=4)
+
+
+def test_verify_model_package_rejects_undeclared_files(tmp_path: Path) -> None:
+    root = _package(tmp_path / "model")
+    (root / "notes.txt").write_text("not covered by the manifest", encoding="utf-8")
+    with pytest.raises(ModelPackageError, match="undeclared model package file"):
+        verify_model_package(root)
+
+
+def test_verify_model_package_rejects_unreferenced_symlinks(tmp_path: Path) -> None:
+    root = _package(tmp_path / "model")
+    outside = tmp_path / "outside.txt"
+    outside.write_text("external", encoding="utf-8")
+    link = root / "unexpected-link"
+    try:
+        link.symlink_to(outside)
+    except (OSError, NotImplementedError):
+        pytest.skip("Symlink creation is not available on this host.")
+    with pytest.raises(ModelPackageError, match="Symlinks are forbidden"):
+        verify_model_package(root)
