@@ -54,6 +54,33 @@ def _timestamp(value: datetime | None) -> str | None:
     return value.isoformat() if value is not None else None
 
 
+def _get_backend_service(request: Request) -> Generator[BackendService, None, None]:
+    """Resolve an injected test service or a short-lived configured PostgreSQL engine."""
+    injected_service = getattr(request.app.state, "backend_service", None)
+    if injected_service is not None:
+        yield injected_service
+        return
+
+    try:
+        config = DatabaseConfig.from_environment()
+    except DatabaseConfigurationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database is not configured or is unavailable.",
+        ) from exc
+
+    engine = create_database_engine(config)
+    try:
+        if not probe_database(engine):
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Database is not configured or is unavailable.",
+            )
+        yield BackendService(create_session_factory(engine))
+    finally:
+        engine.dispose()
+
+
 def create_app(
     database_probe: Callable[[], bool] | None = None,
     backend_service: BackendService | None = None,
@@ -67,6 +94,7 @@ def create_app(
         redoc_url=None,
     )
     check_database = database_probe or _default_database_probe
+    app.state.backend_service = backend_service
     configured_api_token = (
         api_token if api_token is not None else os.environ.get("BDALPR_API_TOKEN")
     )
@@ -92,29 +120,6 @@ def create_app(
         prefix="/api/v1",
         dependencies=[Depends(require_api_token)],
     )
-
-    def get_backend_service() -> Generator[BackendService, None, None]:
-        if backend_service is not None:
-            yield backend_service
-            return
-        try:
-            config = DatabaseConfig.from_environment()
-        except DatabaseConfigurationError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="Database is not configured or is unavailable.",
-            ) from exc
-
-        engine = create_database_engine(config)
-        try:
-            if not probe_database(engine):
-                raise HTTPException(
-                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                    detail="Database is not configured or is unavailable.",
-                )
-            yield BackendService(create_session_factory(engine))
-        finally:
-            engine.dispose()
 
     @app.exception_handler(AssetConflictError)
     async def asset_conflict_handler(
@@ -155,7 +160,7 @@ def create_app(
     )
     def create_asset(
         payload: AssetCreate,
-        service: Annotated[BackendService, Depends(get_backend_service)],
+        service: Annotated[BackendService, Depends(_get_backend_service)],
     ) -> dict[str, Any]:
         asset = service.register_asset(
             sha256=payload.sha256,
