@@ -6,7 +6,7 @@
 **Last reviewed:** 2026-12-14
 
 ## Latest source and CI
-- Latest source implementation commit for the pipeline-persistence milestone: `a022de7373674de1cc629b3cd9f62a12b56f927c` — structured stage data/metrics are covered in the API test suite. Documentation reconciliation commits follow it.
+- Latest source implementation commit for pipeline execution and persistence: `bc2dbd60a037486f704947001754eee83b68df10` — includes an authenticated PipelineRunner execution endpoint and API test. Documentation reconciliation commits follow it.
 - Release run 49207416409 completed successfully on Windows Server 2022: 147 tests passed, 2 skipped; Ruff passed; PyInstaller payload build and startup smoke passed; Inno Setup EXE compile/install/launch/uninstall passed; WiX Toolset v5 MSI compile/install/repair/launch/uninstall passed; output checks, SHA-256 generation and artifact upload passed. Artifact ID 16715442296 (395,810,534 bytes; expires 2027-01-13).
 - The above artifact is the existing 0.1.0 desktop-shell package. It does not contain the complete ALPR product.
 - Latest CI run 49223494771 and release run 49223494849 were retried after the pipeline persistence changes. Both retries failed before runner allocation: all jobs report `runner_id=0`, empty runner name and no steps/logs. This is infrastructure evidence, not a source test result. The new migration, pipeline report, validator, hub archive, UI/API and two-version upgrade tests remain unverified.
@@ -21,7 +21,8 @@
 - PostgreSQL models, Alembic migrations, transaction-scoped repositories and services for assets, processing runs, stage evidence, human review and audit events.
 - New migration `0002_pipeline_report_payloads` adds durable per-stage `data_json` and `metrics_json`, and explicit `not_implemented` database states.
 - Complete 14-stage report persistence validates canonical module ordering, unique stage indices, terminal statuses, bounded metrics/references and finite JSON payloads (512 KiB per stage). Stage rows, final run status/timestamps and `pipeline.report_persisted` audit event commit in one transaction.
-- Authenticated API endpoints now persist complete reports (`POST /api/v1/runs/{run_id}/report`), list run history (`GET /api/v1/runs`) and retrieve full run/stage details (`GET /api/v1/runs/{run_id}`). Structured data, metrics, warnings and errors are returned.
+- Authenticated API endpoints now execute the dependency-aware PipelineRunner (`POST /api/v1/runs/{run_id}/execute`), persist complete reports (`POST /api/v1/runs/{run_id}/report`), list run history (`GET /api/v1/runs`) and retrieve full run/stage details (`GET /api/v1/runs/{run_id}`). Structured data, metrics, warnings and errors are returned.
+- The execution endpoint currently returns one `not_implemented` vehicle-detection stage and 13 dependency-blocked `skipped` stages with the default registry. It does not decode images or infer plates because trained detection/OCR handlers are not registered.
 - Managed asset storage with bounded streaming, SHA-256, path/symlink safety, atomic publication, media signature checks, still-image decoder verification, ingestion/reconciliation and explicit-approval hash-guarded cleanup.
 - Windows CI on Windows Server 2022/2025 and PostgreSQL 16 integration.
 - Initial 14-stage registry and typed pipeline result contracts, including dependency validation, failure isolation, confidence/quality bounds, timing, structured stage output and explicit `not_implemented` states. Authenticated module-catalogue API and desktop AI Pipeline table use the same registry. Only the rule-based Bangladesh plate-format validator is registered; upstream OCR and detection models are not.
@@ -54,7 +55,7 @@
 - Do not sign binaries without an authorized signing identity.
 
 ## Next implementation sequence
-1. Connect PipelineRunner to queued processing runs and the report-persistence service; connect desktop Live Recognition to upload, execution and history.
+1. Connect desktop Live Recognition to authenticated media upload, pipeline execution and persisted run history.
 2. Add validated image decoding and reproducible inference job records; preserve original media and stage artifacts.
 3. Implement independently versioned model adapters and training/evaluation lifecycle for each module using licensed datasets.
 4. Implement human review, trusted-label gating, dataset annotation/import and controlled learning.
