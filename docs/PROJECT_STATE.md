@@ -187,4 +187,4 @@
 - The page uses the authenticated loopback API client and performs requests on a QThread; window shutdown waits for the page worker to finish.
 - This UI manages existing registry entries only. Package import/staging, signatures, legal license review, per-user RBAC, runtime hot-swap/model health checks, and cross-resource transaction recovery remain incomplete.
 - The UI states that hash verification is not publisher authentication and that activation does not reload inference.
-- Source commit: 4b9cb51ab08e8e60bf8f19e5bd32da0db47599ef. CI run status pending.
+- Source implementation commit: `4b9cb51ab08e8e60bf8f19e5bd32da0db47599ef`; follow-up safety fixes: `397884e81a4473de197e0ceab1aa28572e6d04b1` and `f95e17f41457fc0968f963a5e568489d3892ee6a`. The follow-up keeps Qt widget reads on the UI thread and disables rollback unless history exists. CI run 49281979966/49281980043 failed with no runner steps/logs; current-source tests and installer remain unverified.
