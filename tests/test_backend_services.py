@@ -252,3 +252,61 @@ def test_pipeline_report_and_audit_roll_back_together_on_invalid_actor() -> None
             assert "pipeline.report_persisted" not in actions
     finally:
         engine.dispose()
+
+
+
+def test_identical_derived_frame_tracks_each_source_video_provenance() -> None:
+    engine = create_engine("sqlite+pysqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    service = BackendService(create_session_factory(engine))
+    try:
+        first_source = str(uuid4())
+        second_source = str(uuid4())
+        sampling = {"frame_stride": 30, "source_sha256": "a" * 64}
+        first = service.register_asset(
+            sha256="b" * 64,
+            relative_path="derived/video-frames/frame-" + ("b" * 64) + ".png",
+            media_type="image/png",
+            size_bytes=128,
+            width=16,
+            height=12,
+            metadata={
+                "asset_kind": "derived_video_frame",
+                "source_asset_id": first_source,
+                "frame_index": 0,
+                "timestamp_ms": 0,
+                "sampling": sampling,
+            },
+        )
+        second = service.register_asset(
+            sha256="b" * 64,
+            relative_path="derived/video-frames/frame-" + ("b" * 64) + ".png",
+            media_type="image/png",
+            size_bytes=128,
+            width=16,
+            height=12,
+            metadata={
+                "asset_kind": "derived_video_frame",
+                "source_asset_id": second_source,
+                "frame_index": 12,
+                "timestamp_ms": 400,
+                "sampling": {"frame_stride": 12, "source_sha256": "c" * 64},
+            },
+        )
+
+        assert first.id == second.id
+        assert set(second.metadata_json["source_asset_ids"]) == {
+            first_source,
+            second_source,
+        }
+        assert len(second.metadata_json["derivations"]) == 2
+        assert {item["source_asset_id"] for item in second.metadata_json["derivations"]} == {
+            first_source,
+            second_source,
+        }
+        with Session(engine) as session:
+            actions = list(session.scalars(select(AuditEvent.action)).all())
+            assert actions.count("asset.registered") == 1
+            assert actions.count("asset.derived_frame_linked") == 1
+    finally:
+        engine.dispose()
