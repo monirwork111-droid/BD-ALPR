@@ -28,7 +28,8 @@ The final scope is the complete integrated product, not only the Windows install
 - [x] Add desktop AVI/MP4 sampling action, persisted frame metadata table and authenticated hash-verified selected-frame preview (CI verification pending).
 - [x] Enforce a cumulative encoded-PNG output-byte budget during frame sampling (256 MiB default; CI verification pending).
 - [x] Configure PyAV video decoding to one thread by default to reduce decoder fan-out (CI verification pending).
-- [ ] Add stage overlays/evidence, reproducible inference job records, stage-artifact references and decoder wall-clock/codec-internal memory limits.
+- [x] Define schema-v1 normalized-coordinate stage visualization evidence (registered image asset ID + SHA-256, bounded boxes/polygons/keypoints), reject malformed/out-of-bounds geometry and disallow evidence on skipped/not_implemented/failed stages; add Pillow overlay renderer (unit tests committed; CI pending).
+- [ ] Wire persisted stage-artifact references and selectable stage overlays into authenticated API and Live Recognition UI; add reproducible inference job records and decoder wall-clock/codec-internal memory limits.
 
 ## Phase 3 — Data, dataset and model lifecycle
 - [x] Add dataset/model manifest validation contracts, group-level split-leakage checks and deterministic group split assignment.
