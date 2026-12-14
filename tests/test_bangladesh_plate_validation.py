@@ -62,3 +62,18 @@ def test_ascii_legacy_class_code_is_review_only() -> None:
     result = _validator().validate("DHAKA-GA", "11-1229")
     assert result.status is PlateValidationStatus.REVIEW_REQUIRED
     assert "legacy_ascii_vehicle_class" in result.warnings
+
+
+
+def test_mixed_digit_scripts_are_never_auto_accepted() -> None:
+    result = _validator().validate("ঢাকা মেট্রো-গ", "১1-১২2৯")
+    assert result.status is PlateValidationStatus.REVIEW_REQUIRED
+    assert "mixed_series_digit_scripts" in result.warnings
+    assert "mixed_serial_digit_scripts" in result.warnings
+
+
+def test_unconfigured_catalogues_require_review() -> None:
+    result = BangladeshPlateValidator().validate("ঢাকা মেট্রো-গ", "১১-১২২৯")
+    assert result.status is PlateValidationStatus.REVIEW_REQUIRED
+    assert "registration_area_catalogue_not_configured" in result.warnings
+    assert "vehicle_class_catalogue_not_configured" in result.warnings
