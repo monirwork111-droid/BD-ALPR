@@ -90,6 +90,47 @@ class BackendService:
             existing = session.scalar(
                 select(MediaAsset).where(MediaAsset.sha256 == sha256)
             )
+            metadata_to_store = dict(metadata or {})
+            derived_occurrence = None
+            if metadata_to_store.get("asset_kind") == "derived_video_frame":
+                source_id = metadata_to_store.get("source_asset_id")
+                frame_index = metadata_to_store.get("frame_index")
+                timestamp_ms = metadata_to_store.get("timestamp_ms")
+                if (
+                    not isinstance(source_id, str)
+                    or not source_id
+                    or type(frame_index) is not int
+                    or frame_index < 0
+                    or (
+                        timestamp_ms is not None
+                        and (type(timestamp_ms) is not int or timestamp_ms < 0)
+                    )
+                ):
+                    raise ValueError("Derived video-frame provenance is invalid.")
+                derived_occurrence = {
+                    "source_asset_id": source_id,
+                    "frame_index": frame_index,
+                    "timestamp_ms": timestamp_ms,
+                    "sampling": metadata_to_store.get("sampling", {}),
+                }
+                if existing is None:
+                    metadata_to_store["source_asset_ids"] = [source_id]
+                    metadata_to_store["derivations"] = [derived_occurrence]
+                else:
+                    merged_metadata = dict(existing.metadata_json or {})
+                    derivations = list(merged_metadata.get("derivations", []))
+                    if derived_occurrence not in derivations:
+                        derivations.append(derived_occurrence)
+                    source_ids = set(merged_metadata.get("source_asset_ids", []))
+                    source_ids.add(source_id)
+                    merged_metadata.update(
+                        {
+                            "source_asset_ids": sorted(source_ids),
+                            "derivations": derivations,
+                        }
+                    )
+                    metadata_to_store = merged_metadata
+
             asset = register_asset_record(
                 session,
                 sha256=sha256,
@@ -99,7 +140,7 @@ class BackendService:
                 width=width,
                 height=height,
                 duration_ms=duration_ms,
-                metadata=metadata,
+                metadata=metadata_to_store,
             )
             if existing is None:
                 append_audit_event_record(
@@ -110,6 +151,20 @@ class BackendService:
                     target_id=str(asset.id),
                     details={"sha256": asset.sha256, "relative_path": asset.relative_path},
                 )
+            elif derived_occurrence is not None:
+                if asset.metadata_json != metadata_to_store:
+                    asset.metadata_json = metadata_to_store
+                if len(metadata_to_store.get("derivations", [])) > len(
+                    (existing.metadata_json or {}).get("derivations", [])
+                ):
+                    append_audit_event_record(
+                        session,
+                        actor_id="local-user",
+                        action="asset.derived_frame_linked",
+                        target_type="media_asset",
+                        target_id=str(asset.id),
+                        details=derived_occurrence,
+                    )
             return asset
 
         with asset_registry_lock():
