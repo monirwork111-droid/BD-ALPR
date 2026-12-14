@@ -122,6 +122,24 @@ class AssetStore:
         destination = self._prepare_existing_file(safe_path)
         return destination.open("rb")
 
+    def remove_if_matches(self, relative_path: str, expected_sha256: str) -> bool:
+        """Remove a stored file only when its current content matches the expected hash."""
+        safe_path = normalize_relative_asset_path(relative_path)
+        if len(expected_sha256) != 64 or any(
+            character not in "0123456789abcdef" for character in expected_sha256
+        ):
+            raise ValueError("expected_sha256 must be 64 lowercase hexadecimal characters.")
+
+        destination = self._prepare_existing_file(safe_path)
+        digest = hashlib.sha256()
+        with destination.open("rb") as source:
+            for chunk in iter(lambda: source.read(_CHUNK_SIZE), b""):
+                digest.update(chunk)
+        if digest.hexdigest() != expected_sha256:
+            return False
+        destination.unlink()
+        return True
+
     @staticmethod
     def _iter_chunks(source: BinaryIO | Iterable[bytes]) -> Iterator[bytes]:
         if hasattr(source, "read"):
