@@ -45,6 +45,40 @@ jobs:
       - name: Lint
         run: ruff check .
 
+  postgres-integration:
+    name: PostgreSQL integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: bdalpr_test
+          POSTGRES_USER: bdalpr
+          POSTGRES_PASSWORD: ci-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bdalpr -d bdalpr_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      BDALPR_DATABASE_URL: postgresql+psycopg://bdalpr:ci-only-password@127.0.0.1:5432/bdalpr_test
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install backend and test dependencies
+        run: python -m pip install -e ".[dev,backend]"
+      - name: Verify live PostgreSQL connection
+        run: python -m pytest tests/test_backend_postgres.py -q
+      - name: Lint
+        run: ruff check .
+
   windows-desktop-smoke:
     name: PySide6 desktop smoke (${{ matrix.os }})
     strategy:
