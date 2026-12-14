@@ -83,3 +83,6 @@ A requirement may be marked TESTED only after its test has run successfully and 
 
 
 | HUB-MODEL-REGISTRY-001 | `src/bdalpr/hub/model_registry.py`; `src/bdalpr/hub/model_package.py` | `tests/test_model_registry.py` | Immutable verified package installation, version enumeration, atomic activation pointer, persisted history and verified rollback. Implementation/tests committed; runner-backed Windows CI evidence unavailable. UI/runtime integration, cross-process locking, quotas and publisher signature verification remain pending. | IN PROGRESS |
+
+
+| HUB-DESKTOP-LIFECYCLE-001 | src/bdalpr/desktop/model_hub.py; src/bdalpr/desktop/api_client.py; src/bdalpr/backend/api.py | tests/test_desktop_api_client.py; tests/test_desktop_qt.py; Windows CI pending | Desktop page lists registered versions and SHA-256 integrity state, shows active pointer and publisher-authentication limitation, and requires explicit confirmation before activation/rollback. Requests execute on a QThread. It does not import packages, verify signatures/licenses, perform RBAC, or load models into inference. | IN PROGRESS |

@@ -180,3 +180,11 @@
 - The API explicitly reports publisher authentication as false and inference runtime reload as false. Hash verification proves package bytes match the manifest only; it does not authenticate the publisher, approve a license, execute the model, or load it into inference.
 - The Model Hub desktop tab is not yet connected. Shared-token authentication is not per-user RBAC.
 - Latest source commit before this integration: 1765d1a8c15d7df769b6010e5d2843af6a96dbb1. Windows CI run 49272876839 and release run 49272876953 have failed metadata-only jobs (steps and log URLs were null); no test or installer output is available.
+
+
+## Model Hub desktop UI integration (source committed; CI pending)
+- Added a desktop Model Hub page for registered version listing, active-version display, per-file hash count/integrity state, publisher-authentication disclosure, and explicit confirmation before activation/rollback.
+- The page uses the authenticated loopback API client and performs requests on a QThread; window shutdown waits for the page worker to finish.
+- This UI manages existing registry entries only. Package import/staging, signatures, legal license review, per-user RBAC, runtime hot-swap/model health checks, and cross-resource transaction recovery remain incomplete.
+- The UI states that hash verification is not publisher authentication and that activation does not reload inference.
+- Source commit: 4b9cb51ab08e8e60bf8f19e5bd32da0db47599ef. CI run status pending.

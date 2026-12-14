@@ -62,3 +62,8 @@ The model registry hardening commit `429833bc9e8d0b809a64303d568d5e16f6f1b2fe` t
 
 
 Follow-up fixes to model registry identity re-checks, activation verification timing, interrupted staging-directory listing and Python imports were committed after the above CI attempt. No new runner-backed CI result is available for those final fixes; Windows test and installer acceptance remain pending.
+
+
+## Model Hub desktop page packaging
+
+The Model & Dataset Hub tab now provides registered model-version listing, integrity status, active version, and confirmed activation/rollback using the authenticated loopback API on a background worker. It does not provide package import or publisher/license verification, and activation does not hot-swap inference. Windows runner-backed tests and packaged GUI smoke are pending for this source change.

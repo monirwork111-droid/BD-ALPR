@@ -141,3 +141,9 @@ Linux DEB/RPM/AppImage, macOS DMG/PKG, Docker/VPS/cloud, web hosting and mobile 
 - [ ] Connect registry API to the Model Hub desktop UI with background workers and explicit confirmation for activation/rollback.
 - [ ] Add per-user RBAC and transactional audit/registry recovery; current API uses a shared local bearer identity and separate filesystem/database commits.
 - [ ] Verify registry tests in a runner-backed Windows CI run.
+
+
+## Model Hub desktop lifecycle page
+- [x] Add a Model Hub desktop page for registered model version listing, SHA-256 verification status, active pointer, and explicit activation/rollback confirmation through authenticated local API calls on a background worker (runner-backed CI pending).
+- [ ] Add safe model package import/staging, publisher signature verification, license review, per-user authorization, and model health checks before activation.
+- [ ] Add controlled runtime loading/hot-swap only after compatibility and health checks are enforced.

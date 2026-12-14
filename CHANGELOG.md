@@ -4,6 +4,9 @@ All notable project changes are recorded here. This project is under active deve
 
 ## 2026-12-14
 
+- Connected the Model & Dataset Hub desktop tab to authenticated model-registry version listing, integrity status, active-version display and explicit activation/rollback confirmation. All API calls run on a background QThread. Publisher signatures, legal license approval, package import, per-user RBAC, runtime hot-swap and CI verification remain pending.
+
+
 - Added authenticated Model Hub API endpoints for registry version listing, activation and rollback. Activation/rollback intent and outcomes are recorded as append-only audit events. Runtime hot-swap remains disabled; publisher identity/signatures, legal license approval, per-user RBAC, cross-resource transaction recovery, desktop UI integration and runner-backed Windows CI remain pending.
 
 
