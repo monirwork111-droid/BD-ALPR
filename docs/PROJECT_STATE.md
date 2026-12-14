@@ -2,7 +2,7 @@
 
 **Project:** BD-ALPR Autonomous Learning AI  
 **Active release target:** Windows 10/11 x64 EXE + MSI  
-**Current phase:** bounded deterministic video frame sampling added; sampled-frame persistence, runner/media/UI CI verification, real AI inference and installer acceptance remain open  
+**Current phase:** bounded deterministic video frame sampling and derived-frame asset persistence implemented; CI verification, API orchestration, real AI inference and installer acceptance remain open  
 **Last reviewed:** 2026-12-14
 
 ## Latest source and CI
@@ -23,7 +23,7 @@
 - Complete 14-stage report persistence validates canonical module ordering, unique stage indices, terminal statuses, bounded metrics/references and finite JSON payloads (512 KiB per stage). Stage rows, final run status/timestamps and `pipeline.report_persisted` audit event commit in one transaction.
 - Authenticated API endpoints now execute the dependency-aware PipelineRunner (`POST /api/v1/runs/{run_id}/execute`), persist complete reports (`POST /api/v1/runs/{run_id}/report`), list run history (`GET /api/v1/runs`) and retrieve full run/stage details (`GET /api/v1/runs/{run_id}`). Structured data, metrics, warnings and errors are returned.
 - The execution endpoint currently returns one `not_implemented` vehicle-detection stage and 13 dependency-blocked `skipped` stages with the default registry. It does not decode images or infer plates because trained detection/OCR handlers are not registered.
-- Managed asset storage with bounded streaming, SHA-256, path/symlink safety, atomic publication, media signature checks, Pillow still-image verification, PyAV AVI/MP4 container and first-frame decoding, pre-decode stream dimension checks, ingestion/reconciliation and explicit-approval hash-guarded cleanup. A deterministic AVI/MP4 frame sampler now returns bounded PNG frame artifacts with frame indices, decoder timestamps when available and SHA-256; CI verification and database-backed artifact persistence remain pending.
+- Managed asset storage with bounded streaming, SHA-256, path/symlink safety, atomic publication, media signature checks, Pillow still-image verification, PyAV AVI/MP4 container and first-frame decoding, pre-decode stream dimension checks, ingestion/reconciliation and explicit-approval hash-guarded cleanup. A deterministic AVI/MP4 frame sampler returns bounded PNG frame artifacts with frame indices, decoder timestamps when available and SHA-256. `VideoFramePersistenceService` now stores derived PNGs as provenance-linked media assets with content-addressed paths, byte limits and retry-safe reuse; API/desktop orchestration and CI verification remain pending.
 - Windows CI on Windows Server 2022/2025 and PostgreSQL 16 integration.
 - Initial 14-stage registry and typed pipeline result contracts, including dependency validation, failure isolation, confidence/quality bounds, timing, structured stage output and explicit `not_implemented` states. Authenticated module-catalogue API and desktop AI Pipeline table use the same registry. Only the rule-based Bangladesh plate-format validator is registered; upstream OCR and detection models are not.
 - Dataset/model manifest validation contracts, deterministic group-level split assignment, and bounded ZIP extraction with path/symlink/size/compression-ratio checks, expected SHA-256 verification and atomic publication. Full manifest parsing/import/export, signature verification and model compatibility enforcement remain pending.
@@ -56,8 +56,17 @@
 
 ## Next implementation sequence
 1. Verify the desktop workflow/API integration in Windows CI and fix any failures; document the local API startup and credential requirements.
-2. Add deterministic video frame sampling, decoder time/resource limits, reproducible inference job records and stage-artifact retention; preserve original media.
+2. Expose derived-frame persistence through an authenticated API/desktop workflow; add decoder time/resource limits, reproducible inference job records and stage-artifact retention; preserve original media.
 3. Implement independently versioned model adapters and training/evaluation lifecycle for each module using licensed datasets.
 4. Implement human review, trusted-label gating, dataset annotation/import and controlled learning.
 5. Complete model/dataset hub, compute scheduler, backup/recovery, dashboard analytics and per-user RBAC.
 6. Run complete end-to-end, security, performance and native Windows 10/11 acceptance; update traceability from actual evidence.
+
+
+## Derived video-frame persistence milestone (CI pending)
+
+- Added `VideoFramePersistenceService` to verify sampled PNG payloads, dimensions and SHA-256 before storing them as immutable media assets.
+- Derived assets record source asset ID, frame index and decoder timestamp; content-addressed paths deduplicate identical frame bytes and make retries safe.
+- Enforced a total derived-byte budget and hash-guarded compensation if database registration fails. Each frame commits independently; partial batches are resumed by retry rather than represented as one atomic transaction.
+- Added tests for persistence, provenance, ordering, duplicate content, hash validation, size limits and cleanup after database failure.
+- The storage service is not yet exposed through the API or desktop. Tests are committed but have not run successfully in CI.
