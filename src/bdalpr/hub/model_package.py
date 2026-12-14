@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import stat
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
@@ -85,6 +84,10 @@ def load_model_manifest(path: str | Path) -> ModelPackageManifest:
     for field in ("input_schema", "output_schema", "preprocessing"):
         if not isinstance(payload.get(field), dict):
             raise ModelPackageError(f"Model manifest field {field!r} must be an object.")
+    for field in ("schema_version", "training_state_path", "training_state_sha256"):
+        value = payload.get(field)
+        if value is not None and not isinstance(value, str):
+            raise ModelPackageError(f"Model manifest field {field!r} must be a string.")
     try:
         package_format = PackageFormat(payload.get("format"))
     except (TypeError, ValueError) as exc:
