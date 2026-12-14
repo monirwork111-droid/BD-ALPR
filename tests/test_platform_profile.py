@@ -28,7 +28,9 @@ def test_linux_profile_detects_container(monkeypatch) -> None:
     monkeypatch.setattr(platform_profile.platform, "system", lambda: "Linux")
     monkeypatch.setattr(platform_profile.platform, "machine", lambda: "aarch64")
     monkeypatch.setattr(platform_profile, "_read_text", lambda _path: "")
-    monkeypatch.setattr(platform_profile.Path, "exists", lambda self: str(self) == "/.dockerenv")
+    monkeypatch.setattr(
+        platform_profile, "_path_exists", lambda path: path == "/.dockerenv"
+    )
     result = platform_profile.get_platform_profile()
     assert result.environment == "container"
     assert result.architecture == "aarch64"
