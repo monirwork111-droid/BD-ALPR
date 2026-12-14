@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import ctypes
 import multiprocessing
+import os
 import time
 import time
 from multiprocessing.connection import Connection
@@ -15,6 +17,7 @@ from bdalpr.storage.ingestion import (
 
 DEFAULT_VIDEO_DECODE_TIMEOUT_SECONDS = 20.0
 DEFAULT_MAX_VIDEO_INPUT_BYTES = 512 * 1024 * 1024
+DEFAULT_VIDEO_WORKER_MEMORY_LIMIT_BYTES = 2 * 1024 * 1024 * 1024
 
 
 class MediaDecoderTimeoutError(TimeoutError):
@@ -44,11 +47,103 @@ def _decoder_worker(connection: Connection) -> None:
         connection.close()
 
 
+
+def _assign_windows_job(
+    process_id: int,
+    memory_limit_bytes: int,
+) -> tuple[Any, Any] | None:
+    """Assign a waiting worker to a kill-on-close Windows Job Object."""
+    if os.name != "nt":
+        return None
+
+    from ctypes import wintypes
+
+    class IoCounters(ctypes.Structure):
+        _fields_ = [
+            ("ReadOperationCount", ctypes.c_ulonglong),
+            ("WriteOperationCount", ctypes.c_ulonglong),
+            ("OtherOperationCount", ctypes.c_ulonglong),
+            ("ReadTransferCount", ctypes.c_ulonglong),
+            ("WriteTransferCount", ctypes.c_ulonglong),
+            ("OtherTransferCount", ctypes.c_ulonglong),
+        ]
+
+    class BasicLimitInformation(ctypes.Structure):
+        _fields_ = [
+            ("PerProcessUserTimeLimit", ctypes.c_longlong),
+            ("PerJobUserTimeLimit", ctypes.c_longlong),
+            ("LimitFlags", wintypes.DWORD),
+            ("MinimumWorkingSetSize", ctypes.c_size_t),
+            ("MaximumWorkingSetSize", ctypes.c_size_t),
+            ("ActiveProcessLimit", wintypes.DWORD),
+            ("Affinity", ctypes.c_size_t),
+            ("PriorityClass", wintypes.DWORD),
+            ("SchedulingClass", wintypes.DWORD),
+        ]
+
+    class ExtendedLimitInformation(ctypes.Structure):
+        _fields_ = [
+            ("BasicLimitInformation", BasicLimitInformation),
+            ("IoInfo", IoCounters),
+            ("ProcessMemoryLimit", ctypes.c_size_t),
+            ("JobMemoryLimit", ctypes.c_size_t),
+            ("PeakProcessMemoryUsed", ctypes.c_size_t),
+            ("PeakJobMemoryUsed", ctypes.c_size_t),
+        ]
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateJobObjectW.restype = wintypes.HANDLE
+    kernel32.SetInformationJobObject.argtypes = [
+        wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD
+    ]
+    kernel32.SetInformationJobObject.restype = wintypes.BOOL
+    kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+    kernel32.AssignProcessToJobObject.restype = wintypes.BOOL
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel32.CloseHandle.restype = wintypes.BOOL
+
+    job = kernel32.CreateJobObjectW(None, None)
+    if not job:
+        raise OSError(ctypes.get_last_error(), "CreateJobObjectW failed.")
+    process_handle = None
+    try:
+        limits = ExtendedLimitInformation()
+        limits.BasicLimitInformation.LimitFlags = 0x00000100 | 0x00002000
+        limits.ProcessMemoryLimit = memory_limit_bytes
+        if not kernel32.SetInformationJobObject(
+            job, 9, ctypes.byref(limits), ctypes.sizeof(limits)
+        ):
+            raise OSError(ctypes.get_last_error(), "SetInformationJobObject failed.")
+        process_handle = kernel32.OpenProcess(
+            0x0100 | 0x0001 | 0x1000, False, process_id
+        )
+        if not process_handle:
+            raise OSError(ctypes.get_last_error(), "OpenProcess failed for decoder worker.")
+        if not kernel32.AssignProcessToJobObject(job, process_handle):
+            raise OSError(ctypes.get_last_error(), "AssignProcessToJobObject failed.")
+        return kernel32, job
+    except Exception:
+        kernel32.CloseHandle(job)
+        raise
+    finally:
+        if process_handle:
+            kernel32.CloseHandle(process_handle)
+
+
+def _close_windows_job(job: tuple[Any, Any] | None) -> None:
+    if job is not None:
+        kernel32, handle = job
+        kernel32.CloseHandle(handle)
+
+
 def _run_worker(
     target: Any,
     *,
     message: Any = None,
     timeout_seconds: float = DEFAULT_VIDEO_DECODE_TIMEOUT_SECONDS,
+    memory_limit_bytes: int = DEFAULT_VIDEO_WORKER_MEMORY_LIMIT_BYTES,
 ) -> Any:
     """Run a child process and forcibly terminate it when the deadline expires."""
     if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, (int, float)):
@@ -57,13 +152,22 @@ def _run_worker(
         raise ValueError("timeout_seconds must be a positive finite number.")
 
     deadline = time.monotonic() + float(timeout_seconds)
+    if type(memory_limit_bytes) is not int or memory_limit_bytes <= 0:
+        raise ValueError("memory_limit_bytes must be a positive integer.")
     deadline = time.monotonic() + float(timeout_seconds)
     context = multiprocessing.get_context("spawn")
     parent_connection, child_connection = context.Pipe(duplex=True)
     process = context.Process(target=target, args=(child_connection,), daemon=True)
+    windows_job = None
     try:
         process.start()
         child_connection.close()
+        try:
+            windows_job = _assign_windows_job(process.pid, memory_limit_bytes)
+        except OSError as exc:
+            raise MediaDecoderWorkerError(
+                "Could not apply the Windows decoder memory limit; decoding was blocked."
+            ) from exc
         if message is not None:
             parent_connection.send(message)
         remaining = max(0.0, deadline - time.monotonic())
@@ -103,6 +207,7 @@ def _run_worker(
                 process.kill()
                 process.join(timeout=3)
             process.close()
+        _close_windows_job(windows_job)
 
 
 def sample_video_frames_isolated(
@@ -120,7 +225,9 @@ def sample_video_frames_isolated(
     The parent retains the source stream and restores its original position.
     The child receives an immutable byte snapshot and cannot block the API
     worker indefinitely; the parent terminates it when the deadline expires.
-    This does not yet impose a hard codec-memory limit on the child process.
+    On Windows, the worker is assigned to a kill-on-close Job Object with a
+    2 GiB default per-process memory ceiling. Other operating systems retain
+    timeout isolation but do not enforce this Windows-specific memory limit.
     """
     if type(max_input_bytes) is not int or max_input_bytes <= 0:
         raise ValueError("max_input_bytes must be a positive integer.")
