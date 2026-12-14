@@ -7,6 +7,7 @@ from bdalpr.hub.manifest import (
     ModelPackageManifest,
     PackageFormat,
     ValidationIssue,
+    assign_group_splits,
     validate_archive_entries,
     validate_model_compatibility,
 )
@@ -18,6 +19,7 @@ __all__ = [
     "ModelPackageManifest",
     "PackageFormat",
     "ValidationIssue",
+    "assign_group_splits",
     "validate_archive_entries",
     "validate_model_compatibility",
 ]
