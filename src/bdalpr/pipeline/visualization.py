@@ -13,7 +13,6 @@ from typing import Any
 from uuid import UUID
 
 
-
 class VisualizationValidationError(ValueError):
     """Raised when stage visualization evidence is malformed or unsafe."""
 
@@ -53,8 +52,14 @@ class StageVisualization:
             raise VisualizationValidationError("coordinate_space must be 'normalized'.")
         asset_id = payload.get("image_asset_id")
         digest = payload.get("image_sha256")
-        if not isinstance(asset_id, str) or not asset_id.strip() or len(asset_id) > 64:
-            raise VisualizationValidationError("image_asset_id must identify a registered image asset.")
+        if not isinstance(asset_id, str):
+            raise VisualizationValidationError("image_asset_id must be a UUID reference to a registered image asset.")
+        try:
+            asset_id = str(UUID(asset_id))
+        except ValueError as exc:
+            raise VisualizationValidationError(
+                "image_asset_id must be a UUID reference to a registered image asset."
+            ) from exc
         if not isinstance(digest, str) or len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
             raise VisualizationValidationError("image_sha256 must be a lowercase SHA-256 digest.")
 
