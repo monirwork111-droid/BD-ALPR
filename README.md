@@ -32,6 +32,7 @@ The Windows EXE/MSI workflow run 49207416409 completed successfully on Windows S
 - [Roadmap](docs/ROADMAP.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [14 AI modules](docs/AI_MODULE_SPECIFICATIONS.md)
+- [Model and dataset license review](docs/MODEL_DATASET_LICENSE_REVIEW.md)
 - [Bangladesh plate format rules](docs/BANGLADESH_PLATE_RULES.md)
 - [Dashboard specification](docs/DASHBOARD_SPECIFICATION.md)
 - [Testing strategy](docs/TESTING.md)
