@@ -26,6 +26,7 @@ def _validate_base_url(base_url: str) -> str:
         or parsed.password is not None
         or parsed.query
         or parsed.fragment
+        or parsed.path not in {"", "/"}
     ):
         raise ValueError("The BD-ALPR API must use a loopback URL such as http://127.0.0.1:8765.")
     return value
@@ -67,6 +68,7 @@ class LocalApiClient:
                 headers=self._headers,
                 json=payload,
                 timeout=self.timeout_seconds,
+                trust_env=False,
             )
         except httpx.HTTPError as exc:
             raise LocalApiError(f"Cannot reach the local BD-ALPR API: {exc}") from exc
@@ -105,6 +107,7 @@ class LocalApiClient:
                     headers=headers,
                     content=_chunks(source),
                     timeout=self.timeout_seconds,
+                    trust_env=False,
                 )
         except OSError as exc:
             raise LocalApiError(f"Cannot read the selected media file: {exc}") from exc
