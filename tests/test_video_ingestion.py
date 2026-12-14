@@ -25,6 +25,9 @@ class FakeStream:
     duration = 125
     time_base = Fraction(1, 25)
 
+    def __init__(self, width: int = 640, height: int = 360) -> None:
+        self.codec_context = SimpleNamespace(width=width, height=height)
+
 
 class FakeContainer:
     def __init__(self, *, format_name: str, streams=None, frame=None) -> None:
@@ -96,6 +99,17 @@ def test_video_with_no_decodable_frames_is_rejected(monkeypatch) -> None:
 
     with pytest.raises(UnsupportedMediaTypeError, match="no decodable frames"):
         inspect_media(io.BytesIO(b"RIFF0000AVI " + b"payload"))
+    assert container.closed
+
+
+def test_video_with_oversized_declared_dimensions_is_rejected_before_decode(monkeypatch) -> None:
+    stream = FakeStream(width=MAX_IMAGE_PIXELS, height=2)
+    container = FakeContainer(format_name="avi", streams=(stream,))
+    install_fake_av(monkeypatch, container)
+
+    with pytest.raises(UnsupportedMediaTypeError, match="stream dimensions"):
+        inspect_media(io.BytesIO(b"RIFF0000AVI " + b"payload"))
+    assert container.decoded_stream is None
     assert container.closed
 
 
