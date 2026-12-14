@@ -2,7 +2,7 @@
 
 ## Current scope
 
-The first backend slice provides an optional local FastAPI service, PostgreSQL connection configuration and a bounded readiness probe. It is a foundation only: no application tables, migrations, media ingestion or backup workflow are implemented yet.
+The backend foundation provides an optional local FastAPI service, PostgreSQL connection configuration, a bounded readiness probe, SQLAlchemy models and an initial Alembic migration. Repository/service workflows, media ingestion and backup/restore are not implemented yet.
 
 ## Install and launch
 
@@ -36,6 +36,28 @@ Engine policy currently uses:
 - Connection recycle after 30 minutes.
 - PostgreSQL connection timeout 5 seconds.
 
+## Initial relational schema
+
+The initial revision `0001_initial_schema` creates these tables:
+
+- `media_assets`: source-media metadata, SHA-256, relative storage reference, MIME type, byte size and optional dimensions/duration. The source binary is not stored in PostgreSQL.
+- `processing_runs`: end-to-end pipeline attempt, status, pipeline version and timestamps.
+- `stage_executions`: per-module execution status, input/output references, model version, confidence, quality, duration, warnings and error details.
+- `review_decisions`: reviewer decision, optional corrected plate and comment.
+- `audit_events`: actor, action, target and JSON details.
+
+Confidence and quality are constrained to the 0–1 range; sizes and durations are non-negative; status/decision values are constrained. UUID identifiers and JSON fields are used for portability across the test and PostgreSQL environments.
+
+Apply the schema only after PostgreSQL is configured:
+
+```powershell
+alembic upgrade head
+```
+
+A downgrade to `base` removes the application tables and is destructive. It is used only by disposable CI integration tests; do not run it against production data. The desktop/API does not automatically create a database or apply migrations at startup.
+
+Run 49194644589 passed the initial migration upgrade, table verification and downgrade against PostgreSQL 16. The same migration is tested against an in-memory SQLite database for fast developer tests.
+
 ## Safety and current limitations
 
 - The API starts only when explicitly launched; the desktop application does not auto-start it.
@@ -44,12 +66,13 @@ Engine policy currently uses:
 - Readiness proves only that a configured database answers `SELECT 1`; it does not prove that the application schema is migrated or usable.
 - Windows CI validates URL policy, engine options and health behavior. Run 49193741543 also passed a dedicated PostgreSQL 16 service integration test (1/1) using the real psycopg 3 driver and `SELECT 1`.
 - The PostgreSQL integration job is infrastructure testing only; it does not make Linux a supported application delivery target.
-- The live test certifies basic connectivity only. It does not verify application schema, migrations, transaction workflows, backups or production database provisioning.
+- PostgreSQL 16 CI verifies connectivity and the initial schema upgrade/downgrade. It does not verify full processing workflows, concurrency behavior, backups, recovery or production database provisioning.
+- Audit events are append-oriented by application design; database-level immutability enforcement is not implemented.
+- Media asset paths are stored as relative references, but the path-containment/file-write service is not implemented yet.
 
 ## Next data-layer work
 
-1. Add SQLAlchemy metadata and versioned Alembic migrations for immutable source assets, processing runs, per-stage evidence, review decisions and audit events.
-2. Add a real PostgreSQL integration test job and verify migration/rollback behavior against the supported PostgreSQL version.
-3. Add managed filesystem storage with path containment, content hashes, atomic writes and retention policy.
-4. Implement encrypted backup/restore with preflight validation and explicit approval before overwrite.
-5. Decide and test the Windows local PostgreSQL provisioning and lifecycle model before packaging it in EXE/MSI.
+1. Add repository/service APIs for asset registration, processing-run lifecycle, stage evidence, review decisions and append-oriented audit events.
+2. Add managed filesystem storage with path containment, content hashes, atomic writes and retention policy.
+3. Implement encrypted backup/restore with preflight validation and explicit approval before overwrite.
+4. Decide and test the Windows local PostgreSQL provisioning and lifecycle model before packaging it in EXE/MSI.
