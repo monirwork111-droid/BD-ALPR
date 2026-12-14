@@ -5,6 +5,7 @@ from __future__ import annotations
 from bdalpr.alpr.validation import (
     BangladeshPlateValidator,
     PlateValidationStatus,
+    build_official_2022_validator,
 )
 
 
@@ -77,3 +78,42 @@ def test_unconfigured_catalogues_require_review() -> None:
     assert result.status is PlateValidationStatus.REVIEW_REQUIRED
     assert "registration_area_catalogue_not_configured" in result.warnings
     assert "vehicle_class_catalogue_not_configured" in result.warnings
+
+
+
+def test_official_2022_catalogue_covers_all_72_registration_areas() -> None:
+    from bdalpr.alpr.validation.catalogues import (
+        CATALOGUE_VERSION,
+        REGISTRATION_AREAS_2022,
+        VEHICLE_CLASS_CODES_2022,
+    )
+
+    assert len(REGISTRATION_AREAS_2022) == 72
+    assert len(VEHICLE_CLASS_CODES_2022) == 31
+    assert CATALOGUE_VERSION == "BD-RTR-2022-12-27"
+
+
+def test_official_2022_validator_normalizes_metro_alias() -> None:
+    result = build_official_2022_validator().validate(
+        "চট্টগ্রাম মেট্রো-গ",
+        "১১-১২২৯",
+    )
+    assert result.status is PlateValidationStatus.ACCEPTED
+    assert result.normalized_plate == "চ. মেট্রো-গ ১১-১২২৯"
+
+
+def test_reserved_legacy_series_requires_manual_review() -> None:
+    result = build_official_2022_validator().validate(
+        "ঢাকা মেট্রো-গ",
+        "০৫-১২২৯",
+    )
+    assert result.status is PlateValidationStatus.REVIEW_REQUIRED
+    assert "reserved_legacy_replacement_series" in result.warnings
+
+
+def test_vehicle_class_must_be_one_bangla_letter() -> None:
+    result = build_official_2022_validator().validate(
+        "ঢাকা মেট্রো-গঘ",
+        "১১-১২২৯",
+    )
+    assert result.status is PlateValidationStatus.REJECTED
