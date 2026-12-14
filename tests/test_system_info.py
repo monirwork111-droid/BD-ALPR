@@ -61,6 +61,7 @@ def test_nvidia_gpu_is_reported_as_candidate_not_verified(monkeypatch) -> None:
         lambda _args: "NVIDIA RTX Test, 8192, 555.42" if "nvidia-smi" in _args[0] else None,
     )
     monkeypatch.setattr(hardware.platform, "system", lambda: "Windows")
+    monkeypatch.setattr(hardware, "_windows_gpu_candidates", list)
     result = hardware.get_gpu_info()
     assert len(result) == 1
     assert result[0].vendor == "NVIDIA"
@@ -72,6 +73,7 @@ def test_nvidia_gpu_is_reported_as_candidate_not_verified(monkeypatch) -> None:
 def test_no_gpu_tools_returns_empty_list(monkeypatch) -> None:
     monkeypatch.setattr(hardware.shutil, "which", lambda _name: None)
     monkeypatch.setattr(hardware.platform, "system", lambda: "Windows")
+    monkeypatch.setattr(hardware, "_windows_gpu_candidates", list)
     assert hardware.get_gpu_info() == []
 
 
@@ -119,6 +121,7 @@ def test_amd_gpu_is_reported_as_rocm_candidate(monkeypatch) -> None:
         lambda name: "/opt/rocm/bin/rocm-smi" if name == "rocm-smi" else None,
     )
     monkeypatch.setattr(hardware.platform, "system", lambda: "Windows")
+    monkeypatch.setattr(hardware, "_windows_gpu_candidates", list)
     monkeypatch.setattr(
         hardware,
         "_run_read_only_command",
@@ -140,3 +143,23 @@ def test_gpu_probe_failure_is_safe(monkeypatch) -> None:
     monkeypatch.setattr(hardware.platform, "system", lambda: "Windows")
     monkeypatch.setattr(hardware, "_run_read_only_command", lambda _args: None)
     assert hardware.get_gpu_info() == []
+
+
+
+def test_windows_cim_gpu_candidates_are_included(monkeypatch) -> None:
+    candidate = hardware.GPUInfo(
+        vendor="Intel",
+        name="Intel UHD Graphics",
+        driver_version="31.0",
+        vram_bytes=None,
+        detection_method="Windows Win32_VideoController CIM",
+        runtime_candidate="Intel GPU backend (candidate; runtime unverified)",
+        notes="WMI AdapterRAM may be capped or inaccurate; VRAM is unverified.",
+    )
+    monkeypatch.setattr(hardware.platform, "system", lambda: "Windows")
+    monkeypatch.setattr(hardware, "_windows_gpu_candidates", lambda: [candidate])
+    monkeypatch.setattr(hardware.shutil, "which", lambda _name: None)
+    result = hardware.get_gpu_info()
+    assert result == [candidate]
+    assert result[0].vram_bytes is None
+    assert "unverified" in result[0].runtime_candidate
