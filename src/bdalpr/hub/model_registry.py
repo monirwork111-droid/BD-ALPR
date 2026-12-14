@@ -18,6 +18,7 @@ from threading import RLock
 
 from bdalpr.hub.model_package import (
     ModelPackageError,
+    VerifiedModelPackage,
     verify_model_package,
 )
 from bdalpr.hub.publisher_trust import PublisherSignatureError, verify_publisher_signature
@@ -190,7 +191,7 @@ class ModelRegistry:
             self._write_state(package_id, target, history)
         return ModelActivation(package_id, target, tuple(history))
 
-    def _verify_signature(self, verified) -> None:
+    def _verify_signature(self, verified: VerifiedModelPackage) -> None:
         if not self.require_signatures:
             return
         try:
