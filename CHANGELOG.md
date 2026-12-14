@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-14 — current-source CI retry
+
+- Re-ran failed jobs for Windows CI run 49306247982 and Windows EXE/MSI release run 49306247916. The new attempts entered the queued state; results are pending. No test, lint, installer or artifact success is claimed.
+- Hard video decoder process isolation, wall-clock timeout and codec-memory containment remain unimplemented.
+
 ## 2026-12-14 — Video frame image cleanup
 - Close each decoded Pillow frame immediately after PNG encoding, including encoder-failure paths, to release pixel buffers before decoding the next frame. Added regression coverage; Windows CI execution is pending and no test pass is claimed.
 
