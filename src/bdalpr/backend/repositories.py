@@ -39,6 +39,23 @@ class RecordNotFoundError(RepositoryError):
     """Raised when a referenced database record does not exist."""
 
 
+_PIPELINE_STAGE_KEYS = (
+    "vehicle_detection",
+    "vehicle_tracking",
+    "plate_detection",
+    "plate_corner_detection",
+    "plate_rectification",
+    "image_quality",
+    "image_enhancement",
+    "character_detection",
+    "bangla_ocr",
+    "digit_ocr",
+    "ocr_fusion",
+    "bangladesh_plate_validation",
+    "temporal_recognition",
+    "final_decision",
+)
+
 _STAGE_STATUSES = {
     "pending",
     "running",
@@ -297,12 +314,10 @@ def persist_pipeline_report(
     expected_indices = list(range(14))
     indices = [item.get("stage_index") for item in ordered]
     keys = [item.get("module_key") for item in ordered]
-    if (
-        indices != expected_indices
-        or not all(isinstance(key, str) and key.strip() for key in keys)
-        or len(set(keys)) != 14
-    ):
-        raise RepositoryError("Pipeline stages must have unique keys and indices 0 through 13.")
+    if indices != expected_indices or tuple(keys) != _PIPELINE_STAGE_KEYS:
+        raise RepositoryError(
+            "Pipeline stages must match the canonical 14-module order and indices 0 through 13."
+        )
 
     allowed_statuses = {
         "completed",
