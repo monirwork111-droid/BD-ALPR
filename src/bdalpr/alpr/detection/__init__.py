@@ -3,6 +3,7 @@
 from bdalpr.alpr.detection.vehicle_detection import (
     DeviceDecision,
     VehicleDetection,
+    VehicleDetectionError,
     VehicleDetectionService,
     resolve_inference_device,
 )
@@ -10,6 +11,7 @@ from bdalpr.alpr.detection.vehicle_detection import (
 __all__ = [
     "DeviceDecision",
     "VehicleDetection",
+    "VehicleDetectionError",
     "VehicleDetectionService",
     "resolve_inference_device",
 ]
