@@ -3,32 +3,37 @@
 **Project:** BD-ALPR Autonomous Learning AI  
 **Repository:** https://github.com/monirwork111-droid/BD-ALPR  
 **Current phase:** Phase 0 — Foundation  
-**Current milestone:** 0.3 — CI verification and environment-intelligence baseline  
+**Current milestone:** 0.4 — Storage and GPU candidate discovery  
 **Last verified:** 2026-12-14
 
 ## Verified facts
-- GitHub repository is accessible through the connected integration; default branch is `main`.
-- Repository visibility was verified as PRIVATE on 2026-12-14.
-- Foundation documentation, Python package skeleton, read-only system information module, pytest tests, and CI workflow file are present on `main`.
-- GitHub Actions run `49183604502` for commit `9563e3fb55796de28da54f264ae33ec60ef368a4` completed successfully.
-- In that run, package installation succeeded, pytest reported `2 passed`, and Ruff reported `All checks passed!`.
+- GitHub repository is accessible through the connected integration; default branch is `main`; visibility verified PRIVATE.
+- CI run `49183604502` for commit `9563e3fb55796de28da54f264ae33ec60ef368a4` passed package installation, 2 pytest tests, and Ruff.
+- Read-only storage capacity and GPU candidate discovery code has been committed to `main`; expanded unit tests are committed, but the latest CI run is pending.
 
-## Implemented and verified
-- Basic read-only OS, release, architecture, processor, logical CPU count, and best-effort memory inspection.
-- Unit tests for the environment-information contract.
-- GitHub Actions workflow definition for Python 3.11, pytest, and Ruff; CI runner pinned to Ubuntu 24.04.
-- Packaging metadata uses SPDX `LicenseRef-Proprietary` and setuptools >=77.
+## Implemented
+- Read-only OS, release, architecture, processor label, logical CPU count, and best-effort RAM detection.
+- Read-only filesystem total/used/free capacity inspection for a selected path, returning None when unavailable.
+- GPU candidate discovery through available `nvidia-smi`, `rocm-smi`, Linux `lspci`, and Apple Silicon architecture signals.
+- GPU candidates explicitly state that CUDA/ROCm/MPS/Intel runtime compatibility is unverified.
+- Unit tests cover storage success/unavailable paths, NVIDIA, AMD, Intel Linux, Apple Silicon candidate, no GPU tools, probe failure, and JSON-serializable output.
 
 ## Verification status
-- Repository visibility/access: VERIFIED PRIVATE / ACCESSIBLE.
-- Python tests: 2 PASSED in GitHub Actions run `49183604502`.
-- Ruff: PASSED (`All checks passed!`) in GitHub Actions run `49183604502`.
-- Overall CI: PASSED for commit `9563e3fb55796de28da54f264ae33ec60ef368a4`.
-- Ubuntu server compatibility: NOT VERIFIED.
-- GPU detection, disk capacity, drivers, and framework compatibility: NOT IMPLEMENTED.
-- The workflow log includes upstream Node.js/punycode deprecation warnings from GitHub Actions runtime/actions; these did not fail the job and are tracked for later action-version maintenance.
+- Baseline CI: PASSED, run `49183604502` (2 tests, Ruff passed).
+- Expanded Phase 0.4 tests: COMMITTED; new CI result pending.
+- Physical Ubuntu server inspection: NOT DONE.
+- Physical GPU/driver/VRAM detection: NOT VERIFIED on user's host.
+- CUDA/ROCm/Apple MPS/Intel framework compatibility: NOT IMPLEMENTED / NOT VERIFIED.
+- Windows/macOS/Linux real-hardware matrix: NOT COMPLETE.
+- No drivers or system settings were installed or changed by these probes.
+
+## Remaining work
+- Verify latest CI run after Phase 0.4 changes.
+- Inspect Ubuntu host safely before any installation.
+- Expand platform-specific GPU and storage coverage based on actual host evidence.
+- Continue to adaptive compute and installer design only after environment detection is validated.
 
 ## Not yet implemented
-- Full installer, adaptive compute, runtime, model/dataset hub, 14 production AI modules, API, dashboard, database migrations, autonomous learning, and Drive integration.
+- Full installer, adaptive compute, runtime compatibility engine, model/dataset hub, 14 production AI modules, API, dashboard, database migrations, autonomous learning, and Drive integration.
 
-Never mark a requirement TESTED without a recorded test and result. Never report target metrics as achieved metrics.
+Never mark a requirement TESTED without a recorded test and result. Mocked hardware tests do not prove physical hardware availability. Never report target metrics as achieved metrics.
