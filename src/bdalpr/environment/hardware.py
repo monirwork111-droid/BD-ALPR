@@ -41,10 +41,11 @@ def get_storage_info(path: str | Path | None = None) -> StorageInfo | None:
     target = Path(path) if path is not None else Path.cwd()
     try:
         usage = shutil.disk_usage(target)
-    except OSError:
+        resolved_path = str(target.resolve())
+    except (OSError, RuntimeError):
         return None
     return StorageInfo(
-        path=str(target.resolve()),
+        path=resolved_path,
         total_bytes=usage.total,
         used_bytes=usage.used,
         free_bytes=usage.free,
