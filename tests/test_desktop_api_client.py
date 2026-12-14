@@ -14,6 +14,7 @@ def test_base_url_is_restricted_to_loopback_hosts() -> None:
         "http://192.168.1.10:8765",
         "http://user:secret@127.0.0.1:8765",
         "file:///tmp/api",
+        "http://127.0.0.1:8765/proxy-prefix",
     ):
         with pytest.raises(ValueError):
             _validate_base_url(value)
