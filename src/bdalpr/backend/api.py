@@ -1126,6 +1126,16 @@ def create_app(
             raise HTTPException(status_code=404, detail="Registered model version was not found.")
         if registered_version.license_id != payload.license_id:
             raise HTTPException(status_code=409, detail="Submitted license ID does not match the trusted signed model manifest.")
+        if payload.evidence_reference.startswith("license-evidence://"):
+            filename = payload.evidence_reference.removeprefix("license-evidence://sha256/")
+            if not re.fullmatch(r"[0-9a-f]{64}\\.(pdf|txt|png|jpg)", filename):
+                raise HTTPException(status_code=422, detail="License evidence reference is invalid.")
+            evidence_path = get_app_paths().models / "license_evidence" / filename
+            if evidence_path.is_symlink() or not evidence_path.is_file():
+                raise HTTPException(status_code=422, detail="Uploaded license evidence document is missing.")
+            actual_digest = hashlib.sha256(evidence_path.read_bytes()).hexdigest()
+            if actual_digest != payload.evidence_sha256 or filename.split(".", 1)[0] != actual_digest:
+                raise HTTPException(status_code=409, detail="Uploaded license evidence document does not match its declared SHA-256.")
         try:
             record = service.submit_model_license_evidence(
                 package_id=package_id,
