@@ -202,3 +202,15 @@
 - Source implementation commits: `8eed2db88c6a88b93b5f1d8aad7c82b3535692eb`, `01ad2c8782c46188bb5e39c74a12f6ac1ef136f6`, `afd82c454e0b2e1e4947e856b2315e68f17e22b`, `5088e74f645c11379389916ecad8f0542d8a1c13`, `1261896531ef54948455018c979cc64e4a679eb6`, `1e1201ba34e215caa45a3df6162157a22f1862f6`, `17d4a7f4822c682832e02fa8245091eefb3eb035`, `2cd088118c889c47b6be48da49e623101eb3c8a2`, `898a1f4f3cd0a67bd0c089c250e0a838649b0dc4`. Current-source CI/release evidence must be checked before claiming tests or installers passed.
 
 - Latest import-milestone workflow evidence: Windows CI run 49285587996 and Windows release run 49285588080 for head aee6fe61fb2684556ad5e7a230e249ec83fa6a03 both failed before runner allocation; all jobs report runner_id=0, empty steps and no runner name. Earlier import/test head d52a4e4a2a302d4320c68e1e6764a66bc6af50e8 runs 49285517336/49285517592 show the same runnerless failures. The test outcomes and installer build are unknown, not source failures or successes. The final test adjustment and docs commits are newer than those workflow heads and have not been executed by CI.
+
+
+## Trusted Ed25519 model publisher signatures (source committed; CI pending)
+
+- Added `publisher-signature.json` detached signature envelope with strict schema and a bounded 16 KiB file limit. Only Ed25519 is accepted.
+- Signed payload uses a domain separator and binds the exact `manifest.json` bytes, publisher ID, key ID (SHA-256 of the raw 32-byte Ed25519 public key), and sorted declared-artifact path/SHA-256 map. This prevents envelope identity substitution and binds every model/training-state artifact.
+- Added local trust records under `get_app_paths().models / "trusted_publishers"`. Trust records are keyed by SHA-256 key ID and bind publisher ID, algorithm and raw public key. Keys must be trusted out-of-band; keys supplied inside a package are never automatically trusted.
+- Added offline commands: `bd-alpr-trust-publisher` for PEM Ed25519 public keys and `bd-alpr-sign-model-package` for package directories. Encrypted private keys prompt for their passphrase; private keys inside the package directory are rejected. The private key is never uploaded.
+- Production API creates `ModelRegistry(require_signatures=True)`; import requires a valid trusted signature and registry install/list/activation/rollback reverify it. Revoking a key by removing its trust record causes signature-dependent registry operations to fail closed.
+- Added optional `security` extra with `cryptography`; Windows CI and EXE/MSI release dependency installation now include it. Publisher signature tests, offline CLI tests, API tests and registry lifecycle tests are committed.
+- A valid signature proves possession of the trusted key and integrity of the signed package only. It does not prove legal ownership, redistribution rights, privacy consent, license approval, model accuracy or safe runtime compatibility. API keeps `license_approved=false`; legal evidence review remains a separate gate.
+- Current-source CI/build results are pending. No claim of test or installer success is made for this milestone.
