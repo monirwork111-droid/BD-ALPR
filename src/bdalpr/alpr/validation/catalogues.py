@@ -93,3 +93,11 @@ REGISTRATION_AREA_ALIASES_2022 = {
     "চট্টগ্রাম মেট্রো": "চ. মেট্রো",
     "রাজশাহী মেট্রো": "রাজ মেট্রো",
 }
+
+
+# Schedule 7 reuses Bengali class symbols across several vehicle subcategories.
+# These ranges are the union of the published rows for each displayed symbol.
+VEHICLE_CLASS_SERIES_RANGES_2022 = {
+    **{symbol: (11, 99) for symbol in VEHICLE_CLASS_CODES_2022 if symbol != "ঈ"},
+    "ঈ": (61, 99),
+}
