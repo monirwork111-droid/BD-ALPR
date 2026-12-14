@@ -81,6 +81,15 @@
 - Repository/service APIs, file storage, database provisioning, backup/restore and native Windows 10/11 acceptance remain outstanding.
 - Next: implement repository/service APIs with transaction boundaries and validation, then managed filesystem storage with path containment and atomic writes.
 
+## 2026-12-14 — Transaction-scoped repository layer
+- Added repository functions for idempotent source asset registration, queued processing-run creation, per-stage evidence, human review decisions and append-oriented audit events.
+- Repository functions flush pending changes but never commit; callers explicitly own commit/rollback boundaries.
+- Asset metadata validation checks SHA-256 format, media type, size/dimensions/duration and canonical relative paths. Path validation rejects absolute paths, traversal, NUL/control characters, Windows reserved device names and trailing dots/spaces.
+- Added repository tests for idempotency, duplicate hash/path conflicts, transaction rollback, path safety, stage metrics, human correction requirements and audit records.
+- Run 49195395270 passed 94 tests, 2 optional skips and Ruff on Windows Server 2022/2025; PySide6 GUI smoke passed 1/1 on both; PostgreSQL 16 integration passed.
+- The repository layer is not yet wrapped in transaction-owning services or production API routes. Actual file storage/path containment, backup/restore and native Windows 10/11 acceptance remain outstanding.
+- Next: add a transaction-owning service layer and expose carefully validated local API routes, then build the managed filesystem asset store.
+
 ## Log template
 ### YYYY-MM-DD — Milestone
 - Scope:
