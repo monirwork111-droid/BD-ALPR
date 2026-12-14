@@ -989,6 +989,7 @@ def test_model_registry_api_lists_verified_versions_and_activation_history(tmp_p
             self.active = None
             self.history = []
             self.versions = ["1.0.0", "1.1.0"]
+            self.require_signatures = False
 
         def list_versions(self, package_id):
             assert package_id == "vehicle-detector"
