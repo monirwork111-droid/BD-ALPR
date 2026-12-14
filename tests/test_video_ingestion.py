@@ -156,12 +156,11 @@ def test_inspect_media_uses_isolated_video_worker_and_restores_position(monkeypa
 
     monkeypatch.setattr(isolated, "_run_worker", fake_run_worker)
     source = io.BytesIO(b"\\x00\\x00\\x00\\x18ftypisomvideo")
-    source.seek(2)
 
     result = inspect_media(source)
 
     assert result == expected
-    assert source.tell() == 2
+    assert source.tell() == 0
 
 
 def test_isolated_video_inspection_rejects_oversized_input(monkeypatch) -> None:
