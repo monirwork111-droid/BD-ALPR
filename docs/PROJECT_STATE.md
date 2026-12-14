@@ -2,32 +2,33 @@
 
 **Project:** BD-ALPR Autonomous Learning AI  
 **Active release target:** Windows 10/11 x64 EXE + MSI  
-**Current phase:** Windows installer verification + full-product implementation  
+**Current phase:** pipeline persistence and end-to-end image inference foundation; installer acceptance remains open  
 **Last reviewed:** 2026-12-14
 
 ## Latest source and CI
-- Current main includes the WiX Toolset v5 packaging compatibility update and the initial inspectable 14-stage pipeline orchestration contracts.
-- Windows release run 49207416409 (run 6) completed successfully on Windows Server 2022. Pytest: 147 passed, 2 skipped; Ruff passed; PyInstaller payload build and startup smoke passed; Inno Setup EXE compile/install/launch/uninstall passed; WiX v5 MSI compile/install/repair/launch/uninstall passed; installer output checks and SHA-256 generation passed; artifact upload passed. Artifact ID 16715442296 (395,810,534 bytes; ZIP digest sha256:99be1627556f92d2b309d386185636609b7b6401d69028132419d465b72fa971; expires 2027-01-13).
-- The full pipeline/hub/UI changes have not yet received a successful CI run. Run 49208320849 recorded 159 passed, 2 skipped and 1 failed due to a test handler signature mismatch; that mismatch was fixed. Subsequent runs failed before runner allocation (runner_id=0, no steps/logs), so the corrected pipeline tests and later UI/API changes remain unverified.
-- Do not infer test success from queued/in-progress jobs. Inspect their final conclusions and logs before updating status.
+- Latest verified `main` commit: `cc9197f52af4cc7e05237b1b93f42925d3929fd0` — `test: reject empty archives and Windows device-name paths`.
+- Release run 49207416409 completed successfully on Windows Server 2022: 147 tests passed, 2 skipped; Ruff passed; PyInstaller payload build and startup smoke passed; Inno Setup EXE compile/install/launch/uninstall passed; WiX Toolset v5 MSI compile/install/repair/launch/uninstall passed; output checks, SHA-256 generation and artifact upload passed. Artifact ID 16715442296 (395,810,534 bytes; expires 2027-01-13).
+- The above artifact is the existing 0.1.0 desktop-shell package. It does not contain the complete ALPR product.
+- Latest CI run 49210250062 and release run 49210250144 were retried. Both attempts failed before runner allocation: all jobs report `runner_id=0`, empty runner name and no steps/logs. This is infrastructure evidence, not a source test result. The new pipeline, validator, hub archive, UI/API and two-version upgrade tests remain unverified.
+- Earlier run 49208320849 executed tests: 159 passed, 2 skipped, 1 failed due to a handler-signature mismatch. The mismatch was fixed in source; later runs have not executed the corrected tests.
+- Never infer test success from a queued job or a run that did not allocate a runner.
 
 ## Implemented foundation
 - Read-only Windows host inventory, CPU/memory/storage reporting, GPU candidate discovery and prerequisite/service/listener inventory.
-- PySide6 desktop shell with Overview, Live Recognition, Training, Human Review, Model & Dataset Hub, Diagnostics and Settings. Several product pages remain explicit placeholders.
+- PySide6 desktop shell with Overview, Live Recognition, Training, Human Review, Model & Dataset Hub, Diagnostics, Settings and an initial AI Pipeline monitor. Product pages remain placeholders.
 - User-scoped paths, validated settings persistence, rotating logs and background diagnostics worker.
-- Optional FastAPI loopback API with bearer-protected workflow writes.
-- PostgreSQL models, migrations, transaction-scoped repositories and transaction-owning services.
-- Managed asset storage with bounded streaming, SHA-256, path/symlink safety, atomic publication, media signature checks, ingestion/reconciliation and explicit-approval hash-guarded cleanup.
+- Optional FastAPI loopback API with bearer-protected workflow writes and a 14-module catalogue endpoint.
+- PostgreSQL models, migrations, transaction-scoped repositories and services for assets, processing runs, stage evidence, human review and audit events.
+- Managed asset storage with bounded streaming, SHA-256, path/symlink safety, atomic publication, media signature checks, still-image decoder verification, ingestion/reconciliation and explicit-approval hash-guarded cleanup.
 - Windows CI on Windows Server 2022/2025 and PostgreSQL 16 integration.
-- Initial 14-stage registry and typed pipeline result contracts, including dependency validation, failure isolation, confidence/quality bounds, timing, structured stage output and explicit not_implemented states. An authenticated module-catalogue API and desktop AI Pipeline table with 14 View detail dialogs use the same registry. A rule-based Bangladesh plate-format validator is integrated as the first executable stage handler after OCR Fusion; it remains review-only until official area/class catalogues are configured. This is not 14 working AI models.
-- Dataset/model manifest validation contracts, deterministic group-level split assignment, and bounded ZIP extraction with path/symlink/size/compression-ratio checks, expected SHA-256 verification and atomic publication. Signature verification, full package manifest loading, model compatibility checks at import, and export workflows remain pending.
-- Conservative Bangladesh plate syntax parser based on Road Transport Rules 2022, Rule 36 and Schedules 6/7. The versioned catalogue contains all 72 official registration-area labels, 31 Bengali class symbols, explicit aliases and class-specific series bounds. Series 01–10, western digits, unknown areas/classes and historical/special layouts require review. It does not verify BRTA ownership or registration status.
+- Initial 14-stage registry and typed pipeline result contracts, including dependency validation, failure isolation, confidence/quality bounds, timing, structured stage output and explicit `not_implemented` states. Authenticated module-catalogue API and desktop AI Pipeline table use the same registry. Only the rule-based Bangladesh plate-format validator is registered; upstream OCR and detection models are not.
+- Dataset/model manifest validation contracts, deterministic group-level split assignment, and bounded ZIP extraction with path/symlink/size/compression-ratio checks, expected SHA-256 verification and atomic publication. Full manifest parsing/import/export, signature verification and model compatibility enforcement remain pending.
+- Conservative Bangladesh plate syntax parser based on Road Transport Rules 2022, Rule 36 and Schedules 6/7. Versioned catalogue includes all 72 official registration-area labels, 31 Bengali class symbols, explicit aliases and class-specific series bounds. Series 01–10, western digits, unknown areas/classes and historical/special layouts require review. It does not verify BRTA ownership or registration status.
 
 ## Windows packaging
-- PyInstaller onedir application payload, Inno Setup EXE installer, WiX MSI definition, local PowerShell packaging script and release workflow are committed.
-- WiX harvesting was moved to WiX Toolset v5 after the previous MSI attempt failed with WIX0005 under WiX v4.
-- The latest release workflow has passed test/lint, standalone app build and startup smoke. Installer compilation and lifecycle verification remain pending.
-- Windows Server 2022 CI has verified the same payload build path, EXE install/launch/uninstall, MSI install/repair/launch/uninstall, checksum generation and artifact upload. Separate two-version upgrade tests, clean Windows 10/11 acceptance and code signing remain outstanding.
+- PyInstaller onedir application payload, Inno Setup EXE installer, WiX Toolset v5 MSI definition, local PowerShell packaging script and release workflow are committed.
+- Windows Server 2022 CI has verified the payload build path, EXE install/launch/uninstall, MSI install/repair/launch/uninstall, checksum generation and artifact upload in run 49207416409.
+- Two-version upgrade tests were subsequently added but are not yet verified. Clean Windows 10/11 acceptance and code signing remain outstanding. Do not sign binaries without an authorized signing identity.
 
 ## Full product requirements still outstanding
 - Real independently trainable/evaluated models for all 14 ALPR stages, including model adapters, licensed representative datasets and measured metrics.
@@ -36,24 +37,23 @@
 - Dataset annotation/import, leakage-controlled splits, training queues, checkpoints, evaluation and model comparison.
 - Human review queue and verified-correction workflow; only trusted labels may enter training.
 - Controlled learning, calibrated 95% approval policy, model promotion, history and rollback.
-- Universal model/dataset hub, package validation, version registry and safe import/export.
+- Universal model/dataset hub with package import/export, version registry, compatibility and signatures.
 - Adaptive compute/runtime verification for CPU/GPU backends.
 - Per-user identity/RBAC, stronger secret lifecycle, audit, retention, encrypted backup/restore and recovery.
-- Windows 10/11 native clean-machine acceptance; other platforms remain deferred until Windows-first product requirements are met.
+- Windows 10/11 native clean-machine acceptance, installer upgrade/rollback verification and final release evidence.
 
 ## Safety and release rules
 - Never claim an installer or feature is complete without successful tests and recorded evidence.
-- A missing model handler is not_implemented; failed or uncertain upstream stages must block downstream execution.
+- A missing model handler is `not_implemented`; failed, skipped, review-required or uncertain upstream stages must block downstream execution.
 - Never train on unverified predictions or silently alter source media.
 - Never delete user data during upgrade/uninstall or perform privileged/destructive actions without approval.
 - Keep settings, logs, datasets, models and backups outside Program Files.
 - Do not sign binaries without an authorized signing identity.
 
 ## Next implementation sequence
-1. Finish and verify Windows EXE/MSI build and installer lifecycle; fix actual CI failures.
-2. Integrate pipeline results with durable database/API evidence and the desktop Live Recognition page.
-3. Implement safe image/video decoding and a first measurable image pipeline slice.
-4. Implement independently versioned model adapters and training/evaluation lifecycle for each module.
-5. Implement human review, trusted-label gating, dataset management and controlled learning.
-6. Implement model/dataset hub, compute scheduler, backup/recovery, dashboard analytics and per-user RBAC.
-7. Run complete end-to-end, security, performance and native Windows 10/11 acceptance; update traceability from evidence only.
+1. Persist complete pipeline reports and per-stage structured evidence transactionally; expose run history through authenticated API and Live Recognition UI.
+2. Add validated image decoding and reproducible inference job records; preserve original media and stage artifacts.
+3. Implement independently versioned model adapters and training/evaluation lifecycle for each module using licensed datasets.
+4. Implement human review, trusted-label gating, dataset annotation/import and controlled learning.
+5. Complete model/dataset hub, compute scheduler, backup/recovery, dashboard analytics and per-user RBAC.
+6. Run complete end-to-end, security, performance and native Windows 10/11 acceptance; update traceability from actual evidence.
