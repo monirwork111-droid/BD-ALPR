@@ -310,3 +310,52 @@ def test_identical_derived_frame_tracks_each_source_video_provenance() -> None:
             assert actions.count("asset.derived_frame_linked") == 1
     finally:
         engine.dispose()
+
+
+def test_pipeline_report_rejects_unregistered_stage_visualization_asset_atomically() -> None:
+    engine = create_engine("sqlite+pysqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    service = BackendService(create_session_factory(engine))
+    module_keys = [
+        "vehicle_detection", "vehicle_tracking", "plate_detection",
+        "plate_corner_detection", "plate_rectification", "image_quality",
+        "image_enhancement", "character_detection", "bangla_ocr", "digit_ocr",
+        "ocr_fusion", "bangladesh_plate_validation", "temporal_recognition",
+        "final_decision",
+    ]
+    try:
+        asset = service.register_asset(
+            sha256="3" * 64,
+            relative_path="pipeline/evidence-source.jpg",
+            media_type="image/jpeg",
+            size_bytes=24,
+        )
+        run = service.create_processing_run(asset_id=asset.id, pipeline_version="test")
+        stages = [
+            {
+                "stage_index": index,
+                "module_key": key,
+                "status": "completed",
+                "data": {},
+            }
+            for index, key in enumerate(module_keys)
+        ]
+        stages[0]["data"] = {
+            "visualization": {
+                "schema_version": 1,
+                "coordinate_space": "normalized",
+                "image_asset_id": str(uuid4()),
+                "image_sha256": "4" * 64,
+                "boxes": [],
+                "polygons": [],
+                "keypoints": [],
+            }
+        }
+        with pytest.raises(RecordNotFoundError, match="visualization image asset"):
+            service.persist_pipeline_report(run_id=run.id, stages=stages)
+
+        with Session(engine) as session:
+            assert session.scalar(select(func.count()).select_from(StageExecution)) == 0
+            assert session.get(ProcessingRun, run.id).status == "queued"
+    finally:
+        engine.dispose()
