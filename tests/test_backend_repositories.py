@@ -8,7 +8,7 @@ from bdalpr.backend.models import (
     AuditEvent,
     Base,
     MediaAsset,
-    ProcessingRun,
+    ReviewDecision,
 )
 from bdalpr.backend.repositories import (
     AssetConflictError,
