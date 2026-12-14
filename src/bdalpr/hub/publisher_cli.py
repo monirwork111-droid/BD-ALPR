@@ -193,3 +193,84 @@ def trust_main() -> None:
 
 def sign_main() -> None:
     raise SystemExit(_sign_main())
+
+
+def inspect_publisher_public_key(public_key_pem: bytes) -> str:
+    """Parse a PEM Ed25519 public key and return its SHA-256 key fingerprint."""
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+
+    if not isinstance(public_key_pem, bytes) or not 1 <= len(public_key_pem) <= 16 * 1024:
+        raise ValueError("Public key PEM must be between 1 byte and 16 KiB.")
+    try:
+        loaded = serialization.load_pem_public_key(public_key_pem)
+    except ValueError as exc:
+        raise ValueError("Public key file is not a valid PEM key.") from exc
+    if not isinstance(loaded, Ed25519PublicKey):
+        raise ValueError("Only Ed25519 public keys are accepted.")
+    raw_key = loaded.public_bytes(
+        encoding=serialization.Encoding.Raw,
+        format=serialization.PublicFormat.Raw,
+    )
+    return hashlib.sha256(raw_key).hexdigest()
+
+
+def trust_publisher_public_key(
+    publisher_id: str,
+    public_key_pem: bytes,
+    trusted_publishers_dir: str | Path,
+    *,
+    expected_key_id: str,
+) -> str:
+    """Trust a PEM public key only when its fingerprint matches explicit confirmation."""
+    key_id = inspect_publisher_public_key(public_key_pem)
+    if key_id != expected_key_id:
+        raise ValueError("Public key fingerprint does not match the confirmed key ID.")
+    if (
+        not publisher_id
+        or len(publisher_id) > 128
+        or not publisher_id[0].isascii()
+        or not publisher_id[0].isalnum()
+        or any(not (character.isascii() and (character.isalnum() or character in "._-")) for character in publisher_id)
+    ):
+        raise ValueError("Publisher ID must be 1-128 safe ASCII letters, digits, dot, underscore or hyphen.")
+
+    from cryptography.hazmat.primitives import serialization
+
+    loaded = serialization.load_pem_public_key(public_key_pem)
+    raw_key = loaded.public_bytes(
+        encoding=serialization.Encoding.Raw,
+        format=serialization.PublicFormat.Raw,
+    )
+    trust_root = Path(trusted_publishers_dir)
+    if trust_root.is_symlink():
+        raise ValueError("Trusted publisher directory must not be a symlink.")
+    trust_root.mkdir(parents=True, exist_ok=True)
+    destination = trust_root / f"{key_id}.json"
+    record = {
+        "algorithm": "Ed25519",
+        "publisher_id": publisher_id,
+        "key_id": key_id,
+        "public_key": base64.b64encode(raw_key).decode("ascii"),
+    }
+    encoded = (json.dumps(record, sort_keys=True, separators=(",", ":")) + "\\n").encode("utf-8")
+    if destination.exists() or destination.is_symlink():
+        if destination.is_symlink() or not destination.is_file() or destination.read_bytes() != encoded:
+            raise FileExistsError("A different trust record already exists for this public key ID.")
+        return key_id
+    fd, temporary_name = tempfile.mkstemp(prefix=".publisher-key-", suffix=".tmp", dir=trust_root)
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(encoded)
+            stream.flush()
+            os.fsync(stream.fileno())
+        if destination.exists() or destination.is_symlink():
+            raise FileExistsError("Publisher trust record appeared during provisioning.")
+        os.replace(temporary_name, destination)
+    except OSError:
+        try:
+            os.unlink(temporary_name)
+        except OSError:
+            pass
+        raise
+    return key_id
