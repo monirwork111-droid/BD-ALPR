@@ -28,7 +28,7 @@
 4. Opens AVI/MP4 containers with PyAV, checks the decoder's container format against the detected signature, requires a video stream, decodes the first frame and enforces the same 50-million-pixel frame limit. Duration is recorded only when the decoder supplies a positive value.
 5. Streams the source into AssetStore with SHA-256 and a maximum-size limit.
 6. Registers the detected media type, hash, relative path, size and decoder-derived dimensions/duration/metadata through BackendService.
-5. Asset metadata and its `asset.registered` audit event are committed in the same database transaction.
+7. Asset metadata and its `asset.registered` audit event are committed in the same database transaction.
 
 Filesystem and PostgreSQL cannot share one atomic transaction. If metadata registration fails, ingestion attempts hash-guarded file cleanup. If cleanup fails or the file hash changed, it raises `AssetIngestionError` containing the orphan's relative path and SHA-256 for manual reconciliation. No silent orphan deletion or unsafe overwrite is performed.
 
@@ -57,4 +57,5 @@ The authenticated `GET /api/v1/assets/reconciliation?limit=100` endpoint exposes
 ## Tests
 
 - `tests/test_asset_store.py`: streaming round-trip, SHA-256, no-overwrite behavior, size limits, invalid streams, unsafe paths, missing-root reads, symlink rejection and hash-guarded cleanup.
-- `tests/test_asset_ingestion.py`: media signature detection, unknown-type rejection, hash/metadata registration, database-conflict cleanup, orphan reporting when cleanup fails, and size-limit enforcement.
+- `tests/test_asset_ingestion.py`: still-image signature/decoder validation, unknown-type rejection, hash/metadata registration, database-conflict cleanup, orphan reporting when cleanup fails, and size-limit enforcement.
+- `tests/test_video_ingestion.py`: AVI/MP4 container matching, first-frame decoding, duration/dimension metadata, empty streams, invalid frames, pixel limits and missing-decoder behavior.
