@@ -9,11 +9,11 @@
 Deliver one integrated Windows application through EXE and MSI. Both installers must install the same application version. Linux, macOS, Docker/cloud, web deployment and mobile targets are deferred until Windows release acceptance passes.
 
 ## Latest verified CI
-- GitHub Actions run 49199240440 (run 231) passed standard Windows test and lint jobs on Windows Server 2022 and 2025: 120 pytest tests passed, 2 optional tests skipped, and Ruff reported "All checks passed" on each runner.
+- GitHub Actions run 49199795441 (run 239) passed standard Windows test and lint jobs on Windows Server 2022 and 2025: 124 pytest tests passed, 2 optional tests skipped, and Ruff reported "All checks passed" on each runner.
 - Dedicated PySide6 GUI smoke passed 1/1 on both Windows Server 2022 and 2025.
 - PostgreSQL 16 integration passed using psycopg 3; it verifies connection, schema upgrade/table creation/downgrade and service-level asset/run/stage/review/audit transactions.
-- Run 231 verifies bearer-protected workflow routes, AssetStore safety and media-ingestion signature/rollback/orphan-reporting tests.
-- CI evidence: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49199240440
+- Run 239 verifies bearer-protected raw-body upload, size enforcement, media signature detection, no client-supplied dimensions, orphan reporting, AssetStore safety and PostgreSQL integration.
+- CI evidence: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49199795441
 
 ## Implemented foundation
 - Read-only host profile detection for OS family, architecture and environment.
@@ -28,7 +28,8 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - Diagnostics tab runs read-only Windows inventory on a QThread worker and keeps the UI responsive. No service, firewall or network changes are made.
 - Dedicated PySide6 GUI smoke creates and inspects the real seven-tab window on Windows Server 2022/2025 CI runners.
 - Optional FastAPI local API binds only to 127.0.0.1:8765. Health endpoints expose liveness/readiness.
-- Workflow write routes support asset metadata registration, processing-run creation, per-stage evidence, human review and audit-event append.
+- Workflow write routes support metadata registration, bounded raw-body media upload, processing-run creation, per-stage evidence, human review and audit-event append.
+- The authenticated upload route checks Content-Length when present and the actual streamed byte count, spools with an 8 MiB memory threshold, and runs signature detection/ingestion off the event loop. Client-supplied MIME type and dimensions are not treated as verified metadata.
 - Every workflow write route requires an environment-provisioned bearer token of at least 32 characters, compared in constant time. The API refuses to start without a valid token; health endpoints remain unauthenticated.
 - Audit events use a fixed `local-user` actor. The token authenticates the local application process, not an individual human; per-user identity and RBAC are not implemented.
 - PostgreSQL connection configuration is read from `BDALPR_DATABASE_URL`; credentials are not written to settings or logs. The API checks database connectivity before workflow operations.
@@ -38,7 +39,7 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - PostgreSQL 16 CI verifies schema upgrade, table creation, service transactions and downgrade on a disposable database.
 - AssetStore supports bounded streaming writes, SHA-256 calculation, path containment, symlink rejection, no-overwrite atomic publication, safe reads and hash-guarded removal.
 - AssetIngestionService detects JPEG/PNG/GIF/WebP/AVI/MP4 signatures, streams/hash-stores source media, registers metadata through BackendService and commits an asset audit event in the database transaction.
-- On database registration failure, ingestion attempts hash-guarded file cleanup; if cleanup fails or the hash changes, it reports the orphan path/hash for reconciliation.
+- On database registration failure, ingestion attempts hash-guarded file cleanup; if cleanup fails or the hash changes, the API returns the orphan path/hash/size for manual reconciliation.
 - Asset paths reject absolute paths, traversal, NUL/control characters, Windows reserved device names and ambiguous trailing dot/space segments.
 - Requirements, architecture, requirement traceability, security, dashboard and 14-module AI specifications are documented.
 
@@ -46,12 +47,11 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - Native Windows 10/11 client acceptance has not been performed. GUI and standard CI use Windows Server 2022/2025 runners.
 - Native physical Windows 10/11 hardware inventory has not been manually validated; CIM tests use mocked payloads.
 - CUDA, ROCm, Intel and CPU inference framework compatibility remains unverified. Executable discovery confirms only command presence/path.
-- AssetIngestionService is not yet exposed through an authenticated streaming upload endpoint; the current API asset route registers metadata only.
 - Automated orphan reconciliation, full decoder validation and AssetStore integration with model/dataset lifecycle, retention and backup/restore are outstanding.
 - API bearer token provisioning is environment-only; Windows Credential Manager integration and per-user identity/RBAC are outstanding.
 
 ## Not implemented
-- Authenticated streaming upload API with request-body size enforcement and automated orphan reconciliation.
+- Automated orphan reconciliation, full decoder validation, per-camera quotas and model/dataset retention.
 - Windows Credential Manager integration, per-user authentication/authorization, RBAC, rate limiting and full read/query API endpoints.
 - Backup/restore, retention and recovery workflows.
 - Local PostgreSQL provisioning/lifecycle management for Windows.
@@ -63,7 +63,7 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - Clean Windows 10/11 x64 acceptance and release artifact verification.
 
 ## Next incomplete milestone
-1. Expose AssetIngestionService through an authenticated streaming upload route with strict request-body size limits, then add automated orphan reconciliation.
+1. Add automated orphan reconciliation, full media decoder validation and per-camera storage quotas.
 2. Add persistent API token provisioning through Windows Credential Manager and design per-user identity/authorization.
 3. Implement backup/restore, retention and recovery with preflight validation and explicit approval before overwrite.
 4. Perform native Windows 10/11 x64 acceptance for permissions, settings, logs, diagnostics and API lifecycle.
