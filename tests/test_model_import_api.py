@@ -209,3 +209,28 @@ def test_model_import_enforces_actual_streamed_upload_limit(tmp_path: Path, monk
     assert response.status_code == 413
     assert not list(models_root.glob("model-import-*"))
     engine.dispose()
+
+
+def test_model_import_rejects_untrusted_publisher_key(model_api, tmp_path: Path) -> None:
+    app, registry, models_root, _ = model_api
+    foreign_key = Ed25519PrivateKey.generate()
+    archive = _model_zip(tmp_path / "foreign.zip", foreign_key)
+    response = _request(app, archive)
+    assert response.status_code == 422
+    assert "not trusted" in response.json()["detail"]
+    assert registry.list_versions("vehicle-detector") == ()
+    assert not list(models_root.glob("model-import-*"))
+
+
+def test_registry_activation_rechecks_publisher_signature(model_api, tmp_path: Path) -> None:
+    app, registry, models_root, private_key = model_api
+    response = _request(app, _model_zip(tmp_path / "signed.zip", private_key))
+    assert response.status_code == 201
+    signature_path = (
+        models_root / "registry" / "packages" / "vehicle-detector" / "1.0.0" / SIGNATURE_FILENAME
+    )
+    signature_path.write_text("tampered", encoding="utf-8")
+    from bdalpr.hub.model_registry import ModelRegistryError
+
+    with pytest.raises(ModelRegistryError, match="signature verification failed"):
+        registry.activate("vehicle-detector", "1.0.0")
