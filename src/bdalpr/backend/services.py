@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
+from threading import RLock
 from typing import Any, TypeVar
 from uuid import UUID
 
@@ -24,6 +26,14 @@ from bdalpr.backend.repositories import record_stage_execution as record_stage_e
 from bdalpr.backend.repositories import register_asset as register_asset_record
 
 Result = TypeVar("Result")
+_ASSET_REGISTRY_LOCK = RLock()
+
+
+@contextmanager
+def asset_registry_lock():
+    """Serialize asset registration and explicit orphan cleanup within this process."""
+    with _ASSET_REGISTRY_LOCK:
+        yield
 
 
 @dataclass(frozen=True)
@@ -89,7 +99,8 @@ class BackendService:
                 )
             return asset
 
-        return self._execute(operation)
+        with asset_registry_lock():
+            return self._execute(operation)
 
     def create_processing_run(
         self,
