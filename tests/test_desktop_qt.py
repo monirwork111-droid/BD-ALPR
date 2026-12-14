@@ -174,3 +174,44 @@ def test_qt_desktop_window_creates_navigation_and_honest_placeholders(tmp_path, 
         if getattr(handler, "_bdalpr_handler", False):
             logger.removeHandler(handler)
             handler.close()
+
+
+def test_live_recognition_stage_viewer_never_fabricates_missing_overlays() -> None:
+    pytest.importorskip("PySide6")
+    from PySide6.QtWidgets import QApplication, QLabel
+
+    from bdalpr.desktop.live_recognition import create_live_recognition_page
+
+    application = QApplication.instance() or QApplication([])
+    page = create_live_recognition_page()
+    stages = [
+        {
+            "module_key": "vehicle_detection",
+            "status": "not_implemented",
+            "data": {},
+        },
+        {
+            "module_key": "vehicle_tracking",
+            "status": "skipped",
+            "data": {},
+        },
+    ]
+    page._show_run(
+        {
+            "id": "run-stage-preview",
+            "status": "not_implemented",
+            "stages": stages,
+            "asset": {"relative_path": "desktop/source.png"},
+            "created_at": "2026-12-14T00:00:00Z",
+            "pipeline_version": "test",
+        }
+    )
+    application.processEvents()
+
+    assert page._stages.rowCount() == 2
+    assert "no visual evidence" in page._stage_preview.text().lower()
+    page._stages.setCurrentCell(1, 0)
+    application.processEvents()
+    assert "skipped" in page._stage_preview.text().lower()
+    assert page._stage_preview.pixmap().isNull()
+    page.close()
