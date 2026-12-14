@@ -6,7 +6,7 @@ def create_model_hub_page(parent=None):
     """Build a background-worker UI for registered versions, activation and rollback."""
     try:
         from PySide6.QtCore import QThread, Signal
-        from PySide6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget
+        from PySide6.QtWidgets import QFileDialog, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget
     except ImportError as exc:
         raise RuntimeError("The Model Hub page requires PySide6.") from exc
     from bdalpr.desktop.api_client import LocalApiClient
@@ -56,6 +56,9 @@ def create_model_hub_page(parent=None):
             self._refresh_button = QPushButton("Refresh versions")
             self._refresh_button.clicked.connect(self._refresh)
             row.addWidget(self._refresh_button)
+            self._import_button = QPushButton("Import model ZIP...")
+            self._import_button.clicked.connect(self._import_package)
+            row.addWidget(self._import_button)
             layout.addLayout(row)
             self._table = QTableWidget(0, 4)
             self._table.setHorizontalHeaderLabels(["Version", "Integrity", "SHA-256 files", "Active"])
@@ -97,7 +100,7 @@ def create_model_hub_page(parent=None):
         def _start(self, operation, success, message):
             if self.is_busy():
                 return
-            for control in (self._endpoint, self._token, self._package_id, self._refresh_button):
+            for control in (self._endpoint, self._token, self._package_id, self._refresh_button, self._import_button):
                 control.setEnabled(False)
             self._activate_button.setEnabled(False)
             self._rollback_button.setEnabled(False)
@@ -107,6 +110,24 @@ def create_model_hub_page(parent=None):
             self._task.failed.connect(lambda message: self._status.setText(f"Model Hub request failed: {message}"))
             self._task.finished.connect(self._finished)
             self._task.start()
+        def _import_package(self):
+            path, _ = QFileDialog.getOpenFileName(self, "Select model package ZIP", "", "ZIP archives (*.zip)")
+            if not path:
+                return
+            base_url = self._endpoint.text().strip()
+            token = self._token.text().strip() or None
+            self._start(
+                lambda: LocalApiClient(base_url=base_url, token=token).upload_model_package(path),
+                self._import_succeeded,
+                "Uploading, verifying and registering model package... Do not close the application.",
+            )
+        def _import_succeeded(self, result):
+            self._package_id.setText(result["package_id"])
+            self._status.setText(
+                f"Imported {result['package_id']} version {result['version']}. "
+                f"{len(result.get('file_hashes', {}))} artifact hash(es) verified. "
+                "Publisher is not authenticated; license approval is not verified; model is not activated."
+            )
         def _refresh(self):
             package = self._package()
             if package:
@@ -158,7 +179,7 @@ def create_model_hub_page(parent=None):
             self._task = None
             if task is not None:
                 task.deleteLater()
-            for control in (self._endpoint, self._token, self._package_id, self._refresh_button):
+            for control in (self._endpoint, self._token, self._package_id, self._refresh_button, self._import_button):
                 control.setEnabled(True)
             self._update_actions()
             self.task_finished.emit()
