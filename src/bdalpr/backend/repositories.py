@@ -314,7 +314,11 @@ def persist_pipeline_report(
     expected_indices = list(range(14))
     indices = [item.get("stage_index") for item in ordered]
     keys = [item.get("module_key") for item in ordered]
-    if indices != expected_indices or tuple(keys) != _PIPELINE_STAGE_KEYS:
+    if (
+        not all(type(index) is int for index in indices)
+        or indices != expected_indices
+        or tuple(keys) != _PIPELINE_STAGE_KEYS
+    ):
         raise RepositoryError(
             "Pipeline stages must match the canonical 14-module order and indices 0 through 13."
         )
