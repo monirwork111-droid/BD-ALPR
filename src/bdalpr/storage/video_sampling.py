@@ -106,6 +106,9 @@ def sample_video_frames(
         if not streams:
             raise UnsupportedMediaTypeError("Video container has no video stream.")
         stream = streams[0]
+        # Keep decoder parallelism predictable on desktop hosts. This is not a
+        # hard cap on codec-internal memory, but avoids frame/thread fan-out.
+        stream.codec_context.thread_count = 1
         declared_width = int(stream.codec_context.width or 0)
         declared_height = int(stream.codec_context.height or 0)
         if (
