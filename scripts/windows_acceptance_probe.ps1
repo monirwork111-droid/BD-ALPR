@@ -1,10 +1,52 @@
 [CmdletBinding()]
 param(
   [string]$ExpectedInstallRoot = "",
-  [string]$ExpectedVersion = ""
+  [string]$ExpectedVersion = "",
+  [switch]$SelfTest
 )
 
 $ErrorActionPreference = "Stop"
+
+function Test-SupportedWindowsPlatform {
+  param(
+    [string]$OsCaption,
+    [string]$Architecture
+  )
+  $supportedOs = $OsCaption -match '^(?:Microsoft\s+)?Windows\s+(?:10|11)(?:\s|$)'
+  $supportedArchitecture = $Architecture -eq "X64"
+  return ($supportedOs -and $supportedArchitecture)
+}
+
+if ($SelfTest) {
+  $cases = @(
+    @{ caption = "Microsoft Windows 10 Pro"; architecture = "X64"; expected = $true },
+    @{ caption = "Microsoft Windows 11 Pro"; architecture = "X64"; expected = $true },
+    @{ caption = "Windows 10 Enterprise"; architecture = "X64"; expected = $true },
+    @{ caption = "Microsoft Windows Server 2022"; architecture = "X64"; expected = $false },
+    @{ caption = "Microsoft Windows Server 2025"; architecture = "X64"; expected = $false },
+    @{ caption = "Microsoft Windows 11 Pro"; architecture = "Arm64"; expected = $false },
+    @{ caption = "Microsoft Windows 10 Pro"; architecture = "X86"; expected = $false },
+    @{ caption = "Unknown Operating System"; architecture = "X64"; expected = $false }
+  )
+  $results = @(
+    foreach ($case in $cases) {
+      $actual = Test-SupportedWindowsPlatform -OsCaption $case.caption -Architecture $case.architecture
+      [pscustomobject]@{
+        os_caption = $case.caption
+        architecture = $case.architecture
+        expected = $case.expected
+        actual = $actual
+        passed = ($actual -eq $case.expected)
+      }
+    }
+  )
+  if (@($results | Where-Object { -not $_.passed }).Count -gt 0) {
+    $results | ConvertTo-Json -Depth 4
+    throw "Windows acceptance policy self-test failed."
+  }
+  [pscustomobject]@{ passed = $true; cases = $results } | ConvertTo-Json -Depth 4
+  return
+}
 
 function Get-RegistryDisplayVersion {
   param([string]$Root)
@@ -53,7 +95,7 @@ $result.bd_alpr_uninstall_entries = @($entries)
 
 $result.checks += [pscustomobject]@{
   name = "supported_windows_family"
-  passed = ($os.Caption -match "Windows 10|Windows 11|Windows Server")
+  passed = (Test-SupportedWindowsPlatform -OsCaption $os.Caption -Architecture $arch)
   detail = $os.Caption
 }
 $result.checks += [pscustomobject]@{
