@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+from itertools import islice
 from dataclasses import dataclass
 from typing import BinaryIO
 
@@ -98,9 +99,9 @@ def sample_video_frames(
 
         sampled: list[SampledVideoFrame] = []
         decoded = 0
-        for frame_index, frame in enumerate(container.decode(stream)):
-            if decoded >= max_decoded_frames:
-                break
+        for frame_index, frame in enumerate(
+            islice(container.decode(stream), max_decoded_frames)
+        ):
             decoded += 1
             width, height = int(frame.width), int(frame.height)
             if width <= 0 or height <= 0 or width * height > max_pixels:
@@ -133,6 +134,8 @@ def sample_video_frames(
                     content=payload,
                 )
             )
+            if len(sampled) >= max_sampled_frames:
+                break
         if not sampled:
             raise UnsupportedMediaTypeError("Video produced no frames for the sampling policy.")
         return tuple(sampled)
