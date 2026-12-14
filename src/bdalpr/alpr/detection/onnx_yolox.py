@@ -362,9 +362,11 @@ class OnnxRuntimeYoloXPredictor:
                 dtype=np.float32,
             )
             order = np.argsort(-scores, kind="stable")
-            while order.size and len(kept) < self.maximum_detections:
+            class_kept = 0
+            while order.size and class_kept < self.maximum_detections:
                 best_index = int(order[0])
                 kept.append(same_class[best_index])
+                class_kept += 1
                 remaining = order[1:]
                 if not remaining.size:
                     break
@@ -385,8 +387,6 @@ class OnnxRuntimeYoloXPredictor:
                     where=union > 0,
                 )
                 order = remaining[iou <= self.nms_iou_threshold]
-            if len(kept) >= self.maximum_detections:
-                break
         kept.sort(key=lambda item: float(item["confidence"]), reverse=True)
         return [
             {
