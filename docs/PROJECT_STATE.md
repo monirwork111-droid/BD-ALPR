@@ -2,19 +2,18 @@
 
 **Project:** BD-ALPR Autonomous Learning AI  
 **Active release target:** Windows 10/11 x64 EXE + MSI only  
-**Current phase:** Windows environment inventory  
+**Current phase:** Windows desktop shell foundation  
 **Last reviewed:** 2026-12-14
 
 ## Delivery priority
 Deliver one integrated Windows application through EXE and MSI. Both installers must install the same application version. Linux, macOS, Docker/cloud, web deployment and mobile targets are deferred until Windows release acceptance passes.
 
 ## Latest verified CI
-- GitHub Actions run 49186868651 (run 62) passed on both Windows Server 2022 and Windows Server 2025.
-- Each runner: 36 pytest tests passed; Ruff reported "All checks passed".
-- This verifies Windows CIM hardware inventory, GPU candidate integration, shell-free bounded PowerShell probes, runtime command discovery, selected service inventory, TCP listeners, and explicit-port conflict matching using mocked fixtures.
-- Earlier run 60 also passed 27/27 tests and Ruff on both runners.
-- Run 59 failed only at Ruff import ordering after its 27 tests passed; import ordering was corrected and later CI passed.
-- Workflow: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49186868651
+- GitHub Actions run 49187213822 (run 82) passed on both Windows Server 2022 and Windows Server 2025.
+- Each runner: 40 pytest tests passed; Ruff reported "All checks passed".
+- This verifies the current source tests for Windows CIM inventory, runtime/service/port prerequisite inventory, desktop health reporting, and clear handling when the optional PySide6 dependency is absent.
+- Windows prerequisite inventory was separately verified in run 62 with 36/36 tests on both runners.
+- Workflow: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49187213822
 
 ## Implemented foundation
 - Read-only host profile detection for OS family, architecture and environment.
@@ -26,16 +25,18 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - Windows CIM display adapters are integrated into GPU candidate inventory.
 - Mock-based tests for parser behavior, unavailable probes, GPU candidate conversion and safety.
 - Read-only Windows prerequisite inventory added for runtime/tool executable presence, selected PostgreSQL/Redis/Docker/WSL/BD-ALPR service metadata, and TCP listeners. Port conflicts are computed only when an explicit required-port list is supplied; this implementation passed run 62 CI.
+- Initial PySide6 desktop shell scaffold added with Overview, feature-navigation placeholders, read-only host health summary, refresh action and honest not-implemented states. PySide6 is optional; launch commands and current limits are documented in docs/WINDOWS_DESKTOP_SHELL.md.
 - Project requirements, architecture, traceability, security, dashboard and 14-module specifications.
 
 ## Current unverified changes
+- The PySide6 GUI has not yet been smoke-tested by creating and displaying a real Qt window on clean native Windows 10/11; CI validates the health layer and missing-dependency behavior without installing the optional GUI package.
 - Native physical Windows 10/11 host inventory has not yet been manually validated; CI tests run on Windows Server 2022/2025 and use mocked PowerShell/CIM payloads.
 - Executable discovery confirms only command presence/path; CUDA, ROCm, Intel and CPU inference framework compatibility remains unverified.
 
 ## Not implemented
 - Full Windows runtime compatibility checks for CUDA, ROCm, Intel and CPU inference; executable presence alone is not runtime compatibility.
 - Native Windows 10/11 validation of runtime/service/port inventory and real-world port ownership.
-- Desktop shell, startup/shutdown lifecycle, settings, logs and health UI.
+- Full desktop application lifecycle, persistent settings/logging, diagnostics integration and production dashboard; only the initial navigation shell and host summary are present.
 - Backend orchestration, PostgreSQL data layer, safe migrations and managed media/model storage.
 - Backup/restore and recovery workflows.
 - Adaptive CPU/GPU inference and training runtime, job queue and checkpoints.
@@ -46,8 +47,8 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - Clean Windows 10/11 x64 acceptance and release artifact verification.
 
 ## Next incomplete milestone
-1. Validate Windows inventory on native Windows 10 and Windows 11 machines.
-2. Implement the launchable Windows desktop shell with startup/shutdown, settings, logs and health status.
+1. Smoke-test real PySide6 window creation on native Windows 10 and Windows 11 x64.
+2. Add persistent application data/configuration/log directories, controlled shutdown and non-blocking diagnostics integration.
 3. Build backend/data, backup/recovery, adaptive inference and the 14 AI modules.
 4. Build and test EXE and MSI only after the application lifecycle and data safety are in place.
 
