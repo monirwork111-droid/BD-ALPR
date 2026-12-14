@@ -169,3 +169,5 @@
 - Documentation: `docs/MODEL_REGISTRY.md`.
 
 - Model registry source commit `429833bc9e8d0b809a64303d568d5e16f6f1b2fe` triggered Windows CI run `49272521074` and release run `49272521116`. Both completed with failure metadata; all jobs have `steps=null` and `logs_url=null`. Direct job-log retrieval returned GitHub `BlobNotFound` (404). Therefore registry tests and EXE/MSI rebuild remain unverified; this does not establish a code-level failure.
+
+- Follow-up hardening after the CI attempt: package identity is rechecked after staged copy, activation verifies package integrity immediately before changing the pointer, interrupted hidden staging directories are ignored by version listing, and an unused import plus a malformed test import line were corrected. These latest fixes are committed after run `49272521074` / `49272521116`; no runner-backed CI result is yet available for the final source state.
