@@ -256,9 +256,6 @@ def create_app(
         request: Request,
         relative_path: Annotated[str, Query(min_length=1, max_length=1024)],
         service: Annotated[BackendService, Depends(_get_backend_service)],
-        width: Annotated[int | None, Query(gt=0)] = None,
-        height: Annotated[int | None, Query(gt=0)] = None,
-        duration_ms: Annotated[int | None, Query(ge=0)] = None,
     ) -> dict[str, Any]:
         content_length = request.headers.get("content-length")
         if content_length is not None:
@@ -283,9 +280,6 @@ def create_app(
                 ingestion.ingest_stream,
                 relative_path,
                 spool,
-                width=width,
-                height=height,
-                duration_ms=duration_ms,
                 max_bytes=max_upload_bytes,
             )
 
