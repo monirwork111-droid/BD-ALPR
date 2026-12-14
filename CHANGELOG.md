@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-14 — CI retry outcome
+
+- The retries of Windows CI run 49306247982 and Windows EXE/MSI release run 49306247916 again completed without runner steps or downloadable logs; job-log retrieval returned BlobNotFound. Test and installer outcomes remain unknown, not passes or confirmed source failures.
+
 ## 2026-12-14 — current-source CI retry
 
 - Re-ran failed jobs for Windows CI run 49306247982 and Windows EXE/MSI release run 49306247916. The new attempts entered the queued state; results are pending. No test, lint, installer or artifact success is claimed.
