@@ -15,8 +15,8 @@ from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 
 from bdalpr.backend.auth import (
-    ApiTokenStore,
     MINIMUM_API_TOKEN_LENGTH,
+    ApiTokenStore,
     resolve_api_token,
     verify_bearer_token,
 )
