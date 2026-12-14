@@ -40,6 +40,17 @@
 - The GUI smoke uses Windows Server CI images with Qt offscreen mode; native Windows 10/11 client acceptance remains pending.
 - Added docs/WINDOWS_DESKTOP_SHELL.md and traceability entry DESKTOP-001. Requirement remains IN PROGRESS pending native Qt/window and lifecycle validation.
 
+## 2026-12-14 — Persistent desktop settings and lifecycle logging
+- Added user-scoped application directories for config, data, logs, cache, models, datasets and backups. Path discovery is side-effect free; directories are created only when needed.
+- Added a versioned JSON settings store with strict schema validation, a 64 KiB size limit, rejection of unknown fields and invalid values, preservation of malformed/unsupported files, and atomic temporary-file replacement.
+- Added functional Settings controls for system/light/dark theme and DEBUG/INFO/WARNING/ERROR log level; startup loads persisted preferences and safely falls back to defaults without overwriting invalid settings.
+- Added bounded UTF-8 rotating logs (5 MiB per file, three backups) and startup, shutdown and window-close lifecycle events.
+- Added tests for settings defaults, round-trip persistence, atomic replacement, malformed/oversized/unknown/unsupported values, and the Qt settings interaction.
+- GitHub Actions run 49192088500 passed 55 tests, 1 optional Qt skip and Ruff on each of Windows Server 2022 and 2025 runners.
+- The same run's dedicated PySide6 smoke passed 1/1 on both runners, including Settings tab persistence and success feedback.
+- Native Windows 10/11 client acceptance and non-blocking diagnostics UI integration remain outstanding.
+- Next: connect read-only prerequisite inventory to a background diagnostics worker, then proceed to backend/data and backup/recovery foundations.
+
 ## Log template
 ### YYYY-MM-DD — Milestone
 - Scope:
