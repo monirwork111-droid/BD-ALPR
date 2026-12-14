@@ -9,11 +9,13 @@
 Deliver one integrated Windows application through EXE and MSI. Both installers must install the same application version. Linux, macOS, Docker/cloud, web deployment and mobile targets are deferred until Windows release acceptance passes.
 
 ## Latest verified CI
-- GitHub Actions run 49202199836 (run 277) passed standard Windows test and lint jobs on Windows Server 2022 and 2025: 145 pytest tests passed, 3 optional tests skipped, and Ruff reported "All checks passed" on each runner.
-- Dedicated PySide6 GUI smoke passed 1/1 on both Windows Server 2022 and 2025.
-- PostgreSQL 16 integration passed using psycopg 3; it verifies connection, schema upgrade/table creation/downgrade and service-level asset/run/stage/review/audit transactions.
-- Run 277 verifies bearer-protected raw-body upload, size enforcement, media signature detection, authenticated read-only reconciliation, explicit-approval orphan cleanup, audited deletion, Windows Credential Manager token resolution and fail-closed behavior.
-- CI evidence: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49202199836
+- Latest commit reviewed: `cf1cbea09f4ce4f28b94f7b3d61302d70b16a292` (`style: separate API image helper from imports`).
+- Latest associated push workflow: GitHub Actions run 49203117005 (run 291), completed successfully.
+- Job-level verification for run 291: Windows tests and lint on Windows Server 2022 passed; Windows tests and lint on Windows Server 2025 passed; PySide6 desktop smoke passed on both Windows Server versions; PostgreSQL integration and lint passed.
+- Run 291's job summary did not expose pytest totals in the retrieved metadata. Do not infer a test count from the previous run.
+- No workflow artifacts were published by run 291. This was a CI verification run, not an installer release.
+- Previous detailed test-count baseline: run 49202199836 (run 277) recorded 145 pytest tests passed, 3 optional skips and Ruff success on each Windows runner; GUI smoke passed 1/1 on both runners; PostgreSQL 16 integration passed 1/1.
+- CI evidence: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49203117005
 
 ## Implemented foundation
 - Read-only host profile detection for OS family, architecture and environment.
@@ -38,25 +40,24 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - BackendService owns commit/rollback boundaries; review decisions and their audit event are written atomically.
 - PostgreSQL 16 CI verifies schema upgrade, table creation, service transactions and downgrade on a disposable database.
 - AssetStore supports bounded streaming writes, SHA-256 calculation, path containment, symlink rejection, no-overwrite atomic publication, safe reads, hash-guarded removal and read-only filesystem inventory.
-- AssetIngestionService detects JPEG/PNG/GIF/WebP/AVI/MP4 signatures, streams/hash-stores source media, registers metadata through BackendService and commits an asset audit event in the database transaction.
+- AssetIngestionService detects JPEG/PNG/GIF/WebP/AVI/MP4 signatures, validates still images with Pillow, streams/hash-stores source media, registers metadata through BackendService and commits an asset audit event in the database transaction.
 - On database registration failure, ingestion attempts hash-guarded file cleanup; if cleanup fails or the hash changes, the API returns the orphan path/hash/size for manual reconciliation.
 - AssetReconciliationService compares file hashes/paths with database metadata and reports matching, orphaned, missing, mismatched, temporary and unsafe entries without deleting or changing anything.
-- Authenticated `GET /api/v1/assets/reconciliation` exposes the read-only report with a bounded result limit (1–500); it does not perform cleanup.
-- Asset paths reject absolute paths, traversal, NUL/control characters, Windows reserved device names and ambiguous trailing dot/space segments.
-- Requirements, architecture, requirement traceability, security, dashboard and 14-module AI specifications are documented.
+- Authenticated `GET /api/v1/assets/reconciliation` exposes a bounded read-only report; a separate cleanup endpoint requires explicit approval, reason and expected hash, and records audit events.
 
-## Current unverified changes and limitations
+## Current limitations
 - Native Windows 10/11 client acceptance has not been performed. GUI and standard CI use Windows Server 2022/2025 runners.
 - Native physical Windows 10/11 hardware inventory has not been manually validated; CIM tests use mocked payloads.
 - CUDA, ROCm, Intel and CPU inference framework compatibility remains unverified. Executable discovery confirms only command presence/path.
-- Authenticated GET reconciliation is read-only. A separate POST cleanup route requires `approved: true`, a reason, a rechecked unregistered path and matching SHA-256; it writes approval/completion/failure audit events. It never runs automatically.
-- Full decoder validation and AssetStore integration with model/dataset lifecycle, retention and backup/restore are outstanding.
+- Still-image decoding validation exists; AVI/MP4 are currently signature-detected but are not fully decoded/validated.
+- Scheduled orphan scans and per-camera quotas are not implemented.
+- Model/dataset lifecycle retention and backup/restore are outstanding.
 - API bearer tokens resolve from `BDALPR_API_TOKEN` or Windows Credential Manager. Per-user identity/RBAC remain outstanding.
 
 ## Not implemented
-- Scheduled orphan scans, trusted image/video decoder validation, per-camera quotas and model/dataset retention.
-- Windows Credential Manager integration, per-user authentication/authorization, RBAC, rate limiting and full read/query API endpoints.
-- Backup/restore, retention and recovery workflows.
+- Scheduled orphan scans, trusted video decoding, per-camera quotas and model/dataset retention.
+- Per-user authentication/authorization, RBAC, rate limiting and full read/query API endpoints.
+- Backup/restore and recovery workflows.
 - Local PostgreSQL provisioning/lifecycle management for Windows.
 - Production dashboard, analytics and diagnostic interpretation.
 - Adaptive CPU/GPU inference, training runtime, job queue, checkpoints and model evaluation.
@@ -66,8 +67,8 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - Clean Windows 10/11 x64 acceptance and release artifact verification.
 
 ## Next incomplete milestone
-1. Add scheduled orphan scans, trusted image/video decoder validation and per-camera quotas; explicit-approval cleanup is implemented and audited.
-2. Design per-user identity/authorization, RBAC and rate limiting; local token provisioning through Windows Credential Manager is implemented.
+1. Complete trusted image/video validation, scheduled read-only orphan scans and per-camera quotas. Preserve explicit-approval, hash-guarded cleanup.
+2. Design per-user identity/authorization, RBAC and rate limiting.
 3. Implement backup/restore, retention and recovery with preflight validation and explicit approval before overwrite.
 4. Perform native Windows 10/11 x64 acceptance for permissions, settings, logs, diagnostics and API lifecycle.
 5. Continue backend orchestration, adaptive inference and the 14 AI modules; build EXE/MSI only after lifecycle and data safety are in place.
