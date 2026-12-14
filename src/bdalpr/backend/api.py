@@ -931,7 +931,7 @@ def create_app(
             "package_id": package_id,
             "active_version": activation.active_version,
             "history": list(activation.history),
-            "publisher_authenticated": False,
+            "publisher_authenticated": bool(registry.require_signatures),
             "versions": [
                 {
                     "version": item.version,
