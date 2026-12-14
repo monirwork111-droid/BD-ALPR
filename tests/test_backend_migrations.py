@@ -11,7 +11,7 @@ _APPLICATION_TABLES = {
 }
 
 
-def test_initial_migration_upgrades_and_downgrades_sqlite_test_database() -> None:
+def test_migrations_upgrade_and_downgrade_sqlite_test_database() -> None:
     engine = create_engine("sqlite+pysqlite:///:memory:")
     connection = engine.connect()
     try:
@@ -21,6 +21,9 @@ def test_initial_migration_upgrades_and_downgrades_sqlite_test_database() -> Non
         command.upgrade(config, "head")
         created_tables = set(inspect(connection).get_table_names())
         assert _APPLICATION_TABLES <= created_tables
+        stage_columns = {column["name"] for column in inspect(connection).get_columns("stage_executions")}
+        assert {"data_json", "metrics_json"} <= stage_columns
+        assert inspect(connection).get_check_constraints("stage_executions")
 
         command.downgrade(config, "base")
         remaining_tables = set(inspect(connection).get_table_names())
