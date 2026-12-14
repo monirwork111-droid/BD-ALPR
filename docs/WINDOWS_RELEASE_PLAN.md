@@ -75,3 +75,8 @@ The desktop Model Hub can now stream a selected ZIP package to the authenticated
 
 
 The latest import source CI/release runs 49285587996 and 49285588080 (head aee6fe61fb2684556ad5e7a230e249ec83fa6a03) failed immediately with runner_id=0 and empty job steps; the preceding d52a4e4a2a302d4320c68e1e6764a66bc6af50e8 runs 49285517336/49285517592 show the same. No source tests, PySide6 smoke, PostgreSQL integration, PyInstaller build or EXE/MSI lifecycle steps ran, so the outcomes are unknown. The latest streamed-byte-limit test and documentation changes were committed after these runs and are also unverified.
+
+
+## Trusted model publisher verification
+
+Windows CI and release dependency sets now install the optional `security` extra containing the Ed25519 implementation. Model ZIP import requires a detached Ed25519 signature and a public key explicitly provisioned under the current user's `%LOCALAPPDATA%\BD-ALPR\models\trusted_publishers` directory. Offline CLI tools sign package directories and provision PEM public keys. The production API re-verifies signatures on registry install, version listing, activation and rollback. Signature verification is not legal license approval; the UI/API continues to show license approval as unverified. Added trust, signing, API and registry tests. Current Windows runner execution, PyInstaller payload, EXE/MSI lifecycle and artifact publication remain pending.
