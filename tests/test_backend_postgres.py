@@ -8,7 +8,6 @@ from sqlalchemy import inspect
 from bdalpr.backend.config import DatabaseConfig
 from bdalpr.backend.database import create_database_engine, probe_database
 
-
 _APPLICATION_TABLES = {
     "media_assets",
     "processing_runs",
