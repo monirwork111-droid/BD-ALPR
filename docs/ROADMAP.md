@@ -39,7 +39,8 @@ The final scope is the complete integrated product, not only the Windows install
 - [ ] Leakage-controlled train/validation/test split by vehicle, video, camera and location.
 - [ ] Independent model configuration, weights, training state and evaluation history per module.
 - [ ] Training queue, pause/resume/stop, checkpoints, logs and resource limits.
-- [ ] Verify package file hashes/signatures and safely import/export validated archives.
+- [x] Implement authenticated streaming model ZIP import, bounded safe extraction, manifest/artifact SHA-256 verification, undeclared-file rejection and immutable registry installation (Windows CI pending).
+- [ ] Verify trusted publisher signatures and legal license evidence; implement model export and dataset archive import/export.
 - [ ] Model registry, compatibility validation, comparison, promotion and rollback.
 - [ ] Universal model/dataset package import/export with integrity and license checks.
 
@@ -145,5 +146,6 @@ Linux DEB/RPM/AppImage, macOS DMG/PKG, Docker/VPS/cloud, web hosting and mobile 
 
 ## Model Hub desktop lifecycle page
 - [x] Add a Model Hub desktop page for registered model version listing, SHA-256 verification status, active pointer, and explicit activation/rollback confirmation through authenticated local API calls on a background worker (runner-backed CI pending).
-- [ ] Add safe model package import/staging, publisher signature verification, license review, per-user authorization, and model health checks before activation.
+- [x] Add safe authenticated model ZIP import/staging, package verification and immutable registry installation (Windows CI pending).
+- [ ] Add publisher signature verification, license review, per-user authorization, model compatibility/health checks before activation.
 - [ ] Add controlled runtime loading/hot-swap only after compatibility and health checks are enforced.
