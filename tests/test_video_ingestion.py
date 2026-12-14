@@ -29,7 +29,7 @@ class FakeStream:
 class FakeContainer:
     def __init__(self, *, format_name: str, streams=None, frame=None) -> None:
         self.format = SimpleNamespace(name=format_name)
-        self.streams = SimpleNamespace(video=tuple(streams or (FakeStream(),)))
+        self.streams = SimpleNamespace(video=tuple((FakeStream(),) if streams is None else streams))
         self.duration = None
         self.frame = frame or FakeFrame()
         self.closed = False
