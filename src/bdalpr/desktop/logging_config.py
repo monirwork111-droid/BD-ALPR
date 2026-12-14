@@ -3,7 +3,6 @@ import logging.handlers
 
 from bdalpr.desktop.paths import AppPaths, ensure_app_directories
 
-
 _LOGGER_NAME = "bdalpr"
 _MAX_LOG_BYTES = 5 * 1024 * 1024
 _BACKUP_COUNT = 3
