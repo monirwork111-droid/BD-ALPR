@@ -28,3 +28,7 @@ Model choices and target metrics are not achieved results. Use licensed represen
 
 ## Implementation status (2026-12-14)
 The repository now contains a typed 14-stage catalogue and dependency-aware orchestration contract in src/bdalpr/pipeline/. It can register independent stage handlers, validate confidence/quality, record timing and isolate handler errors. Unregistered modules explicitly report not_implemented, and downstream modules do not run when dependencies are incomplete. This is only the execution framework: model architectures, trained weights, datasets, annotation/training/evaluation pipelines, calibrated thresholds and end-to-end accuracy remain unimplemented and must be delivered and measured separately.
+
+
+## Bangladesh Plate Validation module baseline
+A first rule-based validator is available in src/bdalpr/alpr/validation/bangladesh_plate.py and is wired as a pipeline handler after OCR Fusion. It parses the current two-line layout, normalizes Bengali digits, checks the two-digit series and four-digit serial ranges, and routes western digits, unknown/unconfigured area/class values and unsupported layouts to review. It is not a trained model, does not perform a BRTA lookup, and cannot establish vehicle ownership or legal registration. Complete Gazette-derived area/class catalogues, historical/special plate profiles, and model-based validation remain pending. See docs/BANGLADESH_PLATE_RULES.md.
