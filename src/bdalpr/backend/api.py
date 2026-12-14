@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import os
+import tempfile
 from collections.abc import Callable, Generator
 from datetime import datetime
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, FastAPI, HTTPException, status
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, status
 from fastapi.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 
 from bdalpr.backend.auth import MINIMUM_API_TOKEN_LENGTH, verify_bearer_token
@@ -35,6 +37,19 @@ from bdalpr.backend.schemas import (
     StageExecutionCreate,
 )
 from bdalpr.backend.services import BackendService
+from bdalpr.desktop.paths import get_app_paths
+from bdalpr.storage.asset_store import (
+    DEFAULT_MAX_ASSET_BYTES,
+    AssetSizeLimitError,
+    AssetStorageConflictError,
+    AssetStorageError,
+    AssetStore,
+)
+from bdalpr.storage.ingestion import (
+    AssetIngestionError,
+    AssetIngestionService,
+    UnsupportedMediaTypeError,
+)
 
 
 def _default_database_probe() -> bool:
@@ -85,6 +100,8 @@ def create_app(
     database_probe: Callable[[], bool] | None = None,
     backend_service: BackendService | None = None,
     api_token: str | None = None,
+    asset_store: AssetStore | None = None,
+    max_upload_bytes: int = DEFAULT_MAX_ASSET_BYTES,
 ) -> FastAPI:
     """Create the local API; tests may inject a deterministic probe and service."""
     app = FastAPI(
@@ -93,8 +110,11 @@ def create_app(
         docs_url=None,
         redoc_url=None,
     )
+    if type(max_upload_bytes) is not int or max_upload_bytes <= 0:
+        raise ValueError("max_upload_bytes must be a positive integer.")
     check_database = database_probe or _default_database_probe
     app.state.backend_service = backend_service
+    app.state.asset_store = asset_store
     configured_api_token = (
         api_token if api_token is not None else os.environ.get("BDALPR_API_TOKEN")
     )
@@ -139,6 +159,42 @@ def create_app(
     ) -> JSONResponse:
         return JSONResponse(status_code=422, content={"detail": str(exc)})
 
+    @app.exception_handler(AssetSizeLimitError)
+    async def asset_size_limit_handler(
+        request: Request, exc: AssetSizeLimitError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=413,
+            content={"detail": "Uploaded asset exceeds the size limit."},
+        )
+
+    @app.exception_handler(AssetStorageConflictError)
+    async def asset_storage_conflict_handler(
+        request: Request, exc: AssetStorageConflictError
+    ) -> JSONResponse:
+        return JSONResponse(status_code=409, content={"detail": "Asset path already exists."})
+
+    @app.exception_handler(AssetStorageError)
+    async def asset_storage_error_handler(
+        request: Request, exc: AssetStorageError
+    ) -> JSONResponse:
+        return JSONResponse(status_code=422, content={"detail": str(exc)})
+
+    @app.exception_handler(UnsupportedMediaTypeError)
+    async def unsupported_media_type_handler(
+        request: Request, exc: UnsupportedMediaTypeError
+    ) -> JSONResponse:
+        return JSONResponse(status_code=415, content={"detail": str(exc)})
+
+    @app.exception_handler(AssetIngestionError)
+    async def asset_ingestion_error_handler(
+        request: Request, exc: AssetIngestionError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=500,
+            content={"detail": "Asset registration failed and cleanup needs manual reconciliation."},
+        )
+
     @app.get("/health/live", tags=["health"])
     def liveness() -> dict[str, str]:
         return {"status": "ok", "service": "bd-alpr"}
@@ -182,6 +238,60 @@ def create_app(
             "height": asset.height,
             "duration_ms": asset.duration_ms,
             "created_at": _timestamp(asset.created_at),
+        }
+
+    @workflow_router.post(
+        "/assets/upload",
+        status_code=201,
+        tags=["assets"],
+    )
+    async def upload_asset(
+        request: Request,
+        relative_path: Annotated[str, Query(min_length=1, max_length=1024)],
+        width: Annotated[int | None, Query(gt=0)] = None,
+        height: Annotated[int | None, Query(gt=0)] = None,
+        duration_ms: Annotated[int | None, Query(ge=0)] = None,
+        service: Annotated[BackendService, Depends(_get_backend_service)] = None,
+    ) -> dict[str, Any]:
+        content_length = request.headers.get("content-length")
+        if content_length is not None:
+            try:
+                declared_size = int(content_length)
+            except ValueError as exc:
+                raise HTTPException(status_code=400, detail="Invalid Content-Length header.") from exc
+            if declared_size > max_upload_bytes:
+                raise HTTPException(status_code=413, detail="Uploaded asset exceeds the size limit.")
+
+        store = app.state.asset_store or AssetStore(get_app_paths().data / "assets")
+        ingestion = AssetIngestionService(store, service)
+        with tempfile.SpooledTemporaryFile(max_size=8 * 1024 * 1024, mode="w+b") as spool:
+            received_size = 0
+            async for chunk in request.stream():
+                received_size += len(chunk)
+                if received_size > max_upload_bytes:
+                    raise HTTPException(status_code=413, detail="Uploaded asset exceeds the size limit.")
+                spool.write(chunk)
+            spool.seek(0)
+            result = await run_in_threadpool(
+                ingestion.ingest_stream,
+                relative_path,
+                spool,
+                width=width,
+                height=height,
+                duration_ms=duration_ms,
+                max_bytes=max_upload_bytes,
+            )
+
+        return {
+            "id": str(result.asset.id),
+            "sha256": result.stored.sha256,
+            "relative_path": result.stored.relative_path,
+            "media_type": result.asset.media_type,
+            "size_bytes": result.stored.size_bytes,
+            "width": result.asset.width,
+            "height": result.asset.height,
+            "duration_ms": result.asset.duration_ms,
+            "created_at": _timestamp(result.asset.created_at),
         }
 
     @app.post(
