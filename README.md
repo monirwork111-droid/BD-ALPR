@@ -18,6 +18,7 @@ Latest standard Windows CI run 49192758915 passed on Windows Server 2022 and 202
 ## Documentation
 - [Windows release plan](docs/WINDOWS_RELEASE_PLAN.md)
 - [Windows desktop shell](docs/WINDOWS_DESKTOP_SHELL.md)
+- [Backend and PostgreSQL data layer](docs/BACKEND_DATA_LAYER.md)
 - [Project state](docs/PROJECT_STATE.md)
 - [Requirements](docs/REQUIREMENTS.md)
 - [Requirement traceability](docs/REQUIREMENT_TRACEABILITY.md)
