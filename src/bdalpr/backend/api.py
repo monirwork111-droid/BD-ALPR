@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 import tempfile
 from collections.abc import Callable, Generator
@@ -11,7 +12,7 @@ from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, status
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 
@@ -991,6 +992,121 @@ def create_app(
             "reviewed_at": _timestamp(record.reviewed_at),
             "review_comment": record.review_comment,
         }
+
+    @workflow_router.post("/models/{package_id}/{version}/license-evidence/document", status_code=201, tags=["models"])
+    async def upload_model_license_evidence_document(
+        package_id: str,
+        version: str,
+        request: Request,
+    ) -> dict[str, Any]:
+        """Store a bounded evidence document and return its server-computed SHA-256."""
+        registry = resolve_model_registry()
+        try:
+            registered = await run_in_threadpool(registry.list_versions, package_id)
+        except ModelRegistryError as exc:
+            raise HTTPException(status_code=404, detail="Registered model package was not found.") from exc
+        if not any(item.version == version for item in registered):
+            raise HTTPException(status_code=404, detail="Registered model version was not found.")
+
+        media_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+        extensions = {
+            "application/pdf": ".pdf",
+            "text/plain": ".txt",
+            "image/png": ".png",
+            "image/jpeg": ".jpg",
+        }
+        extension = extensions.get(media_type)
+        if extension is None:
+            raise HTTPException(status_code=415, detail="Evidence must be a PDF, UTF-8 text, PNG or JPEG document.")
+
+        max_evidence_bytes = 25 * 1024 * 1024
+        content_length = request.headers.get("content-length")
+        if content_length is not None:
+            try:
+                declared_size = int(content_length)
+            except ValueError as exc:
+                raise HTTPException(status_code=400, detail="Invalid Content-Length header.") from exc
+            if declared_size < 1 or declared_size > max_evidence_bytes:
+                raise HTTPException(status_code=413, detail="License evidence document exceeds the 25 MiB limit.")
+
+        evidence_root = get_app_paths().models / "license_evidence"
+        try:
+            evidence_root.mkdir(parents=True, exist_ok=True)
+            if evidence_root.is_symlink() or not evidence_root.is_dir():
+                raise OSError("Evidence storage root is not a safe directory.")
+            with tempfile.TemporaryDirectory(prefix="license-evidence-", dir=evidence_root) as temporary:
+                temporary_path = Path(temporary)
+                staged = temporary_path / "document"
+                digest = hashlib.sha256()
+                received = 0
+                prefix = bytearray()
+                with staged.open("xb") as output:
+                    async for chunk in request.stream():
+                        received += len(chunk)
+                        if received > max_evidence_bytes:
+                            raise HTTPException(status_code=413, detail="License evidence document exceeds the 25 MiB limit.")
+                        if len(prefix) < 16:
+                            prefix.extend(chunk[: 16 - len(prefix)])
+                        digest.update(chunk)
+                        output.write(chunk)
+                if received == 0:
+                    raise HTTPException(status_code=400, detail="The license evidence document is empty.")
+                if media_type == "application/pdf" and not prefix.startswith(b"%PDF-"):
+                    raise HTTPException(status_code=415, detail="The uploaded document is not a valid PDF signature.")
+                if media_type == "image/png" and not prefix.startswith(b"\x89PNG\r\n\x1a\n"):
+                    raise HTTPException(status_code=415, detail="The uploaded document is not a valid PNG signature.")
+                if media_type == "image/jpeg" and not prefix.startswith(b"\xff\xd8\xff"):
+                    raise HTTPException(status_code=415, detail="The uploaded document is not a valid JPEG signature.")
+                if media_type == "text/plain":
+                    try:
+                        staged.read_text(encoding="utf-8")
+                    except UnicodeDecodeError as exc:
+                        raise HTTPException(status_code=415, detail="Text evidence must be valid UTF-8.") from exc
+
+                sha256 = digest.hexdigest()
+                filename = f"{sha256}{extension}"
+                destination = evidence_root / filename
+                if destination.exists() or destination.is_symlink():
+                    if destination.is_symlink() or not destination.is_file():
+                        raise HTTPException(status_code=409, detail="Evidence storage contains an unsafe existing entry.")
+                    existing_digest = hashlib.sha256(destination.read_bytes()).hexdigest()
+                    if existing_digest != sha256:
+                        raise HTTPException(status_code=409, detail="Existing evidence storage entry failed integrity verification.")
+                else:
+                    os.replace(staged, destination)
+                return {
+                    "evidence_reference": f"license-evidence://sha256/{filename}",
+                    "evidence_sha256": sha256,
+                    "size_bytes": received,
+                    "media_type": media_type,
+                }
+        except HTTPException:
+            raise
+        except OSError as exc:
+            raise HTTPException(status_code=507, detail="Unable to store the license evidence document.") from exc
+
+    @workflow_router.get("/models/license-evidence/{filename}", tags=["models"])
+    def get_model_license_evidence_document(filename: str) -> FileResponse:
+        """Serve only content-addressed evidence files after verifying their digest."""
+        import re
+
+        if not re.fullmatch(r"[0-9a-f]{64}\.(pdf|txt|png|jpg)", filename):
+            raise HTTPException(status_code=404, detail="License evidence document was not found.")
+        evidence_root = get_app_paths().models / "license_evidence"
+        path = evidence_root / filename
+        if evidence_root.is_symlink() or path.is_symlink() or not path.is_file():
+            raise HTTPException(status_code=404, detail="License evidence document was not found.")
+        expected = filename.split(".", 1)[0]
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        if digest != expected:
+            raise HTTPException(status_code=409, detail="License evidence document failed integrity verification.")
+        media_type = {
+            ".pdf": "application/pdf",
+            ".txt": "text/plain; charset=utf-8",
+            ".png": "image/png",
+            ".jpg": "image/jpeg",
+        }[path.suffix]
+        return FileResponse(path, media_type=media_type, filename=filename)
 
     @workflow_router.post("/models/{package_id}/{version}/license-evidence", status_code=201, tags=["models"])
     def submit_model_license_evidence(
