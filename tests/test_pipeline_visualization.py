@@ -1,0 +1,62 @@
+from __future__ import annotations
+
+import pytest
+from PIL import Image
+
+from bdalpr.pipeline.visualization import (
+    StageVisualization,
+    VisualizationValidationError,
+    render_stage_overlay,
+    validate_stage_visualization,
+)
+
+
+def payload():
+    return {
+        "schema_version": 1,
+        "coordinate_space": "normalized",
+        "image_asset_id": "asset-123",
+        "image_sha256": "a" * 64,
+        "boxes": [{"label": "plate", "x": 0.1, "y": 0.2, "width": 0.5, "height": 0.3, "confidence": 0.98}],
+        "polygons": [{"label": "plate_outline", "points": [{"x": 0.1, "y": 0.2}, {"x": 0.6, "y": 0.2}, {"x": 0.6, "y": 0.5}]}],
+        "keypoints": [{"label": "top_left", "x": 0.1, "y": 0.2}],
+    }
+
+
+def test_visualization_round_trip_and_normalized_overlay_rendering():
+    visualization = StageVisualization.from_mapping(payload())
+    assert visualization.to_dict()["image_sha256"] == "a" * 64
+    source = Image.new("RGB", (100, 80), "black")
+    rendered = render_stage_overlay(source, visualization)
+    assert rendered.size == source.size
+    assert source.getpixel((10, 16)) == (0, 0, 0)
+    assert rendered != source
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"coordinate_space": "pixels"},
+        {"image_sha256": "not-a-digest"},
+        {"boxes": [{"label": "plate", "x": 0.8, "y": 0.2, "width": 0.5, "height": 0.3}]},
+        {"boxes": [{"label": "plate", "x": float("nan"), "y": 0.2, "width": 0.2, "height": 0.2}]},
+        {"polygons": [{"label": "outline", "points": [{"x": 0.1, "y": 0.2}]}]},
+        {"keypoints": [{"label": "", "x": 0.1, "y": 0.2}]},
+    ],
+)
+def test_visualization_rejects_malformed_geometry(change):
+    value = payload()
+    value.update(change)
+    with pytest.raises(VisualizationValidationError):
+        StageVisualization.from_mapping(value)
+
+
+def test_not_implemented_or_skipped_stage_cannot_claim_visual_evidence():
+    with pytest.raises(VisualizationValidationError, match="Only completed"):
+        validate_stage_visualization({"visualization": payload()}, "not_implemented")
+    with pytest.raises(VisualizationValidationError, match="Only completed"):
+        validate_stage_visualization({"visualization": payload()}, "skipped")
+
+
+def test_completed_stage_may_have_no_visualization_yet():
+    assert validate_stage_visualization({}, "completed") is None
