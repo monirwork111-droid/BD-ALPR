@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-14 — isolated upload-inspection CI attempt
+
+- Windows CI run 49318712619 for PR #4 and its failed-job retry both completed with all five jobs marked failed, but no runner steps or downloadable logs were available; direct log retrieval returned BlobNotFound. No test pass is claimed.
+
+
+## 2026-12-14 — isolated upload-time video inspection
+
+- Routed AVI/MP4 first-frame inspection during asset ingestion through the spawned decoder worker used by frame sampling. The worker uses a 512 MiB input snapshot ceiling, 20-second wall-clock deadline, terminate/kill cleanup and Windows Job Object 2 GiB per-process memory limit. Added API timeout/worker-failure responses and regression tests for isolated routing, input bounds, stream-position restoration and timeout propagation. Changes are on PR #4 branch; CI verification is pending.
+
+
+## 2026-12-14 — isolated decoder CI attempt
+
+- PR #4 Windows CI run 49315087005 and its failed-job retry both ended without runner steps or downloadable logs; direct log retrieval returned BlobNotFound. Test outcomes remain unknown. The Windows EXE/MSI release workflow is not configured for pull requests and was not run.
+
+## 2026-12-14 — isolated video sampling timeout
+- Added a spawned worker process for authenticated video frame sampling, bounded source input to 512 MiB and enforced a 20-second parent-side wall-clock timeout with terminate/kill escalation. On Windows, the worker is assigned to a kill-on-close Job Object with a 2 GiB per-process memory ceiling; failure to apply the limit blocks decoding. Added worker lifecycle, timeout, input-limit and Windows Job Object tests. Upload-time first-frame inspection remains in-process; CI verification is pending.
+
 ## 2026-12-14 — CI retry outcome
 
 - The retries of Windows CI run 49306247982 and Windows EXE/MSI release run 49306247916 again completed without runner steps or downloadable logs; job-log retrieval returned BlobNotFound. Test and installer outcomes remain unknown, not passes or confirmed source failures.

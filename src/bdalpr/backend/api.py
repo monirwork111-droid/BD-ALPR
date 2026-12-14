@@ -83,7 +83,11 @@ from bdalpr.storage.video_sampling import (
     DEFAULT_FRAME_STRIDE,
     DEFAULT_MAX_DECODED_FRAMES,
     DEFAULT_MAX_SAMPLED_FRAMES,
-    sample_video_frames,
+)
+from bdalpr.storage.video_sampling_isolated import (
+    MediaDecoderTimeoutError,
+    MediaDecoderWorkerError,
+    sample_video_frames_isolated,
 )
 
 
@@ -238,6 +242,24 @@ def create_app(
         request: Request, exc: MediaDecoderUnavailableError
     ) -> JSONResponse:
         return JSONResponse(status_code=503, content={"detail": str(exc)})
+
+    @app.exception_handler(MediaDecoderTimeoutError)
+    async def media_decoder_timeout_handler(
+        request: Request, exc: MediaDecoderTimeoutError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=504,
+            content={"detail": "Video inspection exceeded its time limit."},
+        )
+
+    @app.exception_handler(MediaDecoderWorkerError)
+    async def media_decoder_worker_error_handler(
+        request: Request, exc: MediaDecoderWorkerError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=503,
+            content={"detail": "The isolated video inspection worker failed safely."},
+        )
 
     @app.exception_handler(AssetIngestionError)
     async def asset_ingestion_error_handler(
@@ -582,7 +604,7 @@ def create_app(
         try:
             with store.open_asset(source_asset.relative_path) as source:
                 frames = await run_in_threadpool(
-                    sample_video_frames,
+                    sample_video_frames_isolated,
                     source,
                     source_asset.media_type,
                     frame_stride=frame_stride,
@@ -600,6 +622,12 @@ def create_app(
                     "source_sha256": source_asset.sha256,
                 },
             )
+        except MediaDecoderTimeoutError as exc:
+            raise HTTPException(status_code=504, detail="Video decoding exceeded its time limit.") from exc
+        except MediaDecoderWorkerError as exc:
+            raise HTTPException(status_code=503, detail="The isolated video decoder failed safely.") from exc
+        except MediaDecoderUnavailableError as exc:
+            raise HTTPException(status_code=503, detail="The video decoder is unavailable.") from exc
         except AssetStorageError as exc:
             raise HTTPException(status_code=404, detail="The source video file is unavailable or unsafe.") from exc
         except ValueError as exc:

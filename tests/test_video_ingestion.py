@@ -54,6 +54,17 @@ def install_fake_av(monkeypatch, container: FakeContainer) -> None:
     )
 
 
+def use_direct_inspector_for_unit_test(monkeypatch) -> None:
+    from bdalpr.storage import video_sampling_isolated as isolated
+    from bdalpr.storage.ingestion import _inspect_video
+
+    monkeypatch.setattr(
+        isolated,
+        "inspect_video_isolated",
+        lambda source, media_type, **kwargs: _inspect_video(source, media_type),
+    )
+
+
 @pytest.mark.parametrize(
     ("media_type", "signature", "format_name"),
     [
@@ -64,6 +75,7 @@ def install_fake_av(monkeypatch, container: FakeContainer) -> None:
 def test_video_inspection_decodes_first_frame_and_extracts_metadata(
     monkeypatch, media_type, signature, format_name
 ) -> None:
+    use_direct_inspector_for_unit_test(monkeypatch)
     container = FakeContainer(format_name=format_name)
     install_fake_av(monkeypatch, container)
     source = io.BytesIO(signature + b"video-payload")
@@ -80,6 +92,7 @@ def test_video_inspection_decodes_first_frame_and_extracts_metadata(
 
 
 def test_video_with_no_video_stream_is_rejected(monkeypatch) -> None:
+    use_direct_inspector_for_unit_test(monkeypatch)
     container = FakeContainer(format_name="avi", streams=())
     install_fake_av(monkeypatch, container)
 
@@ -89,6 +102,8 @@ def test_video_with_no_video_stream_is_rejected(monkeypatch) -> None:
 
 
 def test_video_with_no_decodable_frames_is_rejected(monkeypatch) -> None:
+    use_direct_inspector_for_unit_test(monkeypatch)
+
     class EmptyContainer(FakeContainer):
         def decode(self, stream):
             self.decoded_stream = stream
@@ -103,6 +118,7 @@ def test_video_with_no_decodable_frames_is_rejected(monkeypatch) -> None:
 
 
 def test_video_with_oversized_declared_dimensions_is_rejected_before_decode(monkeypatch) -> None:
+    use_direct_inspector_for_unit_test(monkeypatch)
     stream = FakeStream(width=MAX_IMAGE_PIXELS, height=2)
     container = FakeContainer(format_name="avi", streams=(stream,))
     install_fake_av(monkeypatch, container)
@@ -114,6 +130,7 @@ def test_video_with_oversized_declared_dimensions_is_rejected_before_decode(monk
 
 
 def test_video_with_oversized_first_frame_is_rejected(monkeypatch) -> None:
+    use_direct_inspector_for_unit_test(monkeypatch)
     container = FakeContainer(
         format_name="avi",
         frame=FakeFrame(width=MAX_IMAGE_PIXELS, height=2),
@@ -126,6 +143,7 @@ def test_video_with_oversized_first_frame_is_rejected(monkeypatch) -> None:
 
 
 def test_video_container_must_match_detected_signature(monkeypatch) -> None:
+    use_direct_inspector_for_unit_test(monkeypatch)
     container = FakeContainer(format_name="matroska,webm")
     install_fake_av(monkeypatch, container)
 
@@ -135,7 +153,50 @@ def test_video_container_must_match_detected_signature(monkeypatch) -> None:
 
 
 def test_video_decoder_is_required_for_video_ingestion(monkeypatch) -> None:
+    use_direct_inspector_for_unit_test(monkeypatch)
     monkeypatch.setitem(sys.modules, "av", None)
 
     with pytest.raises(MediaDecoderUnavailableError, match="PyAV"):
         inspect_media(io.BytesIO(b"RIFF0000AVI " + b"payload"))
+
+
+def test_inspect_media_uses_isolated_video_worker_and_restores_position(monkeypatch) -> None:
+    from bdalpr.storage import video_sampling_isolated as isolated
+    from bdalpr.storage.ingestion import MediaInspection
+
+    expected = MediaInspection("video/mp4", width=640, height=360, duration_ms=5000)
+
+    def fake_run_worker(target, *, message, timeout_seconds, **kwargs):
+        assert target is isolated._inspection_worker
+        assert message == (b"\x00\x00\x00\x18ftypisomvideo", "video/mp4")
+        assert timeout_seconds == isolated.DEFAULT_VIDEO_DECODE_TIMEOUT_SECONDS
+        return ("ok", expected)
+
+    monkeypatch.setattr(isolated, "_run_worker", fake_run_worker)
+    source = io.BytesIO(b"\x00\x00\x00\x18ftypisomvideo")
+
+    result = inspect_media(source)
+
+    assert result == expected
+    assert source.tell() == 0
+
+
+def test_isolated_video_inspection_rejects_oversized_input() -> None:
+    from bdalpr.storage.video_sampling_isolated import inspect_video_isolated
+
+    source = io.BytesIO(b"video-payload")
+    source.seek(4)
+    with pytest.raises(UnsupportedMediaTypeError, match="input-byte limit"):
+        inspect_video_isolated(source, "video/mp4", max_input_bytes=5)
+    assert source.tell() == 4
+
+
+def test_isolated_video_inspection_preserves_timeout(monkeypatch) -> None:
+    from bdalpr.storage import video_sampling_isolated as isolated
+
+    def timeout(*args, **kwargs):
+        raise isolated.MediaDecoderTimeoutError("deadline")
+
+    monkeypatch.setattr(isolated, "_run_worker", timeout)
+    with pytest.raises(isolated.MediaDecoderTimeoutError, match="deadline"):
+        isolated.inspect_video_isolated(io.BytesIO(b"video"), "video/mp4")
