@@ -225,3 +225,12 @@
 
 
 - Latest source/test commit for this publisher-trust milestone: `1616435eceb6376741593f9011f8c61896d3b2c4`. Windows CI run 49290276373 and Windows EXE/MSI release run 49290276422 both failed immediately on attempt 1 with all jobs reporting runner_id=0, empty steps and no runner name. Failed jobs were re-run; attempt 2 also failed without runner allocation. Attempt 3 also completed as a runnerless failure with runner_id=0 and empty steps. No test, Ruff, PySide6, PostgreSQL, PyInstaller, EXE or MSI result is established. Do not infer source failure or success from these runnerless job conclusions.
+
+
+## 2026-12-14 — latest CI retry status
+
+- Rechecked the latest main source commit: `74202c6d0240d4d98f796f758b94b70109da5ad1`.
+- The current-source Windows CI run `49306247982` and Windows EXE/MSI release run `49306247916` were retried using GitHub's failed-job rerun operation.
+- The new attempts were observed queued: Windows tests (windows-2022/windows-2025), PySide6 desktop smoke (windows-2022/windows-2025), PostgreSQL integration, and Windows x64 installer build/verification.
+- At the time of this update, the rerun jobs had not completed; no test, lint, PostgreSQL, EXE/MSI or artifact success is claimed. Recheck the runs before treating any result as verified.
+- The video decoder still has no hard wall-clock timeout or codec-internal memory limit. Pillow frame cleanup, one decoder thread and the cumulative encoded-output budget do not provide process isolation.
