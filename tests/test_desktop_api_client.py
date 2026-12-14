@@ -107,4 +107,6 @@ def test_chunks_reads_in_bounded_blocks(tmp_path) -> None:
     with path.open("rb") as source:
         chunks = list(_chunks(source, chunk_size=4096))
     assert len(chunks) == 25
-    assert all(len(chunk) == 4096 for chunk in chunks)
+    assert all(0 < len(chunk) <= 4096 for chunk in chunks)
+    assert sum(map(len, chunks)) == 100_000
+    assert len(chunks[-1]) == 1696
