@@ -149,7 +149,7 @@ def create_model_hub_page(parent=None):
                 hashes = item.get("file_hashes", {})
                 self._table.setItem(row, 2, QTableWidgetItem(f"{len(hashes) if isinstance(hashes, dict) else 0} file(s)"))
                 self._table.setItem(row, 3, QTableWidgetItem("Yes" if version == self._active else ""))
-            publisher = "not authenticated" if result.get("publisher_authenticated") is False else "status unknown"
+            publisher = "signature verification enforced" if result.get("publisher_authenticated") is True else ("not authenticated" if result.get("publisher_authenticated") is False else "status unknown")
             self._status.setText(f"{len(versions)} registered version(s). Active: {self._active or 'None'}. Publisher: {publisher}. Hash verification is not a publisher signature.")
             self._update_actions()
         def _confirm(self, title, message):
