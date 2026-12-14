@@ -156,3 +156,5 @@
 - Added `tests/test_model_package.py` for valid packages, tampered weights, unsafe paths, duplicate/unknown manifest fields, optional training-state hashes, symlink rejection and file-size limits. These tests have not yet run successfully in Windows CI.
 - This is a verification library only. It does not authenticate package publishers, verify digital signatures, approve license rights, execute ONNX, connect to the desktop Model Hub, or register a production pipeline handler. A matching digest proves integrity relative to the manifest, not publisher identity.
 - Documentation: `docs/MODEL_PACKAGE_VERIFICATION.md`.
+
+- Model package verifier source commit `6e1f0e891a93268bce498558cfb1ccf5f27f8931` triggered Windows CI run `49270602003` and release run `49270601999`. Both completed as failure, but every job returned `steps=null` and `logs_url=null`; no runner output or test/build logs are available. The package-verifier tests and installer rebuild are therefore unverified, not confirmed source failures.
