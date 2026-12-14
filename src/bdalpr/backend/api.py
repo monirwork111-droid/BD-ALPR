@@ -248,10 +248,10 @@ def create_app(
     async def upload_asset(
         request: Request,
         relative_path: Annotated[str, Query(min_length=1, max_length=1024)],
+        service: Annotated[BackendService, Depends(_get_backend_service)],
         width: Annotated[int | None, Query(gt=0)] = None,
         height: Annotated[int | None, Query(gt=0)] = None,
         duration_ms: Annotated[int | None, Query(ge=0)] = None,
-        service: Annotated[BackendService, Depends(_get_backend_service)] = None,
     ) -> dict[str, Any]:
         content_length = request.headers.get("content-length")
         if content_length is not None:
