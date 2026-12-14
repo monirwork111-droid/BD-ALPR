@@ -37,3 +37,6 @@ All notable project changes are recorded here. This project is under active deve
 - Added read-only AssetReconciliationService and authenticated GET /api/v1/assets/reconciliation?limit=100. It compares SHA-256/size and relative paths, reporting matches, orphan files, missing records, modified files, temporary writes, unsafe paths and scan errors. It never deletes or modifies data.
 - Run 49200600577 (run 247) passed 129 tests, 2 optional skips and Ruff on Windows Server 2022/2025; PostgreSQL 16 integration and PySide6 GUI smoke passed.
 - Scheduled reconciliation, explicit-approval cleanup, full media decoding, retention, backup/restore, native Windows 10/11 acceptance, production AI modules and EXE/MSI packaging remain outstanding.
+
+- Added the first executable 14-stage pipeline foundation: immutable module/result contracts, explicit dependency graph, independent handler registration, confidence/quality validation, processing timing, exception isolation, and fail-closed downstream dependency handling. Missing AI handlers report not_implemented rather than fabricated success. Added unit tests; Windows CI evidence is pending.
+- Updated README, project state, roadmap and requirement traceability to distinguish this orchestration foundation from the still-unimplemented/training-pending AI models and full product workflows.
