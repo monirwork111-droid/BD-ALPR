@@ -137,9 +137,11 @@ def test_review_and_audit_are_committed_in_one_transaction() -> None:
         )
 
         assert audit.action == "review.correct"
-        assert audit.target_type == "review_decision"
-        assert audit.target_id == str(review.id)
-        assert audit.details_json["run_id"] == str(run.id)
+        assert audit.actor_id == "local-user"
+        assert audit.target_type == "processing_run"
+        assert audit.target_id == str(run.id)
+        assert audit.details_json["reviewer_id"] == "reviewer-atomic"
+        assert audit.details_json["review_id"] == str(review.id)
         with Session(engine) as session:
             assert session.scalar(select(func.count()).select_from(ReviewDecision)) == 1
             assert session.scalar(select(func.count()).select_from(AuditEvent)) == 1
