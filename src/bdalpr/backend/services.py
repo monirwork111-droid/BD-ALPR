@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
+from datetime import UTC, datetime
 from contextlib import contextmanager
 from dataclasses import dataclass
 from threading import RLock
@@ -15,6 +16,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from bdalpr.backend.models import (
     AuditEvent,
     MediaAsset,
+    ModelLicenseReview,
     ProcessingRun,
     ReviewDecision,
     StageExecution,
@@ -366,3 +368,123 @@ class BackendService:
             target_id=target_id,
             details=details,
         )
+
+
+    def submit_model_license_evidence(
+        self,
+        *,
+        package_id: str,
+        version: str,
+        license_id: str,
+        license_name: str,
+        license_url: str,
+        rights_summary: str,
+        commercial_use_allowed: bool,
+        redistribution_allowed: bool,
+        attribution_required: bool,
+        evidence_reference: str,
+        evidence_sha256: str,
+        submitted_by: str,
+    ) -> ModelLicenseReview:
+        """Create or resubmit version-scoped license evidence, resetting review to pending."""
+        def operation(session: Session) -> ModelLicenseReview:
+            record = session.scalar(
+                select(ModelLicenseReview).where(
+                    ModelLicenseReview.package_id == package_id,
+                    ModelLicenseReview.version == version,
+                )
+            )
+            if record is None:
+                record = ModelLicenseReview(
+                    package_id=package_id,
+                    version=version,
+                    license_id=license_id,
+                    license_name=license_name,
+                    license_url=license_url,
+                    rights_summary=rights_summary,
+                    commercial_use_allowed=commercial_use_allowed,
+                    redistribution_allowed=redistribution_allowed,
+                    attribution_required=attribution_required,
+                    evidence_reference=evidence_reference,
+                    evidence_sha256=evidence_sha256,
+                    status="pending",
+                    submitted_by=submitted_by,
+                )
+                session.add(record)
+            else:
+                record.license_id = license_id
+                record.license_name = license_name
+                record.license_url = license_url
+                record.rights_summary = rights_summary
+                record.commercial_use_allowed = commercial_use_allowed
+                record.redistribution_allowed = redistribution_allowed
+                record.attribution_required = attribution_required
+                record.evidence_reference = evidence_reference
+                record.evidence_sha256 = evidence_sha256
+                record.status = "pending"
+                record.submitted_by = submitted_by
+                record.reviewed_by = None
+                record.review_comment = None
+                record.reviewed_at = None
+                record.submitted_at = datetime.now(UTC)
+            append_audit_event_record(
+                session,
+                actor_id=submitted_by,
+                action="model.license_evidence_submitted",
+                target_type="model_package_version",
+                target_id=f"{package_id}@{version}",
+                details={"license_id": license_id, "evidence_sha256": evidence_sha256},
+            )
+            return record
+        return self._execute(operation)
+
+    def get_model_license_review(
+        self, *, package_id: str, version: str
+    ) -> ModelLicenseReview | None:
+        with self._session_factory() as session:
+            return session.scalar(
+                select(ModelLicenseReview).where(
+                    ModelLicenseReview.package_id == package_id,
+                    ModelLicenseReview.version == version,
+                )
+            )
+
+    def decide_model_license_review(
+        self,
+        *,
+        package_id: str,
+        version: str,
+        decision: str,
+        reviewer_id: str,
+        comment: str,
+    ) -> ModelLicenseReview:
+        """Record one pending review decision and its audit event atomically."""
+        if decision not in {"approved", "rejected"}:
+            raise ValueError("License decision must be approved or rejected.")
+        def operation(session: Session) -> ModelLicenseReview:
+            record = session.scalar(
+                select(ModelLicenseReview).where(
+                    ModelLicenseReview.package_id == package_id,
+                    ModelLicenseReview.version == version,
+                )
+            )
+            if record is None:
+                raise RecordNotFoundError("Model license evidence was not found.")
+            if record.status != "pending":
+                raise ValueError("Only pending model license evidence can be reviewed.")
+            if reviewer_id == record.submitted_by:
+                raise ValueError("The evidence submitter cannot approve or reject their own submission.")
+            record.status = decision
+            record.reviewed_by = reviewer_id
+            record.review_comment = comment
+            record.reviewed_at = datetime.now(UTC)
+            append_audit_event_record(
+                session,
+                actor_id=reviewer_id,
+                action=f"model.license_{decision}",
+                target_type="model_package_version",
+                target_id=f"{package_id}@{version}",
+                details={"submitted_by": record.submitted_by, "evidence_sha256": record.evidence_sha256},
+            )
+            return record
+        return self._execute(operation)
