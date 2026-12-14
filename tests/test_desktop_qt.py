@@ -77,6 +77,10 @@ def test_qt_desktop_window_creates_navigation_and_honest_placeholders(tmp_path, 
         for table in live_page.findChildren(QTableWidget)
     )
     assert any(
+        "select a sampled frame" in label.text().lower()
+        for label in live_page.findChildren(QLabel)
+    )
+    assert any(
         "does not recognize a plate yet" in label.text().lower()
         for label in live_page.findChildren(QLabel)
     )
