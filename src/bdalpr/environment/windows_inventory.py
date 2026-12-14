@@ -81,8 +81,6 @@ def _run_powershell_query() -> str | None:
                 "-NoLogo",
                 "-NoProfile",
                 "-NonInteractive",
-                "-ExecutionPolicy",
-                "Bypass",
                 "-Command",
                 _POWERSHELL_QUERY,
             ],
@@ -90,6 +88,7 @@ def _run_powershell_query() -> str | None:
             text=True,
             timeout=8,
             check=False,
+            shell=False,
         )
     except (OSError, subprocess.SubprocessError):
         return None
