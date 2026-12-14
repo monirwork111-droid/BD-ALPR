@@ -82,3 +82,9 @@ Never mark a requirement TESTED without a recorded test and result. Mocked hardw
 - Source and tests committed to main: `2c38c1d` and `8dbb8e3`.
 - CI status for the latest test commit has not yet surfaced; do not mark this milestone TESTED until CI passes.
 - This is host identification only; it does not install software, detect all Linux distributions, prove CPU/GPU runtime compatibility, or provide native platform coverage.
+
+
+## Cross-platform CI matrix added (2026-12-14)
+- Updated GitHub Actions to run the shared Python test/lint workflow on Ubuntu 24.04, Windows 2025, and macOS 15 with Python 3.11.
+- Workflow change committed as `db23bca`.
+- The commit's workflow run/status has not yet appeared in the connected GitHub results. Cross-platform CI is configured but not yet verified as passing.
