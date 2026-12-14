@@ -1,7 +1,7 @@
 from sqlalchemy import create_engine
 
-from bdalpr.backend.config import DatabaseConfig
 from bdalpr.backend import database
+from bdalpr.backend.config import DatabaseConfig
 
 
 def test_create_database_engine_uses_bounded_pool_and_connect_timeout(monkeypatch) -> None:
