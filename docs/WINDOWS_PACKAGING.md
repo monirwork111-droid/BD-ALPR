@@ -8,14 +8,14 @@ This milestone packages the currently implemented PySide6 desktop shell so Windo
 
 - `BD-ALPR.exe`: PyInstaller onedir application executable inside the application payload folder.
 - `BD-ALPR-Setup-<version>.exe`: Inno Setup installer.
-- `BD-ALPR-<version>-x64.msi`: WiX Toolset MSI installer.
+- `BD-ALPR-<version>-x64.msi`: WiX Toolset v5 MSI installer.
 - `SHA256SUMS.txt`: SHA-256 checksums for the two installers.
 
 The EXE and MSI installers consume the exact same PyInstaller application directory from a single build. Both target Windows x64 and install under Program Files. User settings and logs remain in user-scoped application-data locations.
 
 ## Build locally on Windows x64
 
-Prerequisites: Python 3.11 x64, .NET 8 SDK, Inno Setup 6 and internet access for the WiX tool install.
+Prerequisites: Python 3.11 x64, .NET 8 SDK, Inno Setup 6 and internet access for the WiX v5 tool install.
 
 PowerShell:
 
