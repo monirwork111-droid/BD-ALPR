@@ -999,6 +999,7 @@ def create_app(
         package_id: str,
         version: str,
         request: Request,
+        service: Annotated[BackendService, Depends(_get_backend_service)],
     ) -> dict[str, Any]:
         """Store a bounded evidence document and return its server-computed SHA-256."""
         registry = resolve_model_registry()
@@ -1075,6 +1076,13 @@ def create_app(
                         raise HTTPException(status_code=409, detail="Existing evidence storage entry failed integrity verification.")
                 else:
                     os.replace(staged, destination)
+                service.append_audit_event(
+                    actor_id="local-user",
+                    action="model.license_evidence_document_uploaded",
+                    target_type="model_package_version",
+                    target_id=f"{package_id}@{version}",
+                    details={"evidence_sha256": sha256, "size_bytes": received, "media_type": media_type},
+                )
                 return {
                     "evidence_reference": f"license-evidence://sha256/{filename}",
                     "evidence_sha256": sha256,
