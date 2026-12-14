@@ -9,11 +9,11 @@
 Deliver one integrated Windows application through EXE and MSI. Both installers must install the same application version. Linux, macOS, Docker/cloud, web deployment and mobile targets are deferred until Windows release acceptance passes.
 
 ## Latest verified CI
-- GitHub Actions run 49200600577 (run 247) passed standard Windows test and lint jobs on Windows Server 2022 and 2025: 129 pytest tests passed, 2 optional tests skipped, and Ruff reported "All checks passed" on each runner.
+- GitHub Actions run 49202199836 (run 277) passed standard Windows test and lint jobs on Windows Server 2022 and 2025: 145 pytest tests passed, 3 optional tests skipped, and Ruff reported "All checks passed" on each runner.
 - Dedicated PySide6 GUI smoke passed 1/1 on both Windows Server 2022 and 2025.
 - PostgreSQL 16 integration passed using psycopg 3; it verifies connection, schema upgrade/table creation/downgrade and service-level asset/run/stage/review/audit transactions.
-- Run 247 verifies bearer-protected raw-body upload, size enforcement, media signature detection, no client-supplied dimensions, authenticated reconciliation report for orphan/missing/mismatched/unsafe files, and read-only filesystem/database comparison.
-- CI evidence: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49200600577
+- Run 277 verifies bearer-protected raw-body upload, size enforcement, media signature detection, authenticated read-only reconciliation, explicit-approval orphan cleanup, audited deletion, Windows Credential Manager token resolution and fail-closed behavior.
+- CI evidence: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49202199836
 
 ## Implemented foundation
 - Read-only host profile detection for OS family, architecture and environment.
@@ -49,12 +49,12 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - Native Windows 10/11 client acceptance has not been performed. GUI and standard CI use Windows Server 2022/2025 runners.
 - Native physical Windows 10/11 hardware inventory has not been manually validated; CIM tests use mocked payloads.
 - CUDA, ROCm, Intel and CPU inference framework compatibility remains unverified. Executable discovery confirms only command presence/path.
-- Reconciliation is currently a read-only authenticated API endpoint; no scheduled scan or explicit-approval orphan-cleanup workflow is implemented.
+- Authenticated GET reconciliation is read-only. A separate POST cleanup route requires `approved: true`, a reason, a rechecked unregistered path and matching SHA-256; it writes approval/completion/failure audit events. It never runs automatically.
 - Full decoder validation and AssetStore integration with model/dataset lifecycle, retention and backup/restore are outstanding.
-- API bearer token provisioning is environment-only; Windows Credential Manager integration and per-user identity/RBAC are outstanding.
+- API bearer tokens resolve from `BDALPR_API_TOKEN` or Windows Credential Manager. Per-user identity/RBAC remain outstanding.
 
 ## Not implemented
-- Scheduled orphan scans and explicit-approval orphan cleanup; full decoder validation, per-camera quotas and model/dataset retention.
+- Scheduled orphan scans, trusted image/video decoder validation, per-camera quotas and model/dataset retention.
 - Windows Credential Manager integration, per-user authentication/authorization, RBAC, rate limiting and full read/query API endpoints.
 - Backup/restore, retention and recovery workflows.
 - Local PostgreSQL provisioning/lifecycle management for Windows.
@@ -66,8 +66,8 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - Clean Windows 10/11 x64 acceptance and release artifact verification.
 
 ## Next incomplete milestone
-1. Add scheduled orphan scans and an explicit-approval, hash-guarded cleanup workflow; then implement full media decoder validation and per-camera quotas.
-2. Add persistent API token provisioning through Windows Credential Manager and design per-user identity/authorization.
+1. Add scheduled orphan scans, trusted image/video decoder validation and per-camera quotas; explicit-approval cleanup is implemented and audited.
+2. Design per-user identity/authorization, RBAC and rate limiting; local token provisioning through Windows Credential Manager is implemented.
 3. Implement backup/restore, retention and recovery with preflight validation and explicit approval before overwrite.
 4. Perform native Windows 10/11 x64 acceptance for permissions, settings, logs, diagnostics and API lifecycle.
 5. Continue backend orchestration, adaptive inference and the 14 AI modules; build EXE/MSI only after lifecycle and data safety are in place.
