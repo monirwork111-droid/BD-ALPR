@@ -41,7 +41,7 @@ The final scope is the complete integrated product, not only the Windows install
 - [ ] Training queue, pause/resume/stop, checkpoints, logs and resource limits.
 - [x] Implement authenticated streaming model ZIP import, bounded safe extraction, manifest/artifact SHA-256 verification, undeclared-file rejection and immutable registry installation (Windows CI pending).
 - [x] Verify trusted Ed25519 publisher signatures against explicitly provisioned local public keys (CI pending).
-- [ ] Review legal license evidence and implement model export plus dataset archive import/export.
+- [x] Add version-specific license evidence submission, pending/approved/rejected review state, audit trail and activation/rollback approval gate (source committed; CI pending).\n- [ ] Complete authenticated per-user reviewer RBAC, evidence-file ingestion/hash verification, qualified legal review, model export and dataset archive import/export.
 - [ ] Model registry, compatibility validation, comparison, promotion and rollback.
 - [ ] Universal model/dataset package import/export with integrity and license checks.
 
