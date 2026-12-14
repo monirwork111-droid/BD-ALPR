@@ -32,6 +32,9 @@
 - Dataset/model manifest validation contracts, deterministic group-level split assignment, and bounded ZIP extraction with path/symlink/size/compression-ratio checks, expected SHA-256 verification and atomic publication. Full dataset manifest parsing/import/export and model compatibility enforcement remain pending; model package signatures are now implemented separately.
 - Conservative Bangladesh plate syntax parser based on Road Transport Rules 2022, Rule 36 and Schedules 6/7. Versioned catalogue includes all 72 official registration-area labels, 31 Bengali class symbols, explicit aliases and class-specific series bounds. Series 01–10, western digits, unknown areas/classes and historical/special layouts require review. It does not verify BRTA ownership or registration status.
 
+## Windows acceptance preparation
+- Added a read-only PowerShell acceptance probe at `scripts/windows_acceptance_probe.ps1` with optional expected install-root and version checks. It records OS/build, x64 architecture, RAM, free system-drive capacity, uninstall registry entries and payload/version evidence. This is preparation only; it is not a native Windows 10/11 acceptance result.
+
 ## Windows packaging
 - PyInstaller onedir application payload, Inno Setup EXE installer, WiX Toolset v5 MSI definition, local PowerShell packaging script and release workflow are committed.
 - Windows Server 2022 CI has verified the payload build path, EXE install/launch/uninstall, MSI install/repair/launch/uninstall, checksum generation and artifact upload in run 49207416409.
