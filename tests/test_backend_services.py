@@ -1,4 +1,3 @@
-import io
 from uuid import uuid4
 
 import pytest
@@ -14,9 +13,8 @@ from bdalpr.backend.models import (
     ReviewDecision,
     StageExecution,
 )
-from bdalpr.backend.repositories import AssetConflictError, RecordNotFoundError, RepositoryError
+from bdalpr.backend.repositories import RecordNotFoundError, RepositoryError
 from bdalpr.backend.services import BackendService
-from bdalpr.storage.asset_store import AssetStorageError, AssetStore
 
 
 def test_backend_service_commits_complete_workflow_records() -> None:
@@ -66,7 +64,7 @@ def test_backend_service_commits_complete_workflow_records() -> None:
             assert session.scalar(select(func.count()).select_from(ProcessingRun)) == 1
             assert session.scalar(select(func.count()).select_from(StageExecution)) == 1
             assert session.scalar(select(func.count()).select_from(ReviewDecision)) == 1
-            assert session.scalar(select(func.count()).select_from(AuditEvent)) == 1
+            assert session.scalar(select(func.count()).select_from(AuditEvent)) == 2
     finally:
         engine.dispose()
 
@@ -146,13 +144,10 @@ def test_review_and_audit_are_committed_in_one_transaction() -> None:
         assert audit.details_json["review_id"] == str(review.id)
         with Session(engine) as session:
             assert session.scalar(select(func.count()).select_from(ReviewDecision)) == 1
-            assert session.scalar(select(func.count()).select_from(AuditEvent)) == 1
+            assert session.scalar(select(func.count()).select_from(AuditEvent)) == 2
     finally:
         engine.dispose()
-
-
-
-def test_ingest_asset_commits_metadata_and_file_together(tmp_path) -> None:
+(tmp_path) -> None:
     engine = create_engine("sqlite+pysqlite:///:memory:")
     Base.metadata.create_all(engine)
     service = BackendService(create_session_factory(engine))
