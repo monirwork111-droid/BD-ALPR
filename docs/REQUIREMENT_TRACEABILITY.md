@@ -77,3 +77,6 @@ A requirement may be marked TESTED only after its test has run successfully and 
 
 
 | ALPR-VEHICLE-002 | `src/bdalpr/alpr/detection/onnx_yolox.py`; `src/bdalpr/alpr/detection/vehicle_detection.py`; `pyproject.toml`; Windows CI/release workflows | `tests/test_onnx_yolox.py`; `tests/test_vehicle_detection.py` | Adds optional ONNX Runtime CPU adapter, manifest-declared RGB letterbox preprocessing, YOLOX decoded tensor validation, objectness × class confidence, class-wise NMS, source-coordinate restoration, bounded input/candidates, CUDA-to-CPU fallback and service integration. Tests use fake runtime/synthetic tensors only; trained weights, licensed Bangladesh dataset and measured accuracy are absent. Windows CI/release verification pending. | IN PROGRESS |
+
+
+| HUB-MODEL-INTEGRITY-001 | `src/bdalpr/hub/model_package.py`; `src/bdalpr/hub/manifest.py` | `tests/test_model_package.py` | Bounded JSON manifest loading rejects duplicate/unknown fields; typed metadata and safe paths are validated; model weights and optional training state are streamed through SHA-256 with a per-file size limit. Tests are committed but Windows CI has not produced runner logs; signature/publisher verification and full Model Hub integration remain pending. | IN PROGRESS |
