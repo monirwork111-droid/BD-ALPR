@@ -24,6 +24,8 @@ from bdalpr.backend.repositories import create_processing_run as create_processi
 from bdalpr.backend.repositories import record_review_decision as record_review_decision_record
 from bdalpr.backend.repositories import record_stage_execution as record_stage_execution_record
 from bdalpr.backend.repositories import register_asset as register_asset_record
+from bdalpr.backend.repositories import persist_pipeline_report as persist_pipeline_report_record
+from bdalpr.backend.repositories import RecordNotFoundError
 
 Result = TypeVar("Result")
 _ASSET_REGISTRY_LOCK = RLock()
@@ -45,6 +47,15 @@ class AssetMetadataSnapshot:
     relative_path: str
     size_bytes: int
     media_type: str
+
+
+@dataclass(frozen=True)
+class ProcessingRunDetail:
+    """Run, source asset and ordered stage evidence loaded from one read session."""
+
+    run: ProcessingRun
+    asset: MediaAsset
+    stages: tuple[StageExecution, ...]
 
 
 class BackendService:
@@ -115,6 +126,68 @@ class BackendService:
             pipeline_version=pipeline_version,
             metadata=metadata,
         )
+
+    def persist_pipeline_report(
+        self,
+        *,
+        run_id: UUID,
+        stages: Sequence[Mapping[str, Any]],
+        actor_id: str = "local-user",
+    ) -> ProcessingRun:
+        """Persist all stage outputs and the terminal run status in one transaction."""
+
+        def operation(session: Session) -> ProcessingRun:
+            run = persist_pipeline_report_record(
+                session,
+                run_id=run_id,
+                stages=stages,
+            )
+            append_audit_event_record(
+                session,
+                actor_id=actor_id,
+                action="pipeline.report_persisted",
+                target_type="processing_run",
+                target_id=str(run.id),
+                details={"stage_count": len(stages), "status": run.status},
+            )
+            return run
+
+        return self._execute(operation)
+
+    def get_processing_run(self, run_id: UUID) -> ProcessingRunDetail:
+        """Read one run with its source asset and ordered, inspectable stage outputs."""
+        with self._session_factory() as session:
+            run = session.get(ProcessingRun, run_id)
+            if run is None:
+                raise RecordNotFoundError("Processing run was not found.")
+            asset = session.get(MediaAsset, run.asset_id)
+            if asset is None:
+                raise RecordNotFoundError("Source asset was not found.")
+            stages = tuple(
+                session.scalars(
+                    select(StageExecution)
+                    .where(StageExecution.run_id == run_id)
+                    .order_by(StageExecution.stage_index)
+                ).all()
+            )
+            return ProcessingRunDetail(run=run, asset=asset, stages=stages)
+
+    def list_processing_runs(
+        self,
+        *,
+        limit: int = 50,
+    ) -> tuple[tuple[ProcessingRun, MediaAsset], ...]:
+        """List recent runs with their source asset metadata."""
+        if type(limit) is not int or not 1 <= limit <= 500:
+            raise ValueError("limit must be an integer between 1 and 500.")
+        with self._session_factory() as session:
+            records = session.execute(
+                select(ProcessingRun, MediaAsset)
+                .join(MediaAsset, ProcessingRun.asset_id == MediaAsset.id)
+                .order_by(ProcessingRun.created_at.desc(), ProcessingRun.id)
+                .limit(limit)
+            ).all()
+            return tuple((run, asset) for run, asset in records)
 
     def record_stage_execution(
         self,
