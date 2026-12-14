@@ -309,7 +309,7 @@ def test_model_hub_page_lists_versions_and_confirms_activation(monkeypatch) -> N
     table = page.findChild(QTableWidget)
     assert table.rowCount() == 2
     assert table.item(0, 1).text() == "SHA-256 verified"
-    assert "publisher: not authenticated" in page._status.text().lower()
+    assert "publisher: signature verification enforced" in page._status.text().lower()
     assert not page._rollback_button.isEnabled()
     table.setCurrentCell(1, 0)
     page._update_actions()
@@ -342,7 +342,8 @@ def test_model_hub_import_button_uses_background_api_worker(tmp_path, monkeypatc
             "package_id": "vehicle-detector",
             "version": "1.0.0",
             "file_hashes": {"weights/model.onnx": "a" * 64},
-            "publisher_authenticated": False,
+            "publisher_authenticated": True,
+            "publisher_id": "test-publisher",
             "license_approved": False,
         },
     )
