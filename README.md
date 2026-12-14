@@ -15,7 +15,7 @@ Windows 10/11 x64 EXE + MSI is the first packaging target. Linux, macOS, Docker/
 - Secure API, PostgreSQL metadata, managed media/model storage, backup and restore.
 
 ## Current implementation state
-The repository has environment diagnostics, a PySide6 desktop shell with an initial 14-module AI Pipeline monitor and View dialogs, settings/logging, an authenticated local workflow API with a pipeline catalogue endpoint, PostgreSQL models/services, managed asset storage, a 14-stage dependency-aware orchestration framework, dataset/model manifest validators and deterministic group-level dataset splits. Missing AI model handlers report not_implemented; manifest validation does not mean full archive import/export exists. This is not a claim that AI models are implemented or trained.
+The repository has environment diagnostics, a PySide6 desktop shell with an initial 14-module AI Pipeline monitor and View dialogs, settings/logging, an authenticated local workflow API with a pipeline catalogue endpoint, PostgreSQL models/services, managed asset storage, a 14-stage dependency-aware orchestration framework, dataset/model manifest validators, deterministic group-level dataset splits and a conservative Bangladesh plate-format validation handler. The validator routes unknown catalogues and unsupported formats to review; it does not prove BRTA registration or ownership. Missing AI model handlers report not_implemented; manifest validation does not mean full archive import/export exists. This is not a claim that AI models are implemented or trained.
 
 The Windows EXE/MSI workflow run 49207416409 completed successfully on Windows Server 2022: 147 tests passed, 2 skipped, Ruff passed, both installer formats compiled and their install/launch/uninstall tests passed; MSI repair, checksum generation and artifact upload also passed. Artifact: [BD-ALPR-Windows-x64-0.1.0](https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49207416409/artifacts/16715442296). Native Windows 10/11 clean-machine acceptance and separate upgrade tests remain pending. New pipeline and hub manifest tests are still being verified in later CI runs. Always check the linked workflows for their final evidence before treating a feature as tested.
 
@@ -32,6 +32,7 @@ The Windows EXE/MSI workflow run 49207416409 completed successfully on Windows S
 - [Roadmap](docs/ROADMAP.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [14 AI modules](docs/AI_MODULE_SPECIFICATIONS.md)
+- [Bangladesh plate format rules](docs/BANGLADESH_PLATE_RULES.md)
 - [Dashboard specification](docs/DASHBOARD_SPECIFICATION.md)
 - [Testing strategy](docs/TESTING.md)
 - [All-in-one automation requirements](docs/ALL_IN_ONE_AUTOMATION_REQUIREMENTS.md)
