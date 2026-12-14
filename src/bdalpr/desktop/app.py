@@ -15,10 +15,17 @@ def main(argv: Sequence[str] | None = None) -> int:
             "PySide6 is required for the desktop app. Install with: pip install -e '.[desktop]'"
         ) from exc
 
+    from bdalpr.desktop.logging_config import configure_logging
     from bdalpr.desktop.window import MainWindow
 
+    logger = configure_logging()
+    logger.info("Starting BD-ALPR desktop shell")
     arguments = [sys.argv[0], *(argv if argv is not None else sys.argv[1:])]
     application = QApplication(arguments)
+    application.setApplicationName("BD-ALPR")
     window = MainWindow()
     window.show()
-    return application.exec()
+    try:
+        return application.exec()
+    finally:
+        logger.info("BD-ALPR desktop shell stopped")
