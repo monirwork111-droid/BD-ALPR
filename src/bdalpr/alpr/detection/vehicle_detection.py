@@ -71,6 +71,9 @@ class VehicleDetection:
 class VehiclePredictor(Protocol):
     """Adapter implemented by a concrete, separately licensed model backend."""
 
+    def load(self, weights_path: Path, *, manifest: ModelPackageManifest) -> None:
+        """Load exactly the verified artifact supplied by the service."""
+
     def predict(
         self, image_bytes: bytes, *, device: str
     ) -> Sequence[Mapping[str, object]]:
@@ -100,6 +103,11 @@ def verify_model_weights(
 
     root = weights_root.resolve(strict=True)
     candidate = root.joinpath(*Path(manifest.weights_path).parts)
+    current = root
+    for part in Path(manifest.weights_path).parts:
+        current = current / part
+        if current.is_symlink():
+            raise VehicleDetectionError("Symbolic links are not allowed in model weight paths.")
     try:
         resolved = candidate.resolve(strict=True)
         resolved.relative_to(root)
@@ -137,8 +145,12 @@ class VehicleDetectionService:
         supported_runtimes: Sequence[str] = ("onnxruntime",),
         supported_architectures: Sequence[str] = ("yolo",),
     ) -> None:
-        if not 0.0 <= confidence_threshold <= 1.0:
-            raise ValueError("confidence_threshold must be between 0 and 1.")
+        if (
+            isinstance(confidence_threshold, bool)
+            or not isinstance(confidence_threshold, (int, float))
+            or not 0.0 <= confidence_threshold <= 1.0
+        ):
+            raise ValueError("confidence_threshold must be a number between 0 and 1.")
         if maximum_input_bytes <= 0 or not 1 <= maximum_detections <= 500:
             raise ValueError("Input and detection limits must be positive and bounded.")
         self.manifest = manifest
@@ -148,8 +160,11 @@ class VehicleDetectionService:
             supported_runtimes=supported_runtimes,
             supported_architectures=supported_architectures,
         )
-        if not callable(getattr(predictor, "predict", None)):
-            raise TypeError("predictor must implement predict(image_bytes, device=...).")
+        if not callable(getattr(predictor, "load", None)) or not callable(
+            getattr(predictor, "predict", None)
+        ):
+            raise TypeError("predictor must implement load(weights_path, manifest=...) and predict(...).")
+        predictor.load(self.weights_path, manifest=manifest)
         self.predictor = predictor
         self.device = resolve_inference_device(requested_device, available_devices)
         self.confidence_threshold = confidence_threshold
