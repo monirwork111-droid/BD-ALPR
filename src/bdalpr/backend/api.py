@@ -192,7 +192,7 @@ def create_app(
     )
     def create_run(
         payload: ProcessingRunCreate,
-        service: Annotated[BackendService, Depends(get_backend_service)],
+        service: Annotated[BackendService, Depends(_get_backend_service)],
     ) -> dict[str, Any]:
         run = service.create_processing_run(
             asset_id=payload.asset_id,
@@ -215,7 +215,7 @@ def create_app(
     def create_stage(
         run_id: UUID,
         payload: StageExecutionCreate,
-        service: Annotated[BackendService, Depends(get_backend_service)],
+        service: Annotated[BackendService, Depends(_get_backend_service)],
     ) -> dict[str, Any]:
         stage = service.record_stage_execution(
             run_id=run_id,
@@ -251,7 +251,7 @@ def create_app(
     def create_review(
         run_id: UUID,
         payload: ReviewDecisionCreate,
-        service: Annotated[BackendService, Depends(get_backend_service)],
+        service: Annotated[BackendService, Depends(_get_backend_service)],
     ) -> dict[str, Any]:
         review, audit = service.record_review_decision_with_audit(
             run_id=run_id,
@@ -278,7 +278,7 @@ def create_app(
     )
     def create_audit_event(
         payload: AuditEventCreate,
-        service: Annotated[BackendService, Depends(get_backend_service)],
+        service: Annotated[BackendService, Depends(_get_backend_service)],
     ) -> dict[str, Any]:
         event = service.append_audit_event(
             actor_id="local-user",
