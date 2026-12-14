@@ -62,6 +62,7 @@ class StageResult:
     model_version: str | None = None
     processing_ms: int | None = None
     metrics: Mapping[str, float | int | str] = field(default_factory=dict)
+    data: Mapping[str, str | int | float | bool | None] = field(default_factory=dict)
     warnings: tuple[str, ...] = ()
     error_code: str | None = None
     error_message: str | None = None
