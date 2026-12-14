@@ -217,3 +217,6 @@
 
 
 - Latest publisher-trust source workflow pair: Windows CI run 49289468944 and Windows EXE/MSI release run 49289469054 for head `ea2d6cd6e470f7fc9465a1a0d3b5e764c65e8489`. Attempt 1 failed immediately with every job showing `runner_id=0`, empty steps and no runner name; job-log downloads returned BlobNotFound. Both failed jobs were manually re-run as attempt 2 and were queued at the latest status check; their final outcomes must be checked before release claims. Attempt 1 did not execute pytest, Ruff, PostgreSQL integration, PyInstaller, EXE or MSI steps. The later documentation-only commits do not change this source head. All new publisher-signature and trust UI tests remain unverified until a runner executes them.
+
+
+- Latest source/test commit for this publisher-trust milestone: `1616435eceb6376741593f9011f8c61896d3b2c4`. Windows CI run 49290276373 and Windows EXE/MSI release run 49290276422 both failed immediately on attempt 1 with all jobs reporting runner_id=0, empty steps and no runner name. Failed jobs were re-run; attempt 2 also failed without runner allocation. Attempt 3 was queued at the last status check. No test, Ruff, PySide6, PostgreSQL, PyInstaller, EXE or MSI result is established. Do not infer source failure or success from these runnerless job conclusions.
