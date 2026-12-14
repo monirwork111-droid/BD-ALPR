@@ -102,8 +102,13 @@ class MainWindow:
                 )
                 for row, stage in enumerate(build_default_registry().stages):
                     self._pipeline_table.setItem(row, 0, QTableWidgetItem(stage.name))
+                    readiness = (
+                        "HANDLER READY"
+                        if build_default_registry().handler_for(stage.key) is not None
+                        else "NOT IMPLEMENTED"
+                    )
                     self._pipeline_table.setItem(
-                        row, 1, QTableWidgetItem("NOT IMPLEMENTED")
+                        row, 1, QTableWidgetItem(readiness)
                     )
                     self._pipeline_table.setItem(
                         row,
