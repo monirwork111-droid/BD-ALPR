@@ -20,6 +20,7 @@ The repository now includes an independent Vehicle Detection model boundary and 
 The Windows EXE/MSI workflow run 49207416409 completed successfully on Windows Server 2022: 147 tests passed, 2 skipped, Ruff passed, both installer formats compiled and their install/launch/uninstall tests passed; MSI repair, checksum generation and artifact upload also passed. Artifact: [BD-ALPR-Windows-x64-0.1.0](https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49207416409/artifacts/16715442296). Native Windows 10/11 clean-machine acceptance and separate upgrade tests remain pending. New pipeline, validator, hub, report-persistence, video-sampling, API, repository visual-provenance and desktop stage-overlay tests are still awaiting successful current-source CI execution; latest ONNX Vehicle Detection Windows CI/release attempts (49269703904/49269703916) failed with no job steps or retrievable logs; source tests and installer results remain unknown. Always check the linked workflows for their final evidence before treating a feature as tested.
 
 ## Documentation
+- [Master project blueprint](docs/MASTER_PROJECT_BLUEPRINT.md) — complete product scope, architecture, 14 AI modules, workflows, learning lifecycle, dashboard, security and acceptance.
 - [Windows release plan](docs/WINDOWS_RELEASE_PLAN.md)
 - [Windows packaging guide](docs/WINDOWS_PACKAGING.md)
 - [Windows desktop shell](docs/WINDOWS_DESKTOP_SHELL.md)
