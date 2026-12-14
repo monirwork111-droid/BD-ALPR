@@ -24,6 +24,10 @@ class BackendService:
     """Own commit/rollback boundaries for application-facing data operations."""
 
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
+        if session_factory.kw.get("expire_on_commit", True):
+            raise ValueError(
+                "BackendService requires create_session_factory() with expire_on_commit=False."
+            )
         self._session_factory = session_factory
 
     def _execute(self, operation: Callable[..., Result], **arguments: Any) -> Result:
