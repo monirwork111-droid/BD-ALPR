@@ -82,8 +82,12 @@ class ModelRegistry:
                 shutil.copytree(verified.root, staged, symlinks=True)
                 _reject_unsafe_tree(staged)
                 copied = verify_model_package(staged)
-                if copied.file_hashes != verified.file_hashes:
-                    raise ModelRegistryError("Copied model package hashes differ from the source.")
+                if (
+                    copied.manifest.package_id != package_id
+                    or copied.manifest.version != version
+                    or copied.file_hashes != verified.file_hashes
+                ):
+                    raise ModelRegistryError("Copied model package identity or hashes differ from the source.")
                 os.replace(staged, destination)
             except (OSError, ModelPackageError) as exc:
                 raise ModelRegistryError(f"Model package installation failed: {exc}") from exc
@@ -104,6 +108,8 @@ class ModelRegistry:
         _ensure_directory(package_dir)
         versions: list[RegisteredModelVersion] = []
         for entry in sorted(package_dir.iterdir()):
+            if entry.name.startswith(".install-"):
+                continue
             if entry.is_symlink() or not entry.is_dir():
                 raise ModelRegistryError("Unexpected non-directory entry in model registry.")
             verified = verify_model_package(entry)
@@ -132,10 +138,10 @@ class ModelRegistry:
         package_id = _identifier(package_id, "package_id")
         version = _identifier(version, "version")
         package_path = self.packages / package_id / version
-        verified = verify_model_package(package_path)
-        if verified.manifest.package_id != package_id or verified.manifest.version != version:
-            raise ModelRegistryError("Model package identity does not match the requested version.")
         with _LOCK:
+            verified = verify_model_package(package_path)
+            if verified.manifest.package_id != package_id or verified.manifest.version != version:
+                raise ModelRegistryError("Model package identity does not match the requested version.")
             state = self._read_state(package_id)
             previous = state["active_version"]
             history = list(state["history"])
