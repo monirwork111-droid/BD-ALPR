@@ -134,18 +134,26 @@ class _WindowsCredentialApi:
 class WindowsCredentialStore:
     """Store the local API token in the current Windows user's credential vault."""
 
-    def __init__(self, api: CredentialApi | None = None) -> None:
+    def __init__(
+        self,
+        api: CredentialApi | None = None,
+        *,
+        target_name: str = _API_TOKEN_TARGET,
+    ) -> None:
         if api is None and os.name != "nt":
             raise OSError("Windows Credential Manager is available only on Windows.")
+        if not target_name or len(target_name) > 32767:
+            raise ValueError("Credential target name is invalid.")
         self._api = api or _WindowsCredentialApi()
+        self._target_name = target_name
 
     def get_api_token(self) -> str | None:
-        return self._api.read(_API_TOKEN_TARGET)
+        return self._api.read(self._target_name)
 
     def set_api_token(self, token: str) -> None:
         if not isinstance(token, str) or len(token) < 32:
             raise ValueError("API token must contain at least 32 characters.")
-        self._api.write(_API_TOKEN_TARGET, token)
+        self._api.write(self._target_name, token)
 
     def delete_api_token(self) -> bool:
-        return self._api.delete(_API_TOKEN_TARGET)
+        return self._api.delete(self._target_name)
