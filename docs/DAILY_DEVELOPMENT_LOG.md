@@ -28,6 +28,16 @@
 - Run 49186868651 passed: 36/36 tests and Ruff passed on both Windows Server 2022 and 2025. ENV-001g and ENV-001h are marked TESTED for the mocked Windows inventory behavior.
 - Native Windows 10/11 physical-host validation remains outstanding. Current CI uses Windows Server runners and mocked PowerShell/CIM responses.
 
+## 2026-12-14 — Initial Windows desktop shell
+- Added an optional PySide6 desktop dependency and the `bd-alpr` console entry point; also added `python -m bdalpr.desktop` launch support.
+- Added the first resizable desktop window with Overview and navigation tabs for Live Recognition, Training, Human Review, Model & Dataset Hub, Diagnostics and Settings.
+- Added a lightweight, read-only host health snapshot for OS, CPU, memory, architecture, environment and filesystem free space.
+- Feature tabs explicitly state that their functionality is not implemented; no camera capture, AI inference, training or background service starts.
+- Added tests for host health values, unavailable storage/package metadata, explicit non-readiness, and a clear error when the optional PySide6 dependency is missing.
+- GitHub Actions run 49187213822 passed: 40/40 tests and Ruff passed on Windows Server 2022 and 2025.
+- The CI run does not install PySide6 and does not prove a real Qt window can be displayed. Native Windows 10/11 GUI smoke tests remain pending.
+- Added docs/WINDOWS_DESKTOP_SHELL.md and traceability entry DESKTOP-001. Requirement remains IN PROGRESS pending native Qt/window and lifecycle validation.
+
 ## Log template
 ### YYYY-MM-DD — Milestone
 - Scope:
