@@ -9,13 +9,12 @@
 Deliver one integrated Windows application through EXE and MSI. Both installers must install the same application version. Linux, macOS, Docker/cloud, web deployment and mobile targets are deferred until Windows release acceptance passes.
 
 ## Latest verified CI
-- GitHub Actions run 49187439702 (run 86) passed on both Windows Server 2022 and Windows Server 2025.
-- Each runner: 40 pytest tests passed, 1 optional Qt test skipped because the standard test job intentionally does not install PySide6; Ruff reported "All checks passed".
-- Dedicated GUI smoke run 49187429346 (run 85) installed PySide6 and created/inspected the real Qt window: 1/1 test passed on each Windows Server 2022 and 2025 runner.
-- These runs verify source tests, shell health reporting, optional dependency handling, and real Qt window/tab creation under the Qt offscreen platform plugin.
+- GitHub Actions run 49192088500 (run 115) passed the standard Windows test and lint jobs on Windows Server 2022 and 2025: 55 pytest tests passed, 1 optional Qt test skipped, and Ruff reported "All checks passed" on each runner.
+- Dedicated PySide6 settings GUI smoke jobs for run 115 are still in progress; do not mark the settings UI smoke as verified until both jobs pass.
+- Earlier GUI smoke run 49187429346 created/inspected the seven-tab Qt window: 1/1 test passed on each Windows Server 2022 and 2025 runner, before the settings controls were added.
 - Windows prerequisite inventory was separately verified in run 62 with 36/36 tests on both runners.
-- Standard tests: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49187439702
-- PySide6 GUI smoke: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49187429346
+- Standard tests: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49192088500
+- Baseline PySide6 GUI smoke: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49187429346
 
 ## Implemented foundation
 - Read-only host profile detection for OS family, architecture and environment.
@@ -28,7 +27,12 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - Mock-based tests for parser behavior, unavailable probes, GPU candidate conversion and safety.
 - Read-only Windows prerequisite inventory added for runtime/tool executable presence, selected PostgreSQL/Redis/Docker/WSL/BD-ALPR service metadata, and TCP listeners. Port conflicts are computed only when an explicit required-port list is supplied; this implementation passed run 62 CI.
 - Initial PySide6 desktop shell scaffold added with Overview, feature-navigation placeholders, read-only host health summary, refresh action and honest not-implemented states. PySide6 is optional; launch commands and current limits are documented in docs/WINDOWS_DESKTOP_SHELL.md.
-- Added a dedicated Windows CI job that installs PySide6 and creates/inspects the real Qt window on Windows Server 2022 and 2025; both GUI smoke jobs passed in run 85.
+- Added a dedicated Windows CI job that installs PySide6 and creates/inspects the real Qt window on Windows Server 2022 and 2025; baseline GUI smoke passed in run 85.
+- User-scoped application data paths now separate config, data, logs, cache, models, datasets and backups without creating directories during path discovery.
+- Versioned JSON settings support validated theme/log-level preferences, a 64 KiB input limit, rejection of unknown/invalid fields, preservation of invalid files, and atomic temporary-file replacement.
+- The Settings tab now provides theme and log-level controls; startup loads saved preferences and uses safe defaults without overwriting invalid settings.
+- Rotating UTF-8 logs are bounded to 5 MiB per file with three backup files; startup, shutdown and window-close lifecycle events are logged.
+- Run 115 standard CI passed 55 tests and Ruff on both Windows runners; dedicated GUI settings smoke remains in progress.
 - Project requirements, architecture, traceability, security, dashboard and 14-module specifications.
 
 ## Current unverified changes
@@ -39,7 +43,7 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 ## Not implemented
 - Full Windows runtime compatibility checks for CUDA, ROCm, Intel and CPU inference; executable presence alone is not runtime compatibility.
 - Native Windows 10/11 validation of runtime/service/port inventory and real-world port ownership.
-- Full desktop application lifecycle, persistent settings/logging, diagnostics integration and production dashboard; only the initial navigation shell and host summary are present.
+- Non-blocking diagnostics integration and production dashboard; the current shell only shows a lightweight host summary.
 - Backend orchestration, PostgreSQL data layer, safe migrations and managed media/model storage.
 - Backup/restore and recovery workflows.
 - Adaptive CPU/GPU inference and training runtime, job queue and checkpoints.
@@ -50,9 +54,9 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - Clean Windows 10/11 x64 acceptance and release artifact verification.
 
 ## Next incomplete milestone
-1. Smoke-test the real PySide6 window on native Windows 10 and Windows 11 x64 client installations.
-2. Add persistent application data/configuration/log directories, controlled shutdown and non-blocking diagnostics integration.
-3. Build backend/data, backup/recovery, adaptive inference and the 14 AI modules.
+1. Complete the dedicated PySide6 settings GUI smoke test on both Windows runners, then validate on native Windows 10/11 x64.
+2. Connect prerequisite diagnostics to the UI without blocking the Qt event loop.
+3. Add persistent database/backend orchestration, backup/recovery, adaptive inference and the 14 AI modules.
 4. Build and test EXE and MSI only after the application lifecycle and data safety are in place.
 
 ## Safety and verification
