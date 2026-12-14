@@ -30,6 +30,7 @@ from bdalpr.backend.repositories import (
     RepositoryError,
 )
 from bdalpr.backend.schemas import (
+    AssetCleanupApproval,
     AssetCreate,
     AuditEventCreate,
     ProcessingRunCreate,
@@ -38,6 +39,14 @@ from bdalpr.backend.schemas import (
 )
 from bdalpr.backend.services import BackendService
 from bdalpr.desktop.paths import get_app_paths
+from bdalpr.storage.cleanup import (
+    AssetCleanupError,
+    AssetCleanupService,
+    AssetFileNotFoundError,
+    AssetHashMismatchError,
+    AssetNotOrphanError,
+    CleanupApprovalRequiredError,
+)
 from bdalpr.storage.asset_store import (
     DEFAULT_MAX_ASSET_BYTES,
     AssetSizeLimitError,
@@ -203,6 +212,36 @@ def create_app(
             },
         )
 
+    @app.exception_handler(CleanupApprovalRequiredError)
+    async def cleanup_approval_required_handler(
+        request: Request, exc: CleanupApprovalRequiredError
+    ) -> JSONResponse:
+        return JSONResponse(status_code=400, content={"detail": str(exc)})
+
+    @app.exception_handler(AssetNotOrphanError)
+    async def asset_not_orphan_handler(
+        request: Request, exc: AssetNotOrphanError
+    ) -> JSONResponse:
+        return JSONResponse(status_code=409, content={"detail": str(exc)})
+
+    @app.exception_handler(AssetFileNotFoundError)
+    async def asset_file_not_found_handler(
+        request: Request, exc: AssetFileNotFoundError
+    ) -> JSONResponse:
+        return JSONResponse(status_code=404, content={"detail": str(exc)})
+
+    @app.exception_handler(AssetHashMismatchError)
+    async def asset_hash_mismatch_handler(
+        request: Request, exc: AssetHashMismatchError
+    ) -> JSONResponse:
+        return JSONResponse(status_code=409, content={"detail": str(exc)})
+
+    @app.exception_handler(AssetCleanupError)
+    async def asset_cleanup_error_handler(
+        request: Request, exc: AssetCleanupError
+    ) -> JSONResponse:
+        return JSONResponse(status_code=500, content={"detail": str(exc)})
+
     @app.get("/health/live", tags=["health"])
     def liveness() -> dict[str, str]:
         return {"status": "ok", "service": "bd-alpr"}
@@ -308,6 +347,29 @@ def create_app(
             "scan_errors_count": len(report.scan_errors),
             "scan_errors": list(report.scan_errors[:limit]),
             "limit": limit,
+        }
+
+    @workflow_router.post(
+        "/assets/reconciliation/cleanup",
+        status_code=200,
+        tags=["assets"],
+    )
+    def cleanup_orphan(
+        payload: AssetCleanupApproval,
+        service: Annotated[BackendService, Depends(_get_backend_service)],
+    ) -> dict[str, Any]:
+        store = app.state.asset_store or AssetStore(get_app_paths().data / "assets")
+        removed = AssetCleanupService(store, service).cleanup_orphan(
+            relative_path=payload.relative_path,
+            expected_sha256=payload.expected_sha256,
+            approved=payload.approved,
+            reason=payload.reason,
+        )
+        return {
+            "deleted": True,
+            "relative_path": removed.relative_path,
+            "sha256": removed.sha256,
+            "size_bytes": removed.size_bytes,
         }
 
     @workflow_router.post(
