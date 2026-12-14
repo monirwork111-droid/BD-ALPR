@@ -1,0 +1,48 @@
+# Requirements Register
+
+Statuses: NOT STARTED, IN PROGRESS, IMPLEMENTED, TESTED, BLOCKED, NOT APPLICABLE. TESTED requires evidence.
+
+## Core platform
+- CORE-001: Deliver a universal, cross-platform AI development platform.
+- CORE-002: BD-ALPR is the first application hosted by the platform.
+- CORE-003: Preserve original inputs and complete processing/audit history.
+- CORE-004: Every pipeline stage exposes output, status, metrics, warnings, model version, and processing time where applicable.
+- CORE-005: Failed or uncertain upstream stages must not be represented as successful downstream results.
+
+## Environment and compute
+- ENV-001: Detect OS, architecture, CPU, RAM, GPU/VRAM, drivers, storage, and free space.
+- ENV-002: Provide online and offline installation paths where technically supported.
+- COMPUTE-001: Select supported CUDA, ROCm, Apple MPS, Intel backend, or CPU fallback only after compatibility checks.
+- COMPUTE-002: Adapt batch size, workers, precision, and resource use to available hardware.
+- COMPUTE-003: Support checkpointing and recoverable training jobs.
+
+## Universal model and dataset packages
+- HUB-001: Support portable ONNX inference packages.
+- HUB-002: Support Safetensors weights where compatible.
+- HUB-003: Preserve full training state separately, including optimizer/scheduler, scaler, epoch/step, RNG/sampler state when available, configuration, and metadata.
+- HUB-004: Dataset packages include media, annotations, label maps, splits, manifest, and license.
+- HUB-005: Validate integrity, architecture, I/O, preprocessing, labels, compatibility, and license before import.
+
+## BD-ALPR pipeline
+- ALPR-001: Implement 14 independent modules as specified in AI_MODULE_SPECIFICATIONS.md.
+- ALPR-002: Expose inspectable per-stage evidence and calibrated confidence/quality.
+- ALPR-003: Route uncertain, conflicting, unsupported, or poor-quality results to human review.
+- ALPR-004: Preserve historical and non-standard Bangladesh plate formats as explicit validation cases.
+- ALPR-005: Evaluate full-plate exact match and false auto-accept rate on leakage-controlled test data.
+
+## Human review and learning
+- LEARN-001: Human decisions: Approve, Correct, Reject, Need Review.
+- LEARN-002: Predictions below the calibrated 95% threshold require approval; threshold is a policy target, not a claim of achieved accuracy.
+- LEARN-003: Quality failures, disagreement, drift, or unsupported formats can require review regardless of score.
+- LEARN-004: Only verified human corrections or trusted labels may enter supervised training.
+- LEARN-005: Retraining requires independent evaluation, versioning, approval, deployment history, and rollback.
+
+## Dashboard, API, data, security
+- DASH-001: Provide the 16 dashboard pages listed in DASHBOARD_SPECIFICATION.md.
+- API-001: Provide documented, authenticated, validated API groups.
+- DB-001: Use PostgreSQL for structured application data; store large media and model artifacts in file/object storage.
+- SEC-001: Enforce authentication, RBAC, secret handling, audit, integrity checks, resource limits, and safe package import.
+- SEC-002: Never execute arbitrary imported model/dataset code without isolation and validation.
+
+## Traceability
+Track each requirement through implementation path, test case, test result, evidence, and status in REQUIREMENT_TRACEABILITY.md.
