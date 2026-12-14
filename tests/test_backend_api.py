@@ -114,12 +114,18 @@ def test_default_workflow_routes_fail_closed_without_api_token(monkeypatch) -> N
     assert "authentication" in response.json()["detail"].lower()
 
 
-def test_api_runs_asset_stage_review_and_audit_workflow() -> None:
+def test_api_runs_asset_stage_review_and_audit_workflow(tmp_path) -> None:
     engine, service = create_test_backend()
+    store = AssetStore(tmp_path / "assets")
+    stored = store.store_bytes(
+        "incoming/source-b.jpg",
+        b"\xff\xd8\xff" + b"metadata-route-image",
+    )
     app = create_app(
         database_probe=lambda: True,
         backend_service=service,
         api_token=API_TOKEN,
+        asset_store=store,
     )
     try:
         asset_response = request_response(
@@ -128,18 +134,16 @@ def test_api_runs_asset_stage_review_and_audit_workflow() -> None:
             method="POST",
             headers=AUTH_HEADERS,
             payload={
-                "sha256": "b" * 64,
-                "relative_path": "incoming/source-b.jpg",
+                "sha256": stored.sha256,
+                "relative_path": stored.relative_path,
                 "media_type": "image/jpeg",
-                "size_bytes": 2048,
-                "width": 1920,
-                "height": 1080,
+                "size_bytes": stored.size_bytes,
                 "metadata": {"camera": "gate-01"},
             },
         )
         assert asset_response.status_code == 201, asset_response.json()
         asset = asset_response.json()
-        assert asset["sha256"] == "b" * 64
+        assert asset["sha256"] == stored.sha256
 
         run_response = request_response(
             app,
