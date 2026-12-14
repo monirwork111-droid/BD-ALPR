@@ -3,7 +3,7 @@
 BD-ALPR is an integrated AI platform for Bangladesh vehicle and license-plate recognition, designed around 14 independently measurable modules, inspectable evidence, human review and controlled learning.
 
 ## First delivery: Windows 10/11 x64
-The active target is one integrated Windows application distributed as EXE and MSI. Both installers must install the same application and release. Linux, macOS, Docker/cloud and mobile targets are deferred until Windows delivery is complete and verified.
+The immediate milestone is to package the currently implemented PySide6 desktop shell as a standalone executable and provide both EXE setup and MSI installers. Both installers must consume the same application payload and version. Linux, macOS, Docker/cloud and mobile targets are deferred.
 
 ## Product principles
 - Fourteen independently trainable and evaluated AI modules.
@@ -13,10 +13,11 @@ The active target is one integrated Windows application distributed as EXE and M
 - Safe automation with approval for privileged or destructive changes.
 
 ## Project status
-Latest associated push CI run 49203117005 (run 291) completed successfully: Windows Server 2022/2025 test and lint jobs, PySide6 GUI smoke on both runners, and PostgreSQL integration all passed. Retrieved job metadata did not expose pytest totals; the previous detailed baseline is run 49202199836 (145 passed, 3 optional skips on each Windows runner, GUI smoke 1/1 on each, PostgreSQL integration 1/1). Run 291 published no artifacts. The backend includes SQLAlchemy models, validated repositories, transaction-owning services, bearer-protected loopback workflow routes, bounded raw-body media upload, signature detection, hash-guarded ingestion rollback and authenticated read-only filesystem/database reconciliation endpoint for orphan, missing, mismatched and unsafe files. Scheduled reconciliation, explicit-approval orphan cleanup, full media decoding validation, Windows Credential Manager, per-user authorization, backup/restore, native Windows 10/11 acceptance, production AI features and EXE/MSI installers remain incomplete.
+The existing foundation includes Windows host diagnostics, a seven-tab PySide6 shell, local settings/logging, a loopback authenticated workflow API, PostgreSQL models/services and managed asset storage. The shell explicitly identifies recognition, training, human review and model/dataset hub as not yet implemented. The EXE/MSI packaging definitions and Windows release workflow are now authored, including PyInstaller, Inno Setup, WiX, startup/install lifecycle checks and SHA-256 artifact generation. No packaging workflow run or installer artifact has yet been verified. Native Windows 10/11 clean-machine acceptance and code signing are outstanding. Packaging this shell is not completion of the 14-module AI product; the original requirements remain mandatory after the installer milestone.
 
 ## Documentation
 - [Windows release plan](docs/WINDOWS_RELEASE_PLAN.md)
+- [Windows packaging guide](docs/WINDOWS_PACKAGING.md)
 - [Windows desktop shell](docs/WINDOWS_DESKTOP_SHELL.md)
 - [Backend and PostgreSQL data layer](docs/BACKEND_DATA_LAYER.md)
 - [Security and data protection](docs/SECURITY.md)
@@ -29,7 +30,6 @@ Latest associated push CI run 49203117005 (run 291) completed successfully: Wind
 - [14 AI modules](docs/AI_MODULE_SPECIFICATIONS.md)
 - [Dashboard specification](docs/DASHBOARD_SPECIFICATION.md)
 - [Testing strategy](docs/TESTING.md)
-- [Security](docs/SECURITY.md)
 - [Changelog](CHANGELOG.md)
 - [Daily development log](docs/DAILY_DEVELOPMENT_LOG.md)
 
