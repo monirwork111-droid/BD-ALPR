@@ -5,18 +5,21 @@ from __future__ import annotations
 import logging
 
 from bdalpr.desktop.health import DesktopHealthSnapshot, get_desktop_health_snapshot
+from bdalpr.desktop.paths import AppPaths, get_app_paths
+from bdalpr.desktop.settings import DesktopSettings, SettingsError, save_settings
 
 
 class MainWindow:
     """Create the PySide6 main window with honest, non-functional feature placeholders."""
 
-    def __new__(cls):
+    def __new__(cls, settings: DesktopSettings | None = None, paths: AppPaths | None = None):
         try:
             from PySide6.QtCore import Qt
             from PySide6.QtWidgets import (
                 QLabel,
                 QMainWindow,
                 QPushButton,
+                QComboBox,
                 QTabWidget,
                 QVBoxLayout,
                 QWidget,
@@ -27,8 +30,14 @@ class MainWindow:
             ) from exc
 
         class _MainWindow(QMainWindow):
-            def __init__(self) -> None:
+            def __init__(
+                self,
+                initial_settings: DesktopSettings | None = None,
+                app_paths: AppPaths | None = None,
+            ) -> None:
                 super().__init__()
+                self._settings = initial_settings or DesktopSettings()
+                self._app_paths = app_paths or get_app_paths()
                 self.setWindowTitle("BD-ALPR Autonomous Learning AI")
                 self.resize(1120, 760)
                 self._tabs = QTabWidget()
@@ -59,7 +68,6 @@ class MainWindow:
                     ("Human Review", "Review queues and verified corrections are not implemented in this build."),
                     ("Model & Dataset Hub", "Model and dataset import, validation and versioning are not implemented in this build."),
                     ("Diagnostics", "Detailed runtime compatibility and service diagnostics are not yet connected to this UI."),
-                    ("Settings", "Persistent application settings are not implemented in this build."),
                 )
                 for title, message in placeholders:
                     page = QWidget()
@@ -70,10 +78,74 @@ class MainWindow:
                     page_layout.addStretch(1)
                     self._tabs.addTab(page, title)
 
+                settings_page = QWidget()
+                settings_layout = QVBoxLayout(settings_page)
+                settings_layout.addWidget(QLabel("Application preferences"))
+                settings_layout.addWidget(QLabel("Theme"))
+                self._theme_combo = QComboBox()
+                self._theme_combo.addItems(["system", "light", "dark"])
+                self._theme_combo.setCurrentText(self._settings.theme)
+                settings_layout.addWidget(self._theme_combo)
+                settings_layout.addWidget(QLabel("Log level"))
+                self._log_level_combo = QComboBox()
+                self._log_level_combo.addItems(["DEBUG", "INFO", "WARNING", "ERROR"])
+                self._log_level_combo.setCurrentText(self._settings.log_level)
+                settings_layout.addWidget(self._log_level_combo)
+                save_button = QPushButton("Save settings")
+                save_button.clicked.connect(self._save_settings)
+                settings_layout.addWidget(save_button)
+                self._settings_status = QLabel(
+                    "Preferences are stored in the current user's BD-ALPR config folder."
+                )
+                self._settings_status.setWordWrap(True)
+                settings_layout.addWidget(self._settings_status)
+                settings_layout.addStretch(1)
+                self._tabs.addTab(settings_page, "Settings")
+                self._apply_theme()
+
                 self.statusBar().showMessage(
                     "Desktop shell active — AI pipeline is not implemented; no camera or image is processed."
                 )
                 self._refresh_health()
+
+            def _apply_theme(self) -> None:
+                from PySide6.QtWidgets import QApplication
+
+                application = QApplication.instance()
+                if application is None:
+                    return
+                theme = self._settings.theme
+                if theme == "dark":
+                    application.setStyleSheet(
+                        "QWidget { background: #202124; color: #f1f3f4; }"
+                        "QLineEdit, QComboBox, QPushButton { padding: 5px; }"
+                    )
+                elif theme == "light":
+                    application.setStyleSheet(
+                        "QWidget { background: #ffffff; color: #202124; }"
+                        "QLineEdit, QComboBox, QPushButton { padding: 5px; }"
+                    )
+                else:
+                    application.setStyleSheet("")
+
+            def _save_settings(self) -> None:
+                candidate = DesktopSettings(
+                    theme=self._theme_combo.currentText(),
+                    log_level=self._log_level_combo.currentText(),
+                )
+                try:
+                    save_settings(candidate, self._app_paths)
+                except SettingsError as exc:
+                    self._settings_status.setText(f"Settings were not saved: {exc}")
+                    logging.getLogger("bdalpr").exception("Could not save desktop settings")
+                    return
+
+                self._settings = candidate
+                logging.getLogger("bdalpr").setLevel(
+                    getattr(logging, candidate.log_level)
+                )
+                self._apply_theme()
+                self._settings_status.setText("Settings saved successfully.")
 
             def _refresh_health(self) -> None:
                 snapshot = get_desktop_health_snapshot()
@@ -83,7 +155,7 @@ class MainWindow:
                 logging.getLogger("bdalpr").info("Desktop window close requested")
                 super().closeEvent(event)
 
-        return _MainWindow()
+        return _MainWindow(settings, paths)
 
 
 def _format_health(snapshot: DesktopHealthSnapshot) -> str:
