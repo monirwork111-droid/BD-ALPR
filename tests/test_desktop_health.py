@@ -97,3 +97,23 @@ def test_overview_format_never_claims_ai_readiness() -> None:
     text = _format_health(snapshot)
     assert "AI pipeline status: NOT IMPLEMENTED" in text
     assert "8.0 GiB" in text
+
+
+
+def test_desktop_entrypoint_reports_missing_optional_gui_dependency(monkeypatch) -> None:
+    import builtins
+
+    import pytest
+
+    from bdalpr.desktop.app import main
+
+    original_import = builtins.__import__
+
+    def import_without_pyside(name, *args, **kwargs):
+        if name.startswith("PySide6"):
+            raise ImportError("PySide6 intentionally unavailable in this test")
+        return original_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", import_without_pyside)
+    with pytest.raises(RuntimeError, match="PySide6 is required"):
+        main([])
