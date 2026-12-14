@@ -1,65 +1,57 @@
 # Project State
 
 **Project:** BD-ALPR Autonomous Learning AI  
-**Active release target:** Windows 10/11 x64 EXE + MSI only  
-**Current phase:** Prioritized Windows packaging and installer acceptance  
+**Active release target:** Windows 10/11 x64 EXE + MSI  
+**Current phase:** Windows installer verification + full-product implementation  
 **Last reviewed:** 2026-12-14
 
-## Immediate delivery priority
-Complete the Windows desktop executable and both installer formats before resuming other product feature development. Package the currently implemented desktop shell honestly; do not present the shell as the completed ALPR product. The original requirements remain mandatory for the full product and will resume after the packaging milestone.
-
-## Latest verified source and CI
-- Latest source commit before packaging work: `e538dec2e2587d737687377ab80c03aaa8a4aa36`.
-- Associated push workflow run 49203117005 (run 291) completed successfully: Windows Server 2022/2025 tests and lint, PySide6 desktop smoke on both Windows runners, and PostgreSQL integration. Retrieved metadata did not expose pytest totals; no artifacts were published.
-- Previous detailed baseline: run 49202199836 (run 277), 145 pytest passed and 3 optional skips on each Windows runner, Ruff passed on each; GUI smoke passed 1/1 on both runners; PostgreSQL 16 integration passed 1/1.
-- Packaging workflow and scripts are being introduced in the current development commit. No EXE/MSI build or install test has yet been verified in this project state.
-- Existing CI evidence: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49203117005
+## Latest source and CI
+- Current main includes the WiX Toolset v5 packaging compatibility update and the initial inspectable 14-stage pipeline orchestration contracts.
+- Windows release run 49207416409 (run 6): dependency installation, pytest/Ruff, PyInstaller build and packaged application startup smoke have passed. Inno Setup compilation was in progress at last inspection; WiX MSI build and both installer lifecycle tests had not yet run. No artifact has been verified or uploaded yet.
+- The new pipeline-contract commit triggers Windows CI run 49207933559 and Windows release run 49207933568; both were queued when last inspected.
+- Do not infer test success from queued/in-progress jobs. Inspect their final conclusions and logs before updating status.
 
 ## Implemented foundation
 - Read-only Windows host inventory, CPU/memory/storage reporting, GPU candidate discovery and prerequisite/service/listener inventory.
-- PySide6 seven-tab desktop shell with Overview, Live Recognition, Training, Human Review, Model & Dataset Hub, Diagnostics and Settings. Unimplemented product areas are explicitly labelled.
+- PySide6 desktop shell with Overview, Live Recognition, Training, Human Review, Model & Dataset Hub, Diagnostics and Settings. Several product pages remain explicit placeholders.
 - User-scoped paths, validated settings persistence, rotating logs and background diagnostics worker.
 - Optional FastAPI loopback API with bearer-protected workflow writes.
 - PostgreSQL models, migrations, transaction-scoped repositories and transaction-owning services.
-- Managed asset storage with bounded streaming, SHA-256, path/symlink safety, atomic publication, media signature checks, still-image validation, read-only reconciliation and explicit-approval hash-guarded cleanup.
+- Managed asset storage with bounded streaming, SHA-256, path/symlink safety, atomic publication, media signature checks, ingestion/reconciliation and explicit-approval hash-guarded cleanup.
 - Windows CI on Windows Server 2022/2025 and PostgreSQL 16 integration.
+- Initial 14-stage registry and typed pipeline result contracts, including dependency validation, failure isolation, confidence/quality bounds, timing, and explicit not_implemented states. This is orchestration infrastructure, not 14 working AI models; its new tests await CI evidence.
 
-## Packaging implementation added for the immediate milestone
-- PyInstaller onedir build definition for a standalone desktop EXE with PySide6 runtime collection.
-- Inno Setup 6 script for a per-machine x64 setup EXE, Program Files installation and shortcuts.
-- WiX Toolset 4 MSI definition with x64 scope, stable UpgradeCode and major-upgrade behavior.
-- Windows release workflow runs project tests/lint, builds the common payload once, smoke-tests startup, builds both installers, tests installation/launch/uninstallation and MSI repair, generates SHA-256 checksums and uploads artifacts.
-- Local PowerShell packaging script and packaging documentation.
-- These definitions are implementation work only until the GitHub workflow actually passes and artifacts are inspected.
+## Windows packaging
+- PyInstaller onedir application payload, Inno Setup EXE installer, WiX MSI definition, local PowerShell packaging script and release workflow are committed.
+- WiX harvesting was moved to WiX Toolset v5 after the previous MSI attempt failed with WIX0005 under WiX v4.
+- The latest release workflow has passed test/lint, standalone app build and startup smoke. Installer compilation and lifecycle verification remain pending.
+- Same-payload verification, EXE/MSI install/repair/upgrade/uninstall, SHA-256 artifacts, clean Windows 10/11 acceptance and code signing are not yet complete.
 
-## Not yet verified / outstanding for packaging
-- Successful PyInstaller build with all Qt runtime plugins on Windows.
-- Successful Inno Setup compilation and setup EXE installation/uninstallation.
-- Successful WiX compilation and MSI install/repair/uninstall.
-- Same-version payload equivalence and artifact checksum verification from a completed workflow run.
-- Clean Windows 10 and Windows 11 x64 install/upgrade/repair/uninstall acceptance.
-- Code signing with a valid project identity; no signing identity has been supplied.
-
-## Full product requirements remain pending
-The package is only the desktop shell. The following remain mandatory for the completed product:
-- All 14 independent AI modules with inspectable outputs and metrics.
-- Production dashboard and analytics.
-- Training runtime, datasets, checkpoints and model evaluation.
-- Human review and verified-correction workflow.
-- Controlled learning, approval, model versioning and rollback.
-- Model/dataset hub, backup, restore, retention and recovery.
-- Production security, per-user identity/RBAC and native Windows 10/11 acceptance.
+## Full product requirements still outstanding
+- Real independently trainable/evaluated models for all 14 ALPR stages, including model adapters, licensed representative datasets and measured metrics.
+- Image/video/camera ingestion and end-to-end inference.
+- Full 16-page dashboard and real-time operational analytics.
+- Dataset annotation/import, leakage-controlled splits, training queues, checkpoints, evaluation and model comparison.
+- Human review queue and verified-correction workflow; only trusted labels may enter training.
+- Controlled learning, calibrated 95% approval policy, model promotion, history and rollback.
+- Universal model/dataset hub, package validation, version registry and safe import/export.
+- Adaptive compute/runtime verification for CPU/GPU backends.
+- Per-user identity/RBAC, stronger secret lifecycle, audit, retention, encrypted backup/restore and recovery.
+- Windows 10/11 native clean-machine acceptance; other platforms remain deferred until Windows-first product requirements are met.
 
 ## Safety and release rules
-- Never claim an installer is complete before a real build and install lifecycle test passes.
-- Never mark a requirement TESTED without recorded evidence.
-- Do not silently install services, drivers, firewall rules or database servers.
-- Do not overwrite user data during upgrades or uninstall.
-- Keep settings, logs, datasets, models and backups outside the application installation folder.
-- Do not sign binaries without a valid authorized signing identity.
+- Never claim an installer or feature is complete without successful tests and recorded evidence.
+- A missing model handler is not_implemented; failed or uncertain upstream stages must block downstream execution.
+- Never train on unverified predictions or silently alter source media.
+- Never delete user data during upgrade/uninstall or perform privileged/destructive actions without approval.
+- Keep settings, logs, datasets, models and backups outside Program Files.
+- Do not sign binaries without an authorized signing identity.
 
-## Next actions
-1. Run the Windows EXE/MSI packaging workflow and fix actual build/test failures.
-2. Inspect uploaded artifacts and checksums.
-3. Perform clean Windows 10 and Windows 11 x64 acceptance.
-4. Only after installer acceptance, resume the remaining BD-ALPR application requirements.
+## Next implementation sequence
+1. Finish and verify Windows EXE/MSI build and installer lifecycle; fix actual CI failures.
+2. Integrate pipeline results with durable database/API evidence and the desktop Live Recognition page.
+3. Implement safe image/video decoding and a first measurable image pipeline slice.
+4. Implement independently versioned model adapters and training/evaluation lifecycle for each module.
+5. Implement human review, trusted-label gating, dataset management and controlled learning.
+6. Implement model/dataset hub, compute scheduler, backup/recovery, dashboard analytics and per-user RBAC.
+7. Run complete end-to-end, security, performance and native Windows 10/11 acceptance; update traceability from evidence only.
