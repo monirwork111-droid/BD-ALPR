@@ -9,11 +9,11 @@
 Deliver one integrated Windows application through EXE and MSI. Both installers must install the same application version. Linux, macOS, Docker/cloud, web deployment and mobile targets are deferred until Windows release acceptance passes.
 
 ## Latest verified CI
-- Corrected foundation passed GitHub Actions run 49186157887 (run 49).
-- Both Windows Server 2022 and Windows Server 2025 jobs passed.
-- Each runner: 17 pytest tests passed; Ruff reported "All checks passed".
-- This verifies the commit tested by run 49. It does not verify later Windows CIM inventory changes.
-- Workflow: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49186157887
+- GitHub Actions run 49186771644 (run 60) passed on both Windows Server 2022 and Windows Server 2025.
+- Each runner: 27 pytest tests passed; Ruff reported "All checks passed".
+- This verifies the Windows CIM inventory, GPU candidate integration, shell-free bounded PowerShell probe, and their mocked tests through the run-60 commit.
+- Run 59 failed only at Ruff import ordering after its 27 tests passed; import ordering was corrected and run 60 passed.
+- Workflow: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49186771644
 
 ## Implemented foundation
 - Read-only host profile detection for OS family, architecture and environment.
@@ -24,16 +24,17 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - Windows WMI AdapterRAM is explicitly labelled unreliable/unverified and is not reported as verified VRAM.
 - Windows CIM display adapters are integrated into GPU candidate inventory.
 - Mock-based tests for parser behavior, unavailable probes, GPU candidate conversion and safety.
+- Read-only Windows prerequisite inventory added for runtime/tool executable presence, selected PostgreSQL/Redis/Docker/WSL/BD-ALPR service metadata, and TCP listeners. Port conflicts are computed only when an explicit required-port list is supplied.
 - Project requirements, architecture, traceability, security, dashboard and 14-module specifications.
 
 ## Current unverified changes
-- Windows CIM inventory and GPU integration have been committed after CI run 49.
-- CI for the newest source/test commits has not yet been observed. Do not mark those changes TESTED until a fresh Windows workflow passes.
-- Native physical Windows 10/11 host inventory has not yet been manually validated; CI tests use mocked CIM payloads.
+- Windows prerequisite inventory source and tests are committed; GitHub Actions runs 49186848570 and 49186868651 are pending verification at the time of this update.
+- Do not mark runtime/service/port inventory TESTED until a fresh Windows workflow passes.
+- Native physical Windows 10/11 host inventory has not yet been manually validated; CI tests use mocked PowerShell/CIM payloads.
 
 ## Not implemented
-- Full Windows runtime compatibility checks for CUDA, ROCm, Intel and CPU inference.
-- Runtime/service/port-conflict prerequisite checks.
+- Full Windows runtime compatibility checks for CUDA, ROCm, Intel and CPU inference; executable presence alone is not runtime compatibility.
+- Native Windows 10/11 validation of runtime/service/port inventory and real-world port ownership.
 - Desktop shell, startup/shutdown lifecycle, settings, logs and health UI.
 - Backend orchestration, PostgreSQL data layer, safe migrations and managed media/model storage.
 - Backup/restore and recovery workflows.
@@ -45,8 +46,8 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - Clean Windows 10/11 x64 acceptance and release artifact verification.
 
 ## Next incomplete milestone
-1. Verify current Windows CIM inventory changes on both Windows CI runners.
-2. Complete read-only Windows runtime/service/port prerequisite inventory.
+1. Verify Windows prerequisite inventory and port-conflict tests on both Windows CI runners.
+2. Review native Windows 10/11 probe behavior and refine only where evidence requires it.
 3. Build the launchable Windows desktop shell, then backend/data and AI application layers.
 4. Build and test EXE and MSI only after the application lifecycle and data safety are in place.
 
