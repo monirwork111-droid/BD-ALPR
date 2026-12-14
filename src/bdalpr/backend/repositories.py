@@ -193,6 +193,8 @@ def record_stage_execution(
     processing_ms: int | None = None,
     warnings: Sequence[Mapping[str, Any]] | None = None,
     error: Mapping[str, Any] | None = None,
+    data: Mapping[str, Any] | None = None,
+    metrics: Mapping[str, Any] | None = None,
 ) -> StageExecution:
     """Record an independently inspectable stage result."""
     if session.get(ProcessingRun, run_id) is None:
@@ -225,6 +227,21 @@ def record_stage_execution(
         raise RepositoryError("Stage warnings must be a list of objects.")
     if error is not None and not isinstance(error, Mapping):
         raise RepositoryError("Stage error must be an object.")
+    if data is not None and not isinstance(data, Mapping):
+        raise RepositoryError("Stage data must be an object.")
+    if metrics is not None and not isinstance(metrics, Mapping):
+        raise RepositoryError("Stage metrics must be an object.")
+    try:
+        serialized = json.dumps(
+            {"data": dict(data or {}), "metrics": dict(metrics or {})},
+            ensure_ascii=False,
+            allow_nan=False,
+            separators=(",", ":"),
+        )
+    except (TypeError, ValueError) as exc:
+        raise RepositoryError("Stage data and metrics must contain finite JSON values.") from exc
+    if len(serialized.encode("utf-8")) > 512 * 1024:
+        raise RepositoryError("Stage data and metrics must not exceed 512 KiB.")
 
     stage = StageExecution(
         run_id=run_id,
@@ -239,6 +256,8 @@ def record_stage_execution(
         processing_ms=processing_ms,
         warnings_json=[dict(item) for item in (warnings or ())],
         error_json=dict(error) if error is not None else None,
+        data_json=dict(data or {}),
+        metrics_json=dict(metrics or {}),
     )
     session.add(stage)
     session.flush()
