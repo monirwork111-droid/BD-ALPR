@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from pathlib import Path
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote, urlencode, urlsplit
 from uuid import uuid4
 
 import httpx
@@ -125,6 +125,45 @@ class LocalApiClient:
             raise LocalApiError("The upload endpoint returned invalid JSON.") from exc
         if not isinstance(result, dict) or not result.get("id"):
             raise LocalApiError("The upload endpoint returned no registered asset ID.")
+        return result
+
+    def sample_video_frames(
+        self,
+        asset_id: str,
+        *,
+        frame_stride: int = 30,
+        max_decoded_frames: int = 900,
+        max_sampled_frames: int = 30,
+    ) -> dict:
+        """Request bounded frame sampling for a previously uploaded video asset."""
+        for name, value, maximum in (
+            ("frame_stride", frame_stride, 10000),
+            ("max_decoded_frames", max_decoded_frames, 10000),
+            ("max_sampled_frames", max_sampled_frames, 100),
+        ):
+            if type(value) is not int or not 1 <= value <= maximum:
+                raise ValueError(f"{name} must be between 1 and {maximum}.")
+        if max_sampled_frames > max_decoded_frames:
+            raise ValueError("max_sampled_frames cannot exceed max_decoded_frames.")
+        query = urlencode(
+            {
+                "frame_stride": frame_stride,
+                "max_decoded_frames": max_decoded_frames,
+                "max_sampled_frames": max_sampled_frames,
+            }
+        )
+        return self._request(
+            "POST",
+            f"/api/v1/assets/{quote(asset_id, safe='')}/sample-frames?{query}",
+        )
+
+    def process_video_frames(self, source_path: str | Path) -> dict:
+        """Upload a video then persist its bounded sampled frames."""
+        asset = self.upload_asset(source_path)
+        if asset.get("media_type") not in {"video/mp4", "video/x-msvideo"}:
+            raise LocalApiError("Choose an AVI or MP4 video to sample frames.")
+        result = self.sample_video_frames(asset["id"])
+        result["source_asset"] = asset
         return result
 
     def create_run(self, asset_id: str) -> dict:
