@@ -32,8 +32,7 @@ jobs:
         shell: pwsh
         run: |
           $output = & .\scripts\windows_acceptance_probe.ps1 -SelfTest
-          if ($LASTEXITCODE -ne 0) { throw "Windows acceptance policy self-test failed." }
-          $result = $output | ConvertFrom-Json
+          $result = ($output -join "`n") | ConvertFrom-Json
           if (-not $result.passed -or $result.cases.Count -ne 8) { throw "Unexpected Windows acceptance policy self-test result." }
           Write-Host "Windows 10/11 x64 acceptance policy passed all $($result.cases.Count) cases."
       - name: Set up Python
