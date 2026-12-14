@@ -9,7 +9,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from bdalpr.desktop.paths import AppPaths, ensure_app_directories
+from bdalpr.desktop.paths import AppPaths, ensure_app_directories, get_app_paths
 
 
 _SETTINGS_FILENAME = "settings.json"
@@ -56,7 +56,7 @@ def _validate_settings(value: Any) -> DesktopSettings:
 
 def load_settings(paths: AppPaths | None = None) -> DesktopSettings:
     """Load validated settings; missing files use defaults, invalid files are preserved."""
-    selected = paths or get_paths()
+    selected = paths or get_app_paths()
     settings_file = selected.config / _SETTINGS_FILENAME
     if not settings_file.exists():
         return DesktopSettings()
@@ -117,10 +117,3 @@ def save_settings(
                 pass
 
     return destination
-
-
-def get_paths() -> AppPaths:
-    """Resolve the standard user-scoped application directories."""
-    from bdalpr.desktop.paths import get_app_paths
-
-    return get_app_paths()
