@@ -35,3 +35,6 @@ A requirement may be marked TESTED only after its test has run successfully and 
 
 
 | PIPE-FOUNDATION-001 | src/bdalpr/pipeline/contracts.py; src/bdalpr/pipeline/registry.py | tests/test_pipeline_contracts.py | New tests cover 14 stage identities, dependency validation, handler registration, missing-module reporting, failure isolation and confidence/quality validation. CI runs 49207933559 and 49207933568 were queued at documentation time; result pending. | IN PROGRESS |
+
+
+| HUB-FOUNDATION-001 | src/bdalpr/hub/manifest.py | tests/test_hub_manifests.py (new; CI pending) | Added dataset manifest checks for license, media SHA-256 syntax, safe relative paths, unique labels and group-level split leakage; added model manifest checks for runtime/architecture, input/output/preprocessing, weights/training-state metadata; archive member validation rejects traversal and symlinks. This validates metadata only; archive extraction, actual content hashing, signature verification and package import remain outstanding. | IN PROGRESS |
