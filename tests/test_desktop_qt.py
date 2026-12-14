@@ -215,3 +215,68 @@ def test_live_recognition_stage_viewer_never_fabricates_missing_overlays() -> No
     assert "skipped" in page._stage_preview.text().lower()
     assert page._stage_preview.pixmap().isNull()
     page.close()
+
+
+def test_live_recognition_renders_verified_stage_overlay_in_background(monkeypatch) -> None:
+    pytest.importorskip("PySide6")
+    import hashlib
+    import io
+    from uuid import uuid4
+
+    from PIL import Image
+    from PySide6.QtWidgets import QApplication
+
+    from bdalpr.desktop.api_client import LocalApiClient
+    from bdalpr.desktop.live_recognition import create_live_recognition_page
+
+    application = QApplication.instance() or QApplication([])
+    source = Image.new("RGB", (80, 60), "black")
+    encoded = io.BytesIO()
+    source.save(encoded, format="PNG")
+    image_bytes = encoded.getvalue()
+    digest = hashlib.sha256(image_bytes).hexdigest()
+    monkeypatch.setattr(LocalApiClient, "get_asset_content", lambda self, asset_id: image_bytes)
+
+    page = create_live_recognition_page()
+    page._token.setText("t" * 40)
+    page._show_run(
+        {
+            "id": "run-with-visual-evidence",
+            "status": "completed",
+            "stages": [
+                {
+                    "module_key": "plate_detection",
+                    "status": "completed",
+                    "data": {
+                        "visualization": {
+                            "schema_version": 1,
+                            "coordinate_space": "normalized",
+                            "image_asset_id": str(uuid4()),
+                            "image_sha256": digest,
+                            "boxes": [
+                                {
+                                    "label": "plate",
+                                    "x": 0.1,
+                                    "y": 0.1,
+                                    "width": 0.6,
+                                    "height": 0.4,
+                                }
+                            ],
+                            "polygons": [],
+                            "keypoints": [],
+                        }
+                    },
+                }
+            ],
+            "asset": {"relative_path": "desktop/source.png"},
+            "created_at": "2026-12-14T00:00:00Z",
+            "pipeline_version": "test",
+        }
+    )
+    task = page._task
+    assert task is not None
+    assert task.wait(5000)
+    application.processEvents()
+
+    assert not page._stage_preview.pixmap().isNull()
+    page.close()
