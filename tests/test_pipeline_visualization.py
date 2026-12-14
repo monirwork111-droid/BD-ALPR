@@ -39,6 +39,7 @@ def test_visualization_round_trip_and_normalized_overlay_rendering():
     [
         {"coordinate_space": "pixels"},
         {"image_sha256": "not-a-digest"},
+        {"image_asset_id": "asset-not-a-uuid"},
         {"boxes": [{"label": "plate", "x": 0.8, "y": 0.2, "width": 0.5, "height": 0.3}]},
         {"boxes": [{"label": "plate", "x": float("nan"), "y": 0.2, "width": 0.2, "height": 0.2}]},
         {"polygons": [{"label": "outline", "points": [{"x": 0.1, "y": 0.2}]}]},
@@ -128,3 +129,10 @@ def test_overlay_renderer_rejects_image_hash_mismatch():
             visualization,
             image_sha256="b" * 64,
         )
+
+
+def test_visualization_requires_canonical_registered_asset_uuid():
+    value = payload()
+    value["image_asset_id"] = "asset-123"
+    with pytest.raises(VisualizationValidationError, match="UUID"):
+        StageVisualization.from_mapping(value)
