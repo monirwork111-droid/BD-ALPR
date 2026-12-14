@@ -11,7 +11,6 @@ from bdalpr.backend.config import DatabaseConfig
 from bdalpr.backend.database import create_database_engine
 from bdalpr.backend.models import Base
 
-
 config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
