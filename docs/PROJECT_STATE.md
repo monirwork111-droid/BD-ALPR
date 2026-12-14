@@ -36,7 +36,9 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - Transaction-scoped repository functions validate asset metadata/paths and create processing, stage, review and audit records. Repository functions flush but do not commit.
 - BackendService owns commit/rollback boundaries; review decisions and their audit event are written atomically.
 - PostgreSQL 16 CI verifies schema upgrade, table creation, service transactions and downgrade on a disposable database.
-- AssetStore supports bounded streaming writes, SHA-256 calculation, path containment, symlink rejection, no-overwrite atomic publication and safe reads.
+- AssetStore supports bounded streaming writes, SHA-256 calculation, path containment, symlink rejection, no-overwrite atomic publication, safe reads and hash-guarded removal.
+- AssetIngestionService detects JPEG/PNG/GIF/WebP/AVI/MP4 signatures, streams/hash-stores source media, registers metadata through BackendService and commits an asset audit event in the database transaction.
+- On database registration failure, ingestion attempts hash-guarded file cleanup; if cleanup fails or the hash changes, it reports the orphan path/hash for reconciliation.
 - Asset paths reject absolute paths, traversal, NUL/control characters, Windows reserved device names and ambiguous trailing dot/space segments.
 - Requirements, architecture, requirement traceability, security, dashboard and 14-module AI specifications are documented.
 
@@ -44,12 +46,12 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - Native Windows 10/11 client acceptance has not been performed. GUI and standard CI use Windows Server 2022/2025 runners.
 - Native physical Windows 10/11 hardware inventory has not been manually validated; CIM tests use mocked payloads.
 - CUDA, ROCm, Intel and CPU inference framework compatibility remains unverified. Executable discovery confirms only command presence/path.
-- AssetStore is not yet integrated with API upload and database metadata registration in one transactional ingestion workflow. It currently stores files separately from metadata operations.
-- AssetStore is not yet integrated with model/dataset lifecycle, retention or backup/restore.
+- AssetIngestionService is not yet exposed through an authenticated streaming upload endpoint; the current API asset route registers metadata only.
+- Automated orphan reconciliation, full decoder validation and AssetStore integration with model/dataset lifecycle, retention and backup/restore are outstanding.
 - API bearer token provisioning is environment-only; Windows Credential Manager integration and per-user identity/RBAC are outstanding.
 
 ## Not implemented
-- Transactional media ingestion that coordinates streamed file storage, hash verification, metadata registration and cleanup on failure.
+- Authenticated streaming upload API with request-body size enforcement and automated orphan reconciliation.
 - Windows Credential Manager integration, per-user authentication/authorization, RBAC, rate limiting and full read/query API endpoints.
 - Backup/restore, retention and recovery workflows.
 - Local PostgreSQL provisioning/lifecycle management for Windows.
@@ -61,7 +63,7 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - Clean Windows 10/11 x64 acceptance and release artifact verification.
 
 ## Next incomplete milestone
-1. Integrate AssetStore into a transactional ingestion service: stream and hash source media, atomically publish the file, register metadata, and clean up safely if database commit fails.
+1. Expose AssetIngestionService through an authenticated streaming upload route with strict request-body size limits, then add automated orphan reconciliation.
 2. Add persistent API token provisioning through Windows Credential Manager and design per-user identity/authorization.
 3. Implement backup/restore, retention and recovery with preflight validation and explicit approval before overwrite.
 4. Perform native Windows 10/11 x64 acceptance for permissions, settings, logs, diagnostics and API lifecycle.
