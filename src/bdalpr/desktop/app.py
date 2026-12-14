@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import sys
 from collections.abc import Sequence
 
@@ -16,14 +17,21 @@ def main(argv: Sequence[str] | None = None) -> int:
         ) from exc
 
     from bdalpr.desktop.logging_config import configure_logging
+    from bdalpr.desktop.settings import DesktopSettings, SettingsError, load_settings
     from bdalpr.desktop.window import MainWindow
 
     logger = configure_logging()
+    try:
+        settings = load_settings()
+    except SettingsError:
+        logger.exception("Persisted settings are invalid; defaults will be used without overwriting them")
+        settings = DesktopSettings()
+    logger.setLevel(getattr(logging, settings.log_level))
     logger.info("Starting BD-ALPR desktop shell")
     arguments = [sys.argv[0], *(argv if argv is not None else sys.argv[1:])]
     application = QApplication(arguments)
     application.setApplicationName("BD-ALPR")
-    window = MainWindow()
+    window = MainWindow(settings=settings)
     window.show()
     try:
         return application.exec()
