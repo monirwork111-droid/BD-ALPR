@@ -220,3 +220,15 @@
 
 
 - Latest source/test commit for this publisher-trust milestone: `1616435eceb6376741593f9011f8c61896d3b2c4`. Windows CI run 49290276373 and Windows EXE/MSI release run 49290276422 both failed immediately on attempt 1 with all jobs reporting runner_id=0, empty steps and no runner name. Failed jobs were re-run; attempt 2 also failed without runner allocation. Attempt 3 also completed as a runnerless failure with runner_id=0 and empty steps. No test, Ruff, PySide6, PostgreSQL, PyInstaller, EXE or MSI result is established. Do not infer source failure or success from these runnerless job conclusions.
+
+
+## Model license evidence and approval workflow (source committed; CI pending)
+
+- Added a version-scoped model_license_reviews table and Alembic migration 0003_model_license_reviews. Evidence is keyed by exact package ID/version and stores the signed manifest license identifier, license name/HTTPS URL, rights summary, commercial-use/redistribution/attribution declarations, evidence reference and SHA-256, submitter label, review state, reviewer label, rationale and timestamps.
+- Authenticated local API endpoints support evidence submission, review-state retrieval, and approve/reject decisions. Submitted license identifiers must match the signed package manifest. Re-submission resets the state to pending and clears prior review metadata.
+- Review decisions and their audit events are committed in one database transaction. The submitter label cannot approve/reject its own submission; only pending evidence can receive a decision.
+- Model version listing reports license state. Activation is blocked unless the exact target version has approved evidence. Rollback is blocked unless the previous target version has approved evidence. Publisher signature verification and SHA-256 integrity remain separate checks.
+- The Model Hub desktop page now exposes evidence submission and approve/reject actions and displays each version's license state. The UI warns that external evidence content is not downloaded or legally assessed automatically.
+- Important limitation: submitted_by and reviewer_id are caller-supplied labels protected only by the shared local API bearer token. This is not per-user authentication/RBAC and does not prove reviewer identity or legal authority. Do not treat the workflow as a substitute for a qualified legal review.
+- Evidence reference and SHA-256 are recorded declarations; the application does not fetch the external document, verify that hash against document bytes, establish copyright ownership, or infer redistribution rights. A human reviewer must inspect the actual evidence independently.
+- Added API regression coverage for manifest/license-ID matching, submitter self-review rejection, approval gating and activation after approval. Migration coverage includes the new table. These tests have not yet been executed by a GitHub Actions runner.
