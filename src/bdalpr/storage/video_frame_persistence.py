@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import io
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from uuid import UUID
 
@@ -55,6 +55,7 @@ class VideoFramePersistenceService:
         frames: Sequence[SampledVideoFrame],
         *,
         max_total_bytes: int = DEFAULT_MAX_DERIVED_BYTES,
+        sampling_metadata: Mapping[str, int | str] | None = None,
     ) -> tuple[PersistedVideoFrame, ...]:
         if not isinstance(source_asset_id, UUID):
             raise ValueError("source_asset_id must be a UUID.")
@@ -64,6 +65,17 @@ class VideoFramePersistenceService:
             raise ValueError("At least one sampled frame is required.")
         if type(max_total_bytes) is not int or max_total_bytes <= 0:
             raise ValueError("max_total_bytes must be a positive integer.")
+        if sampling_metadata is not None:
+            if not isinstance(sampling_metadata, Mapping):
+                raise ValueError("sampling_metadata must be a mapping.")
+            for key, value in sampling_metadata.items():
+                if not isinstance(key, str) or not key.strip() or len(key) > 64:
+                    raise ValueError("Sampling metadata keys must contain 1–64 characters.")
+                if type(value) is int:
+                    if value <= 0:
+                        raise ValueError("Integer sampling metadata values must be positive.")
+                elif not isinstance(value, str) or not value or len(value) > 128:
+                    raise ValueError("Sampling metadata values must be positive integers or short strings.")
 
         previous_index = -1
         total_bytes = 0
@@ -138,6 +150,7 @@ class VideoFramePersistenceService:
                         "frame_index": frame.frame_index,
                         "timestamp_ms": frame.timestamp_ms,
                         "sha256": frame.sha256,
+                        "sampling": dict(sampling_metadata or {}),
                     },
                 )
             except Exception as original_error:
