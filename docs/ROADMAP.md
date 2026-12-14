@@ -25,7 +25,7 @@ The final scope is the complete integrated product, not only the Windows install
 - [x] Add bounded deterministic AVI/MP4 frame sampling with stable frame indices, timestamps when supplied by the decoder, PNG bytes and SHA-256 (CI verification pending).
 - [x] Add storage-layer persistence for sampled PNG frames with source provenance, content-addressed deduplication, byte limits, retry-safe compensation and recorded sampling configuration/source hash (CI verification pending). 
 - [x] Expose bounded video frame sampling and derived-frame persistence through authenticated API (CI verification pending). 
-- [x] Add desktop AVI/MP4 sampling action, persisted frame metadata table and authenticated hash-verified selected-frame preview (CI verification pending).\n- [ ] Add stage overlays/evidence, reproducible inference job records, stage-artifact references and decoder wall-clock/memory limits.
+- [x] Add desktop AVI/MP4 sampling action, persisted frame metadata table and authenticated hash-verified selected-frame preview (CI verification pending).\n- [x] Enforce a cumulative encoded-PNG output-byte budget during frame sampling (256 MiB default; CI verification pending).\n- [ ] Add stage overlays/evidence, reproducible inference job records, stage-artifact references and decoder wall-clock/codec-internal memory limits.
 
 ## Phase 3 — Data, dataset and model lifecycle
 - [x] Add dataset/model manifest validation contracts, group-level split-leakage checks and deterministic group split assignment.
