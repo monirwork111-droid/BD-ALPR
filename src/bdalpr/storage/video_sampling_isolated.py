@@ -170,7 +170,13 @@ def _run_worker(
                 "Could not apply the Windows decoder memory limit; decoding was blocked."
             ) from exc
         if message is not None:
-            parent_connection.send(message)
+            try:
+                parent_connection.send(message)
+            except (BrokenPipeError, EOFError, OSError) as exc:
+                process.join(timeout=1)
+                raise MediaDecoderWorkerError(
+                    "Video decoder process could not receive its bounded input."
+                ) from exc
         remaining = max(0.0, deadline - time.monotonic())
         if not parent_connection.poll(remaining):
             process.terminate()
