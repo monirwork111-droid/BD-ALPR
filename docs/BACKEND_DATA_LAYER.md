@@ -42,7 +42,9 @@ Engine policy currently uses:
 - The service binds to loopback only. Do not change this to a public/LAN bind without authentication, authorization, TLS and an explicit security review.
 - The service does not create databases, install PostgreSQL, create Windows services, run migrations or modify firewall rules.
 - Readiness proves only that a configured database answers `SELECT 1`; it does not prove that the application schema is migrated or usable.
-- The initial tests validate URL policy, engine options, health behavior and SQL execution using an in-memory SQLite test engine. They do not certify a live PostgreSQL server connection. A real PostgreSQL integration job is still required.
+- Windows CI validates URL policy, engine options and health behavior. Run 49193741543 also passed a dedicated PostgreSQL 16 service integration test (1/1) using the real psycopg 3 driver and `SELECT 1`.
+- The PostgreSQL integration job is infrastructure testing only; it does not make Linux a supported application delivery target.
+- The live test certifies basic connectivity only. It does not verify application schema, migrations, transaction workflows, backups or production database provisioning.
 
 ## Next data-layer work
 
