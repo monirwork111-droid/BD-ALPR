@@ -4,7 +4,7 @@
 
 `bdalpr.storage.AssetStore` stores immutable source media on disk. PostgreSQL stores metadata and a relative storage reference; binary content remains outside the database.
 
-`AssetIngestionService` coordinates AssetStore with `BackendService.register_asset` as a filesystem/database saga. The authenticated API does not yet expose an upload endpoint; `POST /api/v1/assets` currently registers metadata only.
+`AssetIngestionService` coordinates AssetStore with `BackendService.register_asset` as a filesystem/database saga. The authenticated raw-body endpoint `POST /api/v1/assets/upload?relative_path=...` exposes this workflow. `POST /api/v1/assets` remains a metadata-only endpoint.
 
 ## AssetStore behavior
 
@@ -42,7 +42,7 @@ Use `AssetIngestionService(AssetStore(Path(<application data root> / "assets")),
 - Signature detection is not full media decoding or malware scanning. Corrupt/polyglot media and decompression bombs require further validation before production.
 - The ingestion service is not yet exposed through an authenticated streaming upload API. The current API asset route registers metadata only.
 - Automated orphan reconciliation, retention, deletion approvals, model/dataset package storage and encrypted backup/restore remain outstanding.
-- Run 49199240440 passed 120 tests, 2 optional skips and Ruff on Windows Server 2022/2025; AssetStore/ingestion tests passed. PostgreSQL 16 integration and PySide6 GUI smoke passed.
+- Run 49199795441 passed 124 tests, 2 optional skips and Ruff on Windows Server 2022/2025; AssetStore/ingestion/upload tests passed. PostgreSQL 16 integration and PySide6 GUI smoke passed.
 - Native Windows 10/11 filesystem acceptance remains outstanding.
 
 ## Tests
