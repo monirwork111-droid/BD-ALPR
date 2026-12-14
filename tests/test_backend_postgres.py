@@ -17,7 +17,6 @@ from bdalpr.backend.models import (
 )
 from bdalpr.backend.services import BackendService
 
-
 _APPLICATION_TABLES = {
     "media_assets",
     "processing_runs",
