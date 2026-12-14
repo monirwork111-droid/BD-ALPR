@@ -5,10 +5,11 @@ from bdalpr.desktop.window import MainWindow
 
 def test_qt_desktop_window_creates_navigation_and_honest_placeholders(tmp_path) -> None:
     pytest.importorskip("PySide6")
-    from PySide6.QtWidgets import QApplication, QLabel, QTabWidget
+    from PySide6.QtWidgets import QApplication, QComboBox, QLabel, QPushButton, QTabWidget
 
     from bdalpr.desktop.logging_config import configure_logging
     from bdalpr.desktop.paths import AppPaths
+    from bdalpr.desktop.settings import load_settings
 
     root = tmp_path / "BD-ALPR"
     app_paths = AppPaths(
@@ -41,6 +42,20 @@ def test_qt_desktop_window_creates_navigation_and_honest_placeholders(tmp_path) 
     labels = [label.text() for label in window.findChildren(QLabel)]
     assert any("AI pipeline status: NOT IMPLEMENTED" in label for label in labels)
     assert "no camera or image is processed" in window.statusBar().currentMessage().lower()
+
+    settings_combos = window.findChildren(QComboBox)
+    assert len(settings_combos) == 2
+    settings_combos[0].setCurrentText("dark")
+    settings_combos[1].setCurrentText("WARNING")
+    save_button = next(
+        button
+        for button in window.findChildren(QPushButton)
+        if button.text() == "Save settings"
+    )
+    save_button.click()
+    assert load_settings(app_paths).theme == "dark"
+    assert load_settings(app_paths).log_level == "WARNING"
+    assert "saved successfully" in window.findChildren(QLabel)[-1].text().lower()
 
     window.close()
     application.processEvents()
