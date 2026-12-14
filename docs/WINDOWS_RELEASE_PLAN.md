@@ -6,8 +6,8 @@ The first active milestone is to package the currently implemented PySide6 deskt
 1. Build a standalone x64 application payload with PyInstaller.
 2. Build a setup EXE with Inno Setup 6.
 3. Build an MSI with WiX Toolset 4 from the same application payload.
-4. Test startup, install, repair where supported, upgrade behavior, uninstall and checksums in Windows CI.
-5. Perform clean Windows 10 and Windows 11 x64 acceptance and document evidence.
+4. Verified in run 49207416409: startup, EXE install/launch/uninstall, MSI install/repair/launch/uninstall, checksum generation and artifact upload passed on Windows Server 2022. Separate upgrade behavior tests remain to be added.
+5. Perform clean Windows 10 and Windows 11 x64 acceptance and document evidence (pending).
 
 ## Full BD-ALPR product sequence after packaging
 1. Backend and local data layer, safe database migrations, media/model storage, backup/restore and recovery.
