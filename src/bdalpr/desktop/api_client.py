@@ -127,6 +127,29 @@ class LocalApiClient:
             raise LocalApiError("The upload endpoint returned no registered asset ID.")
         return result
 
+    def get_asset_content(self, asset_id: str) -> bytes:
+        """Fetch a registered image asset through the authenticated loopback API."""
+        try:
+            response = httpx.get(
+                f"{self.base_url}/api/v1/assets/{quote(asset_id, safe='')}/content",
+                headers=self._headers,
+                timeout=self.timeout_seconds,
+                trust_env=False,
+            )
+        except httpx.HTTPError as exc:
+            raise LocalApiError(f"Cannot retrieve the local image asset: {exc}") from exc
+        if response.is_error:
+            try:
+                detail = response.json().get("detail", response.text)
+            except (ValueError, AttributeError):
+                detail = response.text
+            raise LocalApiError(
+                f"Image preview failed (HTTP {response.status_code}): {detail}"
+            )
+        if not response.headers.get("content-type", "").lower().startswith("image/"):
+            raise LocalApiError("The asset preview endpoint did not return an image.")
+        return response.content
+
     def sample_video_frames(
         self,
         asset_id: str,
