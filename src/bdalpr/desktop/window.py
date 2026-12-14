@@ -6,6 +6,7 @@ import logging
 
 from bdalpr.desktop.diagnostics import create_diagnostics_worker
 from bdalpr.desktop.health import DesktopHealthSnapshot, get_desktop_health_snapshot
+from bdalpr.desktop.live_recognition import create_live_recognition_page
 from bdalpr.desktop.paths import AppPaths, get_app_paths
 from bdalpr.desktop.settings import DesktopSettings, SettingsError, save_settings
 from bdalpr.environment.windows_prerequisites import WindowsPrerequisiteInventory
@@ -127,8 +128,10 @@ class MainWindow:
                 pipeline_layout.addWidget(self._pipeline_table)
                 self._tabs.addTab(pipeline_page, "AI Pipeline")
 
+                live_page = create_live_recognition_page()
+                self._tabs.addTab(live_page, "Live Recognition")
+
                 placeholders = (
-                    ("Live Recognition", "Image/video capture and ALPR processing are not implemented in this build."),
                     ("Training", "Training jobs, datasets and checkpoints are not implemented in this build."),
                     ("Human Review", "Review queues and verified corrections are not implemented in this build."),
                     ("Model & Dataset Hub", "Model and dataset import, validation and versioning are not implemented in this build."),
