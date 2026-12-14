@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import re
-from decimal import Decimal
 from collections.abc import Mapping, Sequence
+from decimal import Decimal
 from pathlib import PureWindowsPath
 from typing import Any
 from uuid import UUID
@@ -37,14 +37,6 @@ class RecordNotFoundError(RepositoryError):
     """Raised when a referenced database record does not exist."""
 
 
-_PROCESSING_STATUSES = {
-    "queued",
-    "running",
-    "completed",
-    "failed",
-    "review_required",
-    "cancelled",
-}
 _STAGE_STATUSES = {
     "pending",
     "running",
