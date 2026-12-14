@@ -12,6 +12,13 @@ from collections.abc import Collection
 from dataclasses import dataclass
 from enum import StrEnum
 
+from bdalpr.alpr.validation.catalogues import (
+    CATALOGUE_VERSION,
+    REGISTRATION_AREAS_2022,
+    REGISTRATION_AREA_ALIASES_2022,
+    VEHICLE_CLASS_CODES_2022,
+)
+
 
 _BANGLA_TO_ASCII = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
 _ASCII_TO_BANGLA = str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯")
@@ -46,6 +53,7 @@ class BangladeshPlateValidator:
         known_areas: Collection[str] | None = None,
         known_class_codes: Collection[str] | None = None,
         allow_ascii_legacy_class: bool = True,
+        area_aliases: dict[str, str] | None = None,
     ) -> None:
         self._known_areas = (
             frozenset(_normalize_text(value) for value in known_areas)
@@ -58,6 +66,10 @@ class BangladeshPlateValidator:
             else None
         )
         self._allow_ascii_legacy_class = allow_ascii_legacy_class
+        self._area_aliases = {
+            _normalize_text(alias): _normalize_text(canonical)
+            for alias, canonical in (area_aliases or {}).items()
+        }
 
     def validate(self, first_line: str, second_line: str) -> PlateValidationResult:
         """Validate area-class on line one and two-digit-series/four-digit-serial on line two."""
@@ -69,6 +81,7 @@ class BangladeshPlateValidator:
         if "-" not in first:
             return _review_result("first line does not contain the area/class separator.")
         area, class_code = (part.strip() for part in first.rsplit("-", 1))
+        area = self._area_aliases.get(area, area)
         if not area or not class_code:
             return _review_result("registration area or vehicle class is missing.")
 
@@ -99,6 +112,8 @@ class BangladeshPlateValidator:
             warnings.append("western_serial_digits")
         if not 1 <= int(series_ascii) <= 99:
             return _rejected_result("series number must be between 01 and 99.")
+        if 1 <= int(series_ascii) <= 10:
+            warnings.append("reserved_legacy_replacement_series")
         if not 1 <= int(serial_ascii) <= 9999:
             return _rejected_result("vehicle serial must be between 0001 and 9999.")
 
@@ -188,3 +203,13 @@ def _digit_script_warnings(value: str, field: str) -> tuple[str, ...]:
     if ascii_digits:
         return (f"western_{field}_digits",)
     return ()
+
+
+
+def build_official_2022_validator() -> BangladeshPlateValidator:
+    """Create a validator using the Sixth/Seventh Schedule 2022 catalogues."""
+    return BangladeshPlateValidator(
+        known_areas=REGISTRATION_AREAS_2022,
+        known_class_codes=VEHICLE_CLASS_CODES_2022,
+        area_aliases=REGISTRATION_AREA_ALIASES_2022,
+    )
