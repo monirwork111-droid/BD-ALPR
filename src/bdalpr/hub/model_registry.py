@@ -1,7 +1,8 @@
 """Local immutable model-version registry with atomic activation and rollback.
 
-This registry stores verified package bytes and an activation pointer. It does
-not execute models, approve licenses, or authenticate package publishers.
+This registry stores verified package bytes and an activation pointer. When
+configured with a trust store, it requires Ed25519 signatures on install, list,
+activation and rollback. It does not execute models or approve legal licenses.
 """
 
 from __future__ import annotations
@@ -107,7 +108,7 @@ class ModelRegistry:
                 ):
                     raise ModelRegistryError("Copied model package identity or hashes differ from the source.")
                 os.replace(staged, destination)
-            except (OSError, ModelPackageError) as exc:
+            except (OSError, ModelPackageError, PublisherSignatureError) as exc:
                 raise ModelRegistryError(f"Model package installation failed: {exc}") from exc
             finally:
                 shutil.rmtree(temporary, ignore_errors=True)
