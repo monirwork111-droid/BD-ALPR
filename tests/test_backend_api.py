@@ -863,7 +863,7 @@ def test_authenticated_video_frame_sampling_persists_derived_assets(
         assert source.read() == video_bytes
         return (frame,)
 
-    monkeypatch.setattr(api_module, "sample_video_frames", fake_sampler)
+    monkeypatch.setattr(api_module, "sample_video_frames_isolated", fake_sampler)
     app = create_app(backend_service=service, api_token=API_TOKEN, asset_store=store)
     try:
         response = request_response(

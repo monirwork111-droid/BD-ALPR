@@ -240,3 +240,11 @@
 
 - The retried attempts for runs `49306247982` (Windows CI) and `49306247916` (EXE/MSI release) have now completed as failures. All five CI jobs and the installer job again report `steps=null` and `logs_url=null`; direct log retrieval returned GitHub `BlobNotFound`.
 - These are runner/log availability failures with no executable test/build evidence. Source correctness and installer results remain unknown; do not classify them as code failures or passes.
+
+
+## Isolated video sampling timeout (source committed; CI pending)
+
+- Added a spawned decoder worker for authenticated AVI/MP4 frame sampling. The API parent snapshots at most 512 MiB of source bytes, starts an independent process, and enforces a 20-second default wall-clock deadline.
+- If the worker does not respond before the deadline, the parent terminates it and escalates to kill; the source stream position is restored. Worker exceptions are returned as bounded error metadata and mapped to safe API responses.
+- Added worker success, timeout termination and input-byte-limit regression tests. Existing direct sampler tests continue to exercise deterministic frame bounds and cleanup.
+- This protects the frame-sampling API path only. Initial upload inspection (`_inspect_video`) still decodes its first frame in-process; hard Windows Job Object memory limits, process-tree containment and current-source CI verification remain outstanding.

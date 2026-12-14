@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-14 — isolated video sampling timeout
+- Added a spawned worker process for authenticated video frame sampling, bounded source input to 512 MiB and enforced a 20-second parent-side wall-clock timeout with terminate/kill escalation. Added worker lifecycle and input-limit tests. Upload-time first-frame inspection and hard process-memory limits remain outstanding; CI verification is pending.
+
 ## 2026-12-14 — CI retry outcome
 
 - The retries of Windows CI run 49306247982 and Windows EXE/MSI release run 49306247916 again completed without runner steps or downloadable logs; job-log retrieval returned BlobNotFound. Test and installer outcomes remain unknown, not passes or confirmed source failures.
