@@ -141,7 +141,12 @@ def sample_video_frames(
                     "Sampled video frames exceed the configured output-byte limit."
                 )
             output = _BoundedBytesIO(remaining_bytes)
-            image.save(output, format="PNG", optimize=False)
+            try:
+                image.save(output, format="PNG", optimize=False)
+            finally:
+                # PyAV returns a Pillow image; release its pixel buffer before
+                # decoding the next frame, including when PNG encoding fails.
+                image.close()
             payload = output.getvalue()
             if not payload:
                 raise UnsupportedMediaTypeError("Video frame encoder returned empty content.")
