@@ -19,7 +19,6 @@ from bdalpr.storage.ingestion import (
 )
 
 
-
 def make_image_bytes(image_format: str, size: tuple[int, int] = (128, 72)) -> bytes:
     buffer = io.BytesIO()
     Image.new("RGB", size, color=(24, 48, 72)).save(buffer, format=image_format)
