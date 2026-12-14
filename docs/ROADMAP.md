@@ -18,7 +18,8 @@ The final scope is the complete integrated product, not only the Windows install
 - [ ] Pass new pipeline tests in Windows CI.
 - [x] Add transactional persistence for complete 14-stage reports, per-stage structured data/metrics and explicit not_implemented states; add authenticated run-history and run-detail API endpoints (CI verification pending).
 - [x] Expose the 14-module catalogue through authenticated API and an initial desktop AI Pipeline page with View details (CI verification pending).
-- [ ] Connect the actual PipelineRunner to queued processing runs and the report-persistence service; execute model-backed jobs through the API.
+- [x] Add an authenticated execution endpoint that invokes the actual dependency-aware PipelineRunner and persists all 14 honest stage results; CI verification pending.
+- [ ] Register trained model handlers and execute model-backed inference jobs through the API.
 - [ ] Connect the desktop Live Recognition page to media upload, pipeline execution and persisted run history.
 - [ ] Add validated media decoding and reproducible inference job records.
 
