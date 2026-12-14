@@ -1,39 +1,234 @@
 import asyncio
+from uuid import uuid4
 
 import httpx
+from sqlalchemy import create_engine, func, select
+from sqlalchemy.orm import Session
 
 from bdalpr.backend.api import create_app
+from bdalpr.backend.database import create_session_factory
+from bdalpr.backend.models import (
+    AuditEvent,
+    Base,
+    MediaAsset,
+    ProcessingRun,
+    ReviewDecision,
+    StageExecution,
+)
+from bdalpr.backend.services import BackendService
 
 
-def get_response(app, path: str) -> httpx.Response:
+def request_response(
+    app,
+    path: str,
+    *,
+    method: str = "GET",
+    payload: dict | None = None,
+) -> httpx.Response:
     async def request():
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
-            return await client.get(path)
+            return await client.request(method, path, json=payload)
 
     return asyncio.run(request())
 
 
+def create_test_backend():
+    engine = create_engine("sqlite+pysqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    service = BackendService(create_session_factory(engine))
+    return engine, service
+
+
 def test_liveness_does_not_require_database() -> None:
-    response = get_response(create_app(database_probe=lambda: False), "/health/live")
+    response = request_response(
+        create_app(database_probe=lambda: False),
+        "/health/live",
+    )
     assert response.status_code == 200
     assert response.json() == {"status": "ok", "service": "bd-alpr"}
 
 
 def test_readiness_reports_database_available() -> None:
-    response = get_response(create_app(database_probe=lambda: True), "/health/ready")
+    response = request_response(
+        create_app(database_probe=lambda: True),
+        "/health/ready",
+    )
     assert response.status_code == 200
     assert response.json() == {"status": "ready", "database": "connected"}
 
 
 def test_readiness_fails_closed_without_database() -> None:
-    response = get_response(create_app(database_probe=lambda: False), "/health/ready")
+    response = request_response(
+        create_app(database_probe=lambda: False),
+        "/health/ready",
+    )
     assert response.status_code == 503
     assert response.json()["detail"] == "Database is not configured or is unavailable."
 
 
 def test_default_readiness_does_not_assume_database_credentials(monkeypatch) -> None:
     monkeypatch.delenv("BDALPR_DATABASE_URL", raising=False)
-    response = get_response(create_app(), "/health/ready")
+    response = request_response(create_app(), "/health/ready")
     assert response.status_code == 503
     assert "database" in response.json()["detail"].lower()
+
+
+def test_default_workflow_routes_fail_closed_without_database(monkeypatch) -> None:
+    monkeypatch.delenv("BDALPR_DATABASE_URL", raising=False)
+    response = request_response(
+        create_app(),
+        "/api/v1/assets",
+        method="POST",
+        payload={
+            "sha256": "a" * 64,
+            "relative_path": "input/a.jpg",
+            "media_type": "image/jpeg",
+            "size_bytes": 10,
+        },
+    )
+    assert response.status_code == 503
+
+
+def test_api_runs_asset_stage_review_and_audit_workflow() -> None:
+    engine, service = create_test_backend()
+    app = create_app(database_probe=lambda: True, backend_service=service)
+    try:
+        asset_response = request_response(
+            app,
+            "/api/v1/assets",
+            method="POST",
+            payload={
+                "sha256": "b" * 64,
+                "relative_path": "incoming/source-b.jpg",
+                "media_type": "image/jpeg",
+                "size_bytes": 2048,
+                "width": 1920,
+                "height": 1080,
+                "metadata": {"camera": "gate-01"},
+            },
+        )
+        assert asset_response.status_code == 201
+        asset = asset_response.json()
+        assert asset["sha256"] == "b" * 64
+
+        run_response = request_response(
+            app,
+            "/api/v1/runs",
+            method="POST",
+            payload={
+                "asset_id": asset["id"],
+                "pipeline_version": "test-pipeline",
+            },
+        )
+        assert run_response.status_code == 201
+        run = run_response.json()
+        assert run["status"] == "queued"
+
+        stage_response = request_response(
+            app,
+            f"/api/v1/runs/{run['id']}/stages",
+            method="POST",
+            payload={
+                "stage_index": 0,
+                "module_key": "plate_detection",
+                "status": "completed",
+                "confidence": 0.96,
+                "quality": 0.91,
+                "processing_ms": 22,
+            },
+        )
+        assert stage_response.status_code == 201
+        assert stage_response.json()["confidence"] == 0.96
+
+        review_response = request_response(
+            app,
+            f"/api/v1/runs/{run['id']}/reviews",
+            method="POST",
+            payload={
+                "decision": "correct",
+                "reviewer_id": "operator-01",
+                "corrected_plate": "ঢাকা মেট্রো-গ ১২৩৪",
+            },
+        )
+        assert review_response.status_code == 201
+        assert review_response.json()["decision"] == "correct"
+
+        audit_response = request_response(
+            app,
+            "/api/v1/audit-events",
+            method="POST",
+            payload={
+                "actor_id": "operator-01",
+                "action": "review.corrected",
+                "target_type": "processing_run",
+                "target_id": run["id"],
+            },
+        )
+        assert audit_response.status_code == 201
+
+        with Session(engine) as session:
+            assert session.scalar(select(func.count()).select_from(MediaAsset)) == 1
+            assert session.scalar(select(func.count()).select_from(ProcessingRun)) == 1
+            assert session.scalar(select(func.count()).select_from(StageExecution)) == 1
+            assert session.scalar(select(func.count()).select_from(ReviewDecision)) == 1
+            assert session.scalar(select(func.count()).select_from(AuditEvent)) == 1
+    finally:
+        engine.dispose()
+
+
+def test_api_maps_conflict_missing_records_and_validation_errors() -> None:
+    engine, service = create_test_backend()
+    app = create_app(backend_service=service)
+    try:
+        first = request_response(
+            app,
+            "/api/v1/assets",
+            method="POST",
+            payload={
+                "sha256": "c" * 64,
+                "relative_path": "incoming/first.jpg",
+                "media_type": "image/jpeg",
+                "size_bytes": 1,
+            },
+        )
+        assert first.status_code == 201
+
+        conflict = request_response(
+            app,
+            "/api/v1/assets",
+            method="POST",
+            payload={
+                "sha256": "c" * 64,
+                "relative_path": "incoming/second.jpg",
+                "media_type": "image/jpeg",
+                "size_bytes": 1,
+            },
+        )
+        assert conflict.status_code == 409
+
+        missing_run = request_response(
+            app,
+            f"/api/v1/runs/{uuid4()}/reviews",
+            method="POST",
+            payload={"decision": "approve", "reviewer_id": "operator-01"},
+        )
+        assert missing_run.status_code == 404
+
+        invalid = request_response(
+            app,
+            "/api/v1/assets",
+            method="POST",
+            payload={
+                "sha256": "d" * 64,
+                "relative_path": "../outside.jpg",
+                "media_type": "image/jpeg",
+                "size_bytes": 1,
+                "unknown": "rejected",
+            },
+        )
+        assert invalid.status_code == 422
+        with Session(engine) as session:
+            assert session.scalar(select(func.count()).select_from(MediaAsset)) == 1
+    finally:
+        engine.dispose()
