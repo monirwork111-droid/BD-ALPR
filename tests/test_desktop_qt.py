@@ -3,13 +3,21 @@ import pytest
 from bdalpr.desktop.window import MainWindow
 
 
-def test_qt_desktop_window_creates_navigation_and_honest_placeholders(tmp_path) -> None:
+def test_qt_desktop_window_creates_navigation_and_honest_placeholders(tmp_path, monkeypatch) -> None:
     pytest.importorskip("PySide6")
+    from PySide6.QtTest import QSignalSpy, QTest
     from PySide6.QtWidgets import QApplication, QComboBox, QLabel, QPushButton, QTabWidget
 
+    from bdalpr.desktop import diagnostics
     from bdalpr.desktop.logging_config import configure_logging
     from bdalpr.desktop.paths import AppPaths
     from bdalpr.desktop.settings import load_settings
+    from bdalpr.environment.windows_prerequisites import (
+        PortListener,
+        RuntimeCommand,
+        WindowsPrerequisiteInventory,
+        WindowsService,
+    )
 
     root = tmp_path / "BD-ALPR"
     app_paths = AppPaths(
@@ -23,6 +31,12 @@ def test_qt_desktop_window_creates_navigation_and_honest_placeholders(tmp_path) 
         backups=root / "backups",
     )
     logger = configure_logging(app_paths)
+    inventory = WindowsPrerequisiteInventory(
+        runtimes=(RuntimeCommand("python", "C:/Python/python.exe"),),
+        services=(WindowsService("postgresql", "PostgreSQL", "Running", "Auto"),),
+        listeners=(PortListener("127.0.0.1", 5432, 1234, "postgres"),),
+    )
+    monkeypatch.setattr(diagnostics, "get_windows_prerequisites", lambda: inventory)
     application = QApplication.instance() or QApplication([])
     window = MainWindow(paths=app_paths)
     tabs = window.findChild(QTabWidget)
@@ -59,6 +73,23 @@ def test_qt_desktop_window_creates_navigation_and_honest_placeholders(tmp_path) 
         "saved successfully" in label.text().lower()
         for label in window.findChildren(QLabel)
     )
+
+    diagnostics_button = next(
+        button
+        for button in window.findChildren(QPushButton)
+        if button.text() == "Run read-only diagnostics"
+    )
+    diagnostics_button.click()
+    worker = window._diagnostics_worker
+    assert worker is not None
+    completed = QSignalSpy(worker.completed)
+    QTest.qWait(50)
+    assert completed.wait(3000)
+    assert worker.wait(3000)
+    application.processEvents()
+    assert "python" in window._diagnostics_output.toPlainText().lower()
+    assert "postgresql" in window._diagnostics_output.toPlainText().lower()
+    assert "127.0.0.1:5432" in window._diagnostics_output.toPlainText()
 
     window.close()
     application.processEvents()
