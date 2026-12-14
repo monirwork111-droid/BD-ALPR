@@ -1,7 +1,7 @@
 # Changelog
 
 ## 2026-12-14 — isolated video sampling timeout
-- Added a spawned worker process for authenticated video frame sampling, bounded source input to 512 MiB and enforced a 20-second parent-side wall-clock timeout with terminate/kill escalation. Added worker lifecycle and input-limit tests. Upload-time first-frame inspection and hard process-memory limits remain outstanding; CI verification is pending.
+- Added a spawned worker process for authenticated video frame sampling, bounded source input to 512 MiB and enforced a 20-second parent-side wall-clock timeout with terminate/kill escalation. On Windows, the worker is assigned to a kill-on-close Job Object with a 2 GiB per-process memory ceiling; failure to apply the limit blocks decoding. Added worker lifecycle, timeout, input-limit and Windows Job Object tests. Upload-time first-frame inspection remains in-process; CI verification is pending.
 
 ## 2026-12-14 — CI retry outcome
 
