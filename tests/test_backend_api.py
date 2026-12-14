@@ -130,7 +130,7 @@ def test_api_runs_asset_stage_review_and_audit_workflow() -> None:
                 "metadata": {"camera": "gate-01"},
             },
         )
-        assert asset_response.status_code == 201
+        assert asset_response.status_code == 201, asset_response.json()
         asset = asset_response.json()
         assert asset["sha256"] == "b" * 64
 
