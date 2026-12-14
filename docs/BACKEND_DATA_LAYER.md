@@ -26,10 +26,11 @@ Workflow endpoints:
 - `POST /api/v1/runs/{run_id}/reviews`: record a human review decision and its audit event atomically.
 - `POST /api/v1/audit-events`: append an audit event.
 - `GET /api/v1/assets/reconciliation?limit=100`: compare stored files and database metadata; read-only and does not delete or modify data.
+- `POST /api/v1/assets/reconciliation/cleanup`: explicitly approved, hash-guarded orphan deletion with approval/completion/failure audit events.
 
 All `/api/v1/*` routes require an `Authorization: Bearer <token>` header. The token is read from `BDALPR_API_TOKEN`, must be at least 32 characters, and is compared using a constant-time check. Missing token configuration fails closed with HTTP 503; missing or invalid bearer tokens receive HTTP 401. The upload endpoint checks both `Content-Length` (when present) and the actual streamed byte count against `max_upload_bytes` (2 GiB by default). It spools through an 8 MiB in-memory threshold to a temporary file, then invokes the ingestion saga off the event loop. Client-supplied MIME type and dimensions are not accepted as verified metadata.
 
-Generate a development token with `bdalpr.backend.auth.generate_api_token()`. Provision it through a secure environment mechanism; the API does not write it to settings or logs. Windows Credential Manager integration and persistent secret provisioning are not implemented. The current token authenticates the local application process, not individual human users. Audit records currently use a fixed `local-user` actor; per-user identity and authorization remain future work.
+The API resolves `BDALPR_API_TOKEN` when configured; otherwise on Windows it creates/reuses a token in the current user's Windows Credential Manager. The API does not write it to settings or logs. Tests can inject an `ApiTokenStore`. On non-Windows hosts without an environment token, write routes fail closed. The token authenticates the local application process, not individual human users. Audit records currently use a fixed `local-user` actor; per-user identity and authorization remain future work.
 
 ## Database connection
 
@@ -41,7 +42,7 @@ Example shape only (do not commit real credentials):
 postgresql+psycopg://<user>:<password>@127.0.0.1:5432/bdalpr
 ```
 
-The URL is not written to settings or logs; its password is hidden in safe diagnostic representations. Production credential provisioning through Windows Credential Manager or another approved secret store is not implemented. Do not place real credentials in Git, documentation or shell history.
+The URL is not written to settings or logs; its password is hidden in safe diagnostic representations. Windows Credential Manager is the Windows fallback; non-Windows deployments must provision `BDALPR_API_TOKEN` through an approved secret store. Do not place real credentials in Git, documentation or shell history.
 
 Engine policy:
 - Connection pre-ping.
@@ -108,7 +109,7 @@ The service-level `AssetIngestionService` connects AssetStore with BackendServic
 - SHA-256 or size mismatches.
 - Temporary files, unsafe paths and scan errors.
 
-The report is diagnostic only. The authenticated `GET /api/v1/assets/reconciliation?limit=100` endpoint exposes the report; `limit` is bounded from 1 to 500. No automatic deletion or repair is performed. Scheduled scans and an explicit-approval cleanup workflow remain outstanding.
+The authenticated `GET /api/v1/assets/reconciliation?limit=100` endpoint exposes the report; `limit` is bounded from 1 to 500. Deletion is separate: `POST /api/v1/assets/reconciliation/cleanup` requires `approved: true`, a reason, a currently unregistered relative path and the expected SHA-256. It rechecks the file hash, records approval before deletion and records completion/failure afterward. No scheduled or automatic deletion is performed. A process-wide lock serializes registration and cleanup in the single local API process; multi-process API hosting is not supported.
 
 ## Verification evidence
 
@@ -130,7 +131,7 @@ Workflow: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49200301363
 - PostgreSQL CI is infrastructure testing only; it does not make Linux a supported application delivery target.
 
 Next:
-1. Add scheduled reconciliation, explicit-approval hash-guarded orphan cleanup and full media decoder validation.
-2. Add Windows Credential Manager provisioning and per-user identity/authorization.
+1. Add scheduled reconciliation, trusted image/video decoder validation and per-camera quotas; explicit-approval cleanup is implemented.
+2. Design per-user identity/authorization, RBAC and rate limiting; Windows Credential Manager token fallback is implemented.
 3. Add managed model/dataset storage, retention and encrypted backup/restore with preflight checks.
 4. Decide and test the Windows local PostgreSQL provisioning/lifecycle model before packaging it in EXE/MSI.
