@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import Any, TypeVar
+from typing import BinaryIO
 from uuid import UUID
 
 from sqlalchemy.orm import Session, sessionmaker
@@ -20,6 +21,7 @@ from bdalpr.backend.repositories import create_processing_run as create_processi
 from bdalpr.backend.repositories import record_review_decision as record_review_decision_record
 from bdalpr.backend.repositories import record_stage_execution as record_stage_execution_record
 from bdalpr.backend.repositories import register_asset as register_asset_record
+from bdalpr.storage.asset_store import DEFAULT_MAX_ASSET_BYTES, AssetStore
 
 Result = TypeVar("Result")
 
@@ -61,6 +63,64 @@ class BackendService:
             duration_ms=duration_ms,
             metadata=metadata,
         )
+
+    def ingest_asset(
+        self,
+        *,
+        asset_store: AssetStore,
+        source: BinaryIO | Iterable[bytes],
+        relative_path: str,
+        media_type: str,
+        width: int | None = None,
+        height: int | None = None,
+        duration_ms: int | None = None,
+        metadata: Mapping[str, Any] | None = None,
+        max_bytes: int = DEFAULT_MAX_ASSET_BYTES,
+    ) -> tuple[MediaAsset, AuditEvent]:
+        """Publish source bytes and register metadata, compensating if DB work fails."""
+        stored = asset_store.store_stream(relative_path, source, max_bytes=max_bytes)
+
+        def operation(session: Session) -> tuple[MediaAsset, AuditEvent]:
+            asset = register_asset_record(
+                session,
+                sha256=stored.sha256,
+                relative_path=stored.relative_path,
+                media_type=media_type,
+                size_bytes=stored.size_bytes,
+                width=width,
+                height=height,
+                duration_ms=duration_ms,
+                metadata=metadata,
+            )
+            audit = append_audit_event_record(
+                session,
+                actor_id="local-user",
+                action="asset.ingested",
+                target_type="media_asset",
+                target_id=str(asset.id),
+                details={"sha256": stored.sha256, "size_bytes": stored.size_bytes},
+            )
+            return asset, audit
+
+        try:
+            return self._execute(operation)
+        except Exception as original_error:
+            try:
+                removed = asset_store.remove_if_matches(
+                    stored.relative_path,
+                    stored.sha256,
+                )
+            except Exception as cleanup_error:
+                raise RuntimeError(
+                    "Database registration failed and the stored file could not be cleaned up; "
+                    "manual orphan reconciliation is required."
+                ) from cleanup_error
+            if not removed:
+                raise RuntimeError(
+                    "Database registration failed and the stored file did not match the "
+                    "expected cleanup hash; manual reconciliation is required."
+                ) from original_error
+            raise
 
     def create_processing_run(
         self,
