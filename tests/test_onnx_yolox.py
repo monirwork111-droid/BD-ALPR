@@ -1,0 +1,229 @@
+"""Tests for the real ONNX Runtime YOLOX adapter using a deterministic fake runtime."""
+
+from __future__ import annotations
+
+from io import BytesIO
+from pathlib import Path
+
+import numpy as np
+import pytest
+from PIL import Image
+
+from bdalpr.alpr.detection.onnx_yolox import OnnxRuntimeYoloXPredictor
+from bdalpr.alpr.detection.vehicle_detection import VehicleDetectionError
+from bdalpr.hub.manifest import ModelPackageManifest, PackageFormat
+
+
+class FakeNode:
+    def __init__(self, name):
+        self.name = name
+
+
+class FakeSessionOptions:
+    def __init__(self):
+        self.intra_op_num_threads = 0
+        self.inter_op_num_threads = 0
+        self.log_severity_level = 0
+
+
+class FakeSession:
+    def __init__(self, output, providers, *, fail_init=False, fail_run=False):
+        if fail_init:
+            raise RuntimeError("CUDA initialization failed")
+        self.output = output
+        self.providers = providers
+        self.fail_run = fail_run
+        self.last_tensor = None
+
+    def get_inputs(self):
+        return [FakeNode("images")]
+
+    def get_outputs(self):
+        return [FakeNode("predictions")]
+
+    def run(self, output_names, feed):
+        if self.fail_run:
+            raise RuntimeError("CUDA execution failed")
+        self.last_tensor = feed["images"]
+        assert output_names == ["predictions"]
+        return [self.output]
+
+
+class FakeOrt:
+    SessionOptions = FakeSessionOptions
+
+    def __init__(
+        self,
+        output,
+        *,
+        available=("CPUExecutionProvider",),
+        fail_cuda_init=False,
+        fail_cuda_run=False,
+    ):
+        self.output = output
+        self.available = list(available)
+        self.fail_cuda_init = fail_cuda_init
+        self.fail_cuda_run = fail_cuda_run
+        self.sessions = []
+
+    def get_available_providers(self):
+        return self.available
+
+    def InferenceSession(self, path, *, sess_options, providers):
+        session = FakeSession(
+            self.output,
+            providers,
+            fail_init="CUDAExecutionProvider" in providers and self.fail_cuda_init,
+            fail_run="CUDAExecutionProvider" in providers and self.fail_cuda_run,
+        )
+        self.sessions.append(session)
+        return session
+
+
+def _manifest() -> ModelPackageManifest:
+    return ModelPackageManifest(
+        package_id="bd-vehicle-yolox",
+        version="1.0.0-test",
+        format=PackageFormat.ONNX,
+        architecture="yolo",
+        runtime="onnxruntime",
+        weights_path="vehicle.onnx",
+        weights_sha256="a" * 64,
+        license_id="test-only",
+        input_schema={
+            "width": 64,
+            "height": 64,
+            "layout": "NCHW",
+            "dtype": "float32",
+            "color": "RGB",
+            "tensor_name": "images",
+        },
+        output_schema={
+            "task": "object_detection",
+            "coordinate_space": "normalized",
+            "tensor_format": "yolox_decoded",
+            "tensor_coordinate_space": "letterboxed_pixels",
+            "tensor_name": "predictions",
+            "labels": ["car", "bus", "truck", "motorcycle"],
+        },
+        preprocessing={
+            "normalization": "zero_to_one",
+            "resize": "letterbox",
+            "letterbox_value": 114,
+        },
+    )
+
+
+def _output():
+    # [cx, cy, width, height, objectness, car, bus, truck, motorcycle]
+    return np.asarray(
+        [[
+            [32, 32, 20, 20, 0.9, 0.9, 0.1, 0.1, 0.1],
+            [32.5, 32, 20, 20, 0.8, 0.9, 0.1, 0.1, 0.1],
+            [10, 10, 8, 8, 0.95, 0.1, 0.8, 0.1, 0.1],
+        ]],
+        dtype=np.float32,
+    )
+
+
+def _png(width=32, height=16):
+    stream = BytesIO()
+    Image.new("RGB", (width, height), (255, 0, 0)).save(stream, format="PNG")
+    return stream.getvalue()
+
+
+def _load_predictor(ort, *, requested_device="cpu", **kwargs):
+    predictor = OnnxRuntimeYoloXPredictor(ort_module=ort, **kwargs)
+    predictor.load(
+        Path("verified-weights.onnx"),
+        manifest=_manifest(),
+        requested_device=requested_device,
+    )
+    return predictor
+
+
+def test_cpu_inference_preprocesses_image_decodes_boxes_and_applies_classwise_nms():
+    ort = FakeOrt(_output())
+    predictor = _load_predictor(ort)
+    detections = predictor.predict(_png(), device="cpu")
+
+    assert len(detections) == 2
+    assert detections[0]["label"] == "car"
+    assert detections[0]["confidence"] == pytest.approx(0.81)
+    assert detections[1]["label"] == "bus"
+    assert detections[1]["confidence"] == pytest.approx(0.76)
+    assert detections[0]["x"] == pytest.approx(11 / 32)
+    assert detections[0]["y"] == pytest.approx(3 / 16)
+    assert detections[0]["width"] == pytest.approx(10 / 32)
+    tensor = ort.sessions[0].last_tensor
+    assert tensor.shape == (1, 3, 64, 64)
+    assert tensor.dtype == np.float32
+    assert tensor.min() >= 0.0 and tensor.max() <= 1.0
+
+
+def test_cuda_initialization_failure_falls_back_to_cpu_with_reason():
+    ort = FakeOrt(
+        _output(),
+        available=("CUDAExecutionProvider", "CPUExecutionProvider"),
+        fail_cuda_init=True,
+    )
+    predictor = _load_predictor(ort, requested_device="cuda")
+    assert predictor.selected_device == "cpu"
+    assert "initialization failed" in predictor.fallback_reason
+    assert ort.sessions[-1].providers == ["CPUExecutionProvider"]
+
+
+def test_cuda_execution_failure_recreates_cpu_session_and_retries():
+    ort = FakeOrt(
+        _output(),
+        available=("CUDAExecutionProvider", "CPUExecutionProvider"),
+        fail_cuda_run=True,
+    )
+    predictor = _load_predictor(ort, requested_device="cuda")
+    detections = predictor.predict(_png(), device="cuda")
+    assert len(detections) == 2
+    assert predictor.selected_device == "cpu"
+    assert "retried on CPU" in predictor.fallback_reason
+    assert len(ort.sessions) == 2
+
+
+def test_invalid_image_bytes_are_rejected():
+    predictor = _load_predictor(FakeOrt(_output()))
+    with pytest.raises(VehicleDetectionError, match="decodable image"):
+        predictor.predict(b"not-an-image", device="cpu")
+
+
+def test_oversized_decoded_image_is_rejected_before_tensor_creation():
+    predictor = _load_predictor(FakeOrt(_output()), maximum_image_pixels=100)
+    with pytest.raises(VehicleDetectionError, match="pixel limit"):
+        predictor.predict(_png(32, 16), device="cpu")
+
+
+def test_wrong_output_shape_is_rejected():
+    ort = FakeOrt(np.zeros((1, 10, 8), dtype=np.float32))
+    predictor = _load_predictor(ort)
+    with pytest.raises(VehicleDetectionError, match="YOLOX output"):
+        predictor.predict(_png(), device="cpu")
+
+
+def test_non_finite_model_output_is_rejected():
+    output = _output()
+    output[0, 0, 4] = np.nan
+    predictor = _load_predictor(FakeOrt(output))
+    with pytest.raises(VehicleDetectionError, match="NaN or infinite"):
+        predictor.predict(_png(), device="cpu")
+
+
+def test_model_input_schema_must_declare_supported_preprocessing():
+    manifest = _manifest()
+    invalid = ModelPackageManifest(
+        **{
+            field: getattr(manifest, field)
+            for field in manifest.__dataclass_fields__
+            if field != "input_schema"
+        },
+        input_schema={"width": 64, "height": 64, "layout": "NHWC", "dtype": "float32"},
+    )
+    predictor = OnnxRuntimeYoloXPredictor(ort_module=FakeOrt(_output()))
+    with pytest.raises(VehicleDetectionError, match="NCHW"):
+        predictor.load(Path("model.onnx"), manifest=invalid, requested_device="cpu")
