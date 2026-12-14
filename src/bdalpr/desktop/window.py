@@ -192,7 +192,7 @@ class MainWindow:
                 self._apply_theme()
 
                 self.statusBar().showMessage(
-                    "Desktop shell active — AI pipeline is incomplete; no camera or image is processed."
+                    "Desktop shell active — media workflow is available; trained AI inference is not implemented."
                 )
                 self._refresh_health()
 
