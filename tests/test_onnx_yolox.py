@@ -243,7 +243,6 @@ def test_verified_onnx_predictor_integrates_with_vehicle_detection_stage(tmp_pat
     weights_path.write_bytes(weights)
     manifest = replace(
         _manifest(),
-        manifest,
         weights_sha256=hashlib.sha256(weights).hexdigest(),
     )
     ort = FakeOrt(_output())
