@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Generator
 from datetime import datetime
-from typing import Any
+from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import Depends, FastAPI, HTTPException, status
@@ -117,7 +117,7 @@ def create_app(
     @app.post("/api/v1/assets", status_code=201, tags=["assets"])
     def create_asset(
         payload: AssetCreate,
-        service: BackendService = Depends(get_backend_service),
+        service: Annotated[BackendService, Depends(get_backend_service)],
     ) -> dict[str, Any]:
         asset = service.register_asset(
             sha256=payload.sha256,
