@@ -41,9 +41,13 @@ def _read_posix_memory_bytes() -> int | None:
     try:
         page_size = os.sysconf("SC_PAGE_SIZE")
         page_count = os.sysconf("SC_PHYS_PAGES")
-        if isinstance(page_size, int) and isinstance(page_count, int):
-            if page_size > 0 and page_count > 0:
-                return page_size * page_count
+        if (
+            isinstance(page_size, int)
+            and isinstance(page_count, int)
+            and page_size > 0
+            and page_count > 0
+        ):
+            return page_size * page_count
     except (OSError, ValueError):
         return None
     return None
