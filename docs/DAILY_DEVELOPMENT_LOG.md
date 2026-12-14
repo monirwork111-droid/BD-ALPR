@@ -128,6 +128,14 @@
 - Run 49199795441 passed 124 tests, 2 optional skips and Ruff on Windows Server 2022/2025; PySide6 GUI smoke passed 1/1 on both; PostgreSQL 16 integration passed.
 - Remaining: automated orphan reconciliation, full decoder/malware validation, per-camera quotas, Windows Credential Manager and per-user authorization.
 
+## 2026-12-14 — Read-only asset reconciliation
+- Added AssetStore.scan() to inventory regular files, temporary partial writes, symlink/unsafe paths and scan errors without creating directories, following links or deleting data.
+- Added BackendService.list_asset_metadata() returning immutable snapshots for reconciliation.
+- Added AssetReconciliationService to report matching file/DB records, orphan files, missing files, SHA-256/size mismatches, temporary files, unsafe paths and scan errors.
+- Reconciliation is report-only; it does not mutate files or database records. No API/CLI trigger, schedule or approved cleanup workflow exists yet.
+- Run 49200301363 passed 128 tests, 2 optional skips and Ruff on Windows Server 2022/2025; PySide6 GUI smoke passed 1/1 on both; PostgreSQL 16 integration passed.
+- Next: expose read-only reconciliation through an authenticated API/CLI and add explicit-approval cleanup with hash checks.
+
 ## Log template
 ### YYYY-MM-DD — Milestone
 - Scope:
