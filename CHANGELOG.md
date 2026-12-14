@@ -16,3 +16,6 @@ All notable project changes are recorded here. This project is under active deve
 - Added user-scoped application directories and a validated, versioned JSON settings store with a size limit, invalid-file preservation and atomic writes.
 - Added Settings tab controls for theme and log level, startup preference loading, and bounded rotating UTF-8 logs for lifecycle events.
 - Run 49192758915 passed 55 tests, one optional GUI skip and Ruff on both Windows Server 2022 and 2025; the dedicated PySide6 GUI smoke passed 1/1 on each runner, including background diagnostics inventory. Native Windows 10/11 client acceptance remains outstanding.
+- Added BackendService transaction ownership for asset registration, processing runs, stage evidence, human review and audit events.
+- Run 49196268807 passed 97 tests, 2 optional skips and Ruff on both Windows Server 2022 and 2025. PostgreSQL 16 integration passed 1/1 and verified service transactions with schema upgrade/downgrade; PySide6 GUI smoke passed 1/1 on both Windows runners.
+- Added strict FastAPI request schemas and loopback workflow routes for asset, run, stage, review and audit creation. Route-specific CI tests are pending; authentication/authorization, managed file storage and backup/restore remain unimplemented.
