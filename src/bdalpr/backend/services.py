@@ -155,6 +155,38 @@ class BackendService:
             )
             return review, audit
 
+    def record_review_decision_with_audit(
+        self,
+        *,
+        run_id: UUID,
+        decision: str,
+        reviewer_id: str,
+        corrected_plate: str | None = None,
+        comment: str | None = None,
+    ) -> tuple[ReviewDecision, AuditEvent]:
+        """Commit a review decision and its audit event atomically."""
+
+        def operation(session: Session) -> tuple[ReviewDecision, AuditEvent]:
+            review = record_review_decision_record(
+                session,
+                run_id=run_id,
+                decision=decision,
+                reviewer_id=reviewer_id,
+                corrected_plate=corrected_plate,
+                comment=comment,
+            )
+            event = append_audit_event_record(
+                session,
+                actor_id="local-user",
+                action=f"review.{decision}",
+                target_type="processing_run",
+                target_id=str(run_id),
+                details={"review_id": str(review.id), "reviewer_id": reviewer_id},
+            )
+            return review, event
+
+        return self._execute(operation)
+
     def append_audit_event(
         self,
         *,
