@@ -64,7 +64,7 @@ def create_test_backend():
 
 def test_liveness_does_not_require_database() -> None:
     response = request_response(
-        create_app(database_probe=lambda: False),
+        create_app(database_probe=lambda: False, api_token=""),
         "/health/live",
     )
     assert response.status_code == 200
@@ -73,7 +73,7 @@ def test_liveness_does_not_require_database() -> None:
 
 def test_readiness_reports_database_available() -> None:
     response = request_response(
-        create_app(database_probe=lambda: True),
+        create_app(database_probe=lambda: True, api_token=""),
         "/health/ready",
     )
     assert response.status_code == 200
@@ -91,7 +91,7 @@ def test_readiness_fails_closed_without_database() -> None:
 
 def test_default_readiness_does_not_assume_database_credentials(monkeypatch) -> None:
     monkeypatch.delenv("BDALPR_DATABASE_URL", raising=False)
-    response = request_response(create_app(), "/health/ready")
+    response = request_response(create_app(api_token=""), "/health/ready")
     assert response.status_code == 503
     assert "database" in response.json()["detail"].lower()
 
@@ -99,7 +99,7 @@ def test_default_readiness_does_not_assume_database_credentials(monkeypatch) -> 
 def test_default_workflow_routes_fail_closed_without_api_token(monkeypatch) -> None:
     monkeypatch.delenv("BDALPR_API_TOKEN", raising=False)
     response = request_response(
-        create_app(),
+        create_app(api_token=""),
         "/api/v1/assets",
         method="POST",
         headers={},
