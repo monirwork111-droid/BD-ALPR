@@ -288,12 +288,18 @@ def create_model_hub_page(parent=None):
             )
 
         def _license_operation_succeeded(self, result):
+            version = result.get("version")
+            if isinstance(version, str) and version in self._versions_by_version:
+                self._versions_by_version[version]["license_status"] = result.get("status", "unknown")
+                for row in range(self._table.rowCount()):
+                    if self._table.item(row, 0).text() == version:
+                        self._table.setItem(row, 3, QTableWidgetItem(result.get("status", "unknown")))
+                        break
             self._status.setText(
-                f"License review status for {result.get('package_id')} {result.get('version')}: "
+                f"License review status for {result.get('package_id')} {version}: "
                 f"{result.get('status')}. Reviewer: {result.get('reviewed_by') or 'not reviewed'}. "
                 "External evidence content is not fetched or legally validated automatically; reviewer must inspect it."
             )
-            self._refresh()
 
         def _confirm(self, title, message):
             answer = QMessageBox.question(self, title, message, QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
@@ -324,7 +330,7 @@ def create_model_hub_page(parent=None):
                 task.deleteLater()
             pending = self._pending_publisher_trust
             self._pending_publisher_trust = None
-            for control in (self._endpoint, self._token, self._package_id, self._refresh_button, self._import_button, self._trust_button):
+            for control in (self._endpoint, self._token, self._package_id, self._refresh_button, self._import_button, self._trust_button, self._license_submit_button, self._license_review_button):
                 control.setEnabled(True)
             self._update_actions()
             if pending is not None:
