@@ -10,7 +10,7 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 
 ## Latest verified CI
 - GitHub Actions run 49192088500 (run 115) passed the standard Windows test and lint jobs on Windows Server 2022 and 2025: 55 pytest tests passed, 1 optional Qt test skipped, and Ruff reported "All checks passed" on each runner.
-- Dedicated PySide6 settings GUI smoke jobs for run 115 are still in progress; do not mark the settings UI smoke as verified until both jobs pass.
+- Dedicated PySide6 settings GUI smoke run 49192088500 passed 1/1 on both Windows Server 2022 and 2025; it verified settings selection, atomic persistence, saved-status feedback and lifecycle logging.
 - Earlier GUI smoke run 49187429346 created/inspected the seven-tab Qt window: 1/1 test passed on each Windows Server 2022 and 2025 runner, before the settings controls were added.
 - Windows prerequisite inventory was separately verified in run 62 with 36/36 tests on both runners.
 - Standard tests: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49192088500
