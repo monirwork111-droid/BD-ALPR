@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-14 — Video frame image cleanup
+- Close each decoded Pillow frame immediately after PNG encoding, including encoder-failure paths, to release pixel buffers before decoding the next frame. Added regression coverage; Windows CI execution is pending and no test pass is claimed.
+
 ## 2026-12-14 — Windows acceptance policy correction
 - Fixed the read-only acceptance probe so only Windows 10/11 x64 is accepted; Windows Server, ARM64, x86 and unknown OS captions are rejected. Added an eight-case self-test and wired it into the Windows release workflow. The workflow now parses the script's JSON output without relying on `$LASTEXITCODE`, which is not set by a successful PowerShell script invocation. Runner execution is pending; no test pass is claimed.
 
