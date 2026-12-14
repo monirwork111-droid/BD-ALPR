@@ -174,7 +174,6 @@ def test_sampling_enforces_cumulative_png_output_byte_limit(monkeypatch) -> None
 
 
 def test_sampling_closes_each_pillow_frame_after_encoding(monkeypatch) -> None:
-    frames = [FakeFrame(0), FakeFrame(1)]
     images = [FakeImage(b"first-png"), FakeImage(b"second-png")]
 
     class TrackingFrame(FakeFrame):
