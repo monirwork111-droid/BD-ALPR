@@ -80,3 +80,13 @@ All notable project changes are recorded here. This project is under active deve
 - Added HTTPX to the desktop optional dependencies and tests for loopback URL validation, bearer headers, bounded streaming upload, request ordering and the Qt navigation page.
 - This UI is orchestration only. Current default runs still return not_implemented/skipped because trained detection/OCR handlers are not registered; camera capture and model-backed recognition remain outstanding.
 - New tests and desktop integration have not yet been verified by a successful CI runner.
+
+## 2026-12-14 — Video ingestion decoder validation
+
+- Added PyAV to the optional backend dependencies for AVI/MP4 decoding.
+- Video ingestion now verifies decoder container format against the detected file signature, requires a video stream, decodes the first frame and rejects invalid or over-50-megapixel frames.
+- Decoder-derived frame dimensions and positive duration are persisted as media metadata; client-supplied MIME/dimensions remain untrusted.
+- Added tests for MP4/AVI metadata, first-frame decoding, empty streams, empty frame sequences, oversized frames, container/signature mismatch and missing decoder dependency.
+- This milestone validates the first frame only; it does not scan every frame, provide malware scanning or perform ALPR inference.
+- New tests await successful runner-backed CI; no test pass is claimed.
+
