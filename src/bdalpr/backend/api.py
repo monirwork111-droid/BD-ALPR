@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, status
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, status
 from fastapi.responses import JSONResponse
 from starlette.requests import Request
 
@@ -71,9 +71,8 @@ def create_app(
         api_token if api_token is not None else os.environ.get("BDALPR_API_TOKEN")
     )
 
-    def require_api_token(
-        authorization: Annotated[str | None, Header(default=None)],
-    ) -> None:
+    def require_api_token(request: Request) -> None:
+        authorization = request.headers.get("authorization")
         if (
             configured_api_token is None
             or len(configured_api_token) < MINIMUM_API_TOKEN_LENGTH
