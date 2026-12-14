@@ -10,8 +10,8 @@ import random
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from math import floor, isfinite
 from enum import StrEnum
+from math import floor, isfinite
 from pathlib import PurePosixPath, PureWindowsPath
 
 
@@ -64,7 +64,17 @@ class DatasetManifest:
                 ValidationIssue("unsupported_schema", "schema_version", "Only schema 1.0 is supported.")
             )
         if not self.items:
-            issues.append(ValidationIssue("empty_dataset", "items", "Dataset must contain at least one item."))
+            issues.append(
+                ValidationIssue(
+                    "empty_dataset",
+                    "items",
+                    "Dataset must contain at least one item.",
+                )
+            )
+        if not self.label_map:
+            issues.append(
+                ValidationIssue("empty_label_map", "label_map", "Dataset label map is required.")
+            )
 
         paths: set[str] = set()
         group_splits: dict[str, str] = {}
@@ -139,7 +149,17 @@ class ModelPackageManifest:
             if not value.strip():
                 issues.append(ValidationIssue("required", field, f"{field} is required."))
         if self.schema_version != "1.0":
-            issues.append(ValidationIssue("unsupported_schema", "schema_version", "Only schema 1.0 is supported."))
+            issues.append(
+                ValidationIssue(
+                    "unsupported_schema",
+                    "schema_version",
+                    "Only schema 1.0 is supported.",
+                )
+            )
+        if not isinstance(self.format, PackageFormat):
+            issues.append(
+                ValidationIssue("unsupported_format", "format", "Model package format is unsupported.")
+            )
         if not _safe_relative_path(self.weights_path):
             issues.append(ValidationIssue("unsafe_path", "weights_path", "Weights path must be safe and relative."))
         if not _SHA256.fullmatch(self.weights_sha256):
