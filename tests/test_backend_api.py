@@ -1,5 +1,5 @@
 import asyncio
-from uuid import uuid4
+import uuid
 
 import httpx
 from sqlalchemy import create_engine, func, select
@@ -234,7 +234,7 @@ def test_api_maps_conflict_missing_records_and_validation_errors() -> None:
 
         missing_run = request_response(
             app,
-            f"/api/v1/runs/{uuid4()}/reviews",
+            f"/api/v1/runs/{uuid.uuid4()}/reviews",
             method="POST",
             payload={"decision": "approve", "reviewer_id": "operator-01"},
         )
