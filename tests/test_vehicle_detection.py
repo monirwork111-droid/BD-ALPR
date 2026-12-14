@@ -24,6 +24,19 @@ class StubPredictor:
     def __init__(self, result):
         self.result = result
         self.device = None
+        self.loaded_path = None
+        self.loaded_manifest = None
+
+    def load(
+        self,
+        weights_path: Path,
+        *,
+        manifest: ModelPackageManifest,
+        requested_device: str,
+    ) -> None:
+        self.loaded_path = weights_path
+        self.loaded_manifest = manifest
+        self.requested_device = requested_device
 
     def predict(self, image_bytes: bytes, *, device: str):
         self.device = device
