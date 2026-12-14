@@ -48,3 +48,8 @@ Identifiers are restricted to 1-128 ASCII letters, digits, dot, underscore and h
 - The verifier's per-file 4 GiB default applies to declared artifacts. This registry has no aggregate package quota yet; disk-space policy and quotas remain to be added.
 
 Do not treat a model as production-ready solely because it installs or activates. Model license review, dataset provenance, real-world Bangladesh evaluation, runtime compatibility and acceptance thresholds are separate release gates.
+
+
+## ZIP import integration
+
+The authenticated local API now accepts a streamed ZIP model package at POST /api/v1/models/import. It stages the archive under the managed models directory, reuses bounded safe extraction, verifies the strict package manifest/artifact hashes, rejects unmanifested files, then calls install for a second staged-copy verification. The desktop Model Hub exposes ZIP selection and performs upload on a QThread. Import does not activate the package or load it into inference. Publisher authentication and legal license approval remain false/unverified; package signatures and compatibility/health approval must be added before production activation. Import audit writes and filesystem registry installation are not one cross-resource transaction.
