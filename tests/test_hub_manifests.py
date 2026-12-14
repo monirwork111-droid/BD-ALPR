@@ -10,6 +10,7 @@ from bdalpr.hub import (
     DatasetManifest,
     ModelPackageManifest,
     PackageFormat,
+    assign_group_splits,
     validate_archive_entries,
     validate_model_compatibility,
 )
@@ -112,3 +113,27 @@ def test_archive_member_validation_rejects_traversal_and_symlinks() -> None:
         )
     )
     assert {issue.code for issue in issues} == {"unsafe_path", "symlink_forbidden"}
+
+
+
+def test_group_split_assignment_is_deterministic_and_leakage_safe() -> None:
+    groups = [f"vehicle-{index}" for index in range(10)]
+    first = assign_group_splits(groups, seed=123)
+    second = assign_group_splits(list(reversed(groups)), seed=123)
+    assert first == second
+    assert {name: list(first.values()).count(name) for name in ("train", "validation", "test")} == {
+        "train": 8,
+        "validation": 1,
+        "test": 1,
+    }
+
+
+def test_group_split_assignment_rejects_invalid_ratios_or_too_few_groups() -> None:
+    import pytest
+
+    with pytest.raises(ValueError):
+        assign_group_splits(("one", "two"), ratios={"train": 0.8, "validation": 0.1, "test": 0.1})
+    with pytest.raises(ValueError):
+        assign_group_splits(("one", "two", "three"), ratios={})
+    with pytest.raises(ValueError):
+        assign_group_splits(("one", "two", "three"), ratios={"train": 0.5, "validation": -0.2, "test": 0.7})
