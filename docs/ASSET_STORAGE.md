@@ -40,8 +40,9 @@ Use `AssetIngestionService(AssetStore(Path(<application data root> / "assets")),
 - The root directory is application-owned. Restrict its Windows ACL to the application user and administrators.
 - The 2 GiB limit is a technical ceiling, not a recommended upload size. Product-level per-camera limits and quotas remain to be defined.
 - Signature detection is not full media decoding or malware scanning. Corrupt/polyglot media and decompression bombs require further validation before production.
-- The ingestion service is not yet exposed through an authenticated streaming upload API. The current API asset route registers metadata only.
-- Automated orphan reconciliation, retention, deletion approvals, model/dataset package storage and encrypted backup/restore remain outstanding.
+- The authenticated `POST /api/v1/assets/upload?relative_path=...` endpoint accepts a raw request body, checks Content-Length when present and enforces the actual streamed byte count (2 GiB default). It spools through an 8 MiB memory threshold, then runs ingestion off the event loop. The metadata-only `POST /api/v1/assets` route remains available.
+- Client-supplied MIME type and dimensions are not accepted as verified metadata. Signature sniffing is not full decoder validation.
+- Automated orphan reconciliation, retention, deletion approvals, model/dataset package storage and encrypted backup/restore remain outstanding. When cleanup fails, the API returns the orphan's relative path, SHA-256 and size for manual reconciliation.
 - Run 49199795441 passed 124 tests, 2 optional skips and Ruff on Windows Server 2022/2025; AssetStore/ingestion/upload tests passed. PostgreSQL 16 integration and PySide6 GUI smoke passed.
 - Native Windows 10/11 filesystem acceptance remains outstanding.
 
