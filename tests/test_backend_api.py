@@ -633,3 +633,147 @@ def test_create_app_provisions_and_reuses_token_store_when_environment_is_empty(
         assert token_store.get_api_token() == token
     finally:
         engine.dispose()
+
+
+def test_pipeline_report_is_persisted_and_readable_from_authenticated_run_history() -> None:
+    engine, service = create_test_backend()
+    app = create_app(backend_service=service, api_token=API_TOKEN)
+    module_keys = [
+        "vehicle_detection",
+        "vehicle_tracking",
+        "plate_detection",
+        "plate_corner_detection",
+        "plate_rectification",
+        "image_quality",
+        "image_enhancement",
+        "character_detection",
+        "bangla_ocr",
+        "digit_ocr",
+        "ocr_fusion",
+        "bangladesh_plate_validation",
+        "temporal_recognition",
+        "final_decision",
+    ]
+    try:
+        asset = service.register_asset(
+            sha256="c" * 64,
+            relative_path="pipeline/source.jpg",
+            media_type="image/jpeg",
+            size_bytes=100,
+        )
+        run = service.create_processing_run(
+            asset_id=asset.id,
+            pipeline_version="test-pipeline",
+        )
+        stages = [
+            {
+                "stage_index": index,
+                "module_key": key,
+                "status": "not_implemented" if index == 0 else "skipped",
+                "input_ref": "pipeline/source.jpg",
+                "confidence": None,
+                "quality": None,
+                "processing_ms": 0,
+                "warnings": ["No model handler registered"] if index == 0 else [],
+                "error": (
+                    {"code": "not_implemented", "message": "No model handler is registered."}
+                    if index == 0
+                    else {"code": "dependency_not_completed"}
+                ),
+                "data": {"inspectable": True, "stage": key},
+                "metrics": {"candidate_count": 0},
+            }
+            for index, key in enumerate(module_keys)
+        ]
+        persisted = request_response(
+            app,
+            f"/api/v1/runs/{run.id}/report",
+            method="POST",
+            payload={"stages": stages},
+        )
+        assert persisted.status_code == 201, persisted.json()
+        assert persisted.json()["status"] == "not_implemented"
+        assert persisted.json()["stage_count"] == 14
+
+        detail = request_response(app, f"/api/v1/runs/{run.id}")
+        assert detail.status_code == 200, detail.json()
+        payload = detail.json()
+        assert payload["status"] == "not_implemented"
+        assert payload["stage_count"] == 14
+        assert payload["stages"][0]["data"] == {
+            "inspectable": True,
+            "stage": "vehicle_detection",
+        }
+        assert payload["stages"][0]["metrics"] == {"candidate_count": 0}
+        assert payload["stages"][0]["error"]["code"] == "not_implemented"
+        assert payload["stages"][1]["status"] == "skipped"
+
+        listing = request_response(app, "/api/v1/runs?limit=10")
+        assert listing.status_code == 200
+        assert listing.json()["count"] == 1
+        assert listing.json()["runs"][0]["id"] == str(run.id)
+
+        unauthorized = request_response(app, "/api/v1/runs", headers={})
+        assert unauthorized.status_code == 401
+        with Session(engine) as session:
+            assert session.scalar(select(func.count()).select_from(StageExecution)) == 14
+            assert session.scalar(select(func.count()).select_from(AuditEvent)) == 2
+    finally:
+        engine.dispose()
+
+
+def test_pipeline_report_rejects_incomplete_and_duplicate_reports() -> None:
+    engine, service = create_test_backend()
+    app = create_app(backend_service=service, api_token=API_TOKEN)
+    try:
+        asset = service.register_asset(
+            sha256="d" * 64,
+            relative_path="pipeline/invalid.jpg",
+            media_type="image/jpeg",
+            size_bytes=10,
+        )
+        run = service.create_processing_run(
+            asset_id=asset.id,
+            pipeline_version="test-pipeline",
+        )
+        incomplete = request_response(
+            app,
+            f"/api/v1/runs/{run.id}/report",
+            method="POST",
+            payload={"stages": [{"stage_index": 0, "module_key": "vehicle_detection", "status": "not_implemented"}]},
+        )
+        assert incomplete.status_code == 422
+
+        module_keys = [
+            "vehicle_detection", "vehicle_tracking", "plate_detection",
+            "plate_corner_detection", "plate_rectification", "image_quality",
+            "image_enhancement", "character_detection", "bangla_ocr", "digit_ocr",
+            "ocr_fusion", "bangladesh_plate_validation", "temporal_recognition",
+            "final_decision",
+        ]
+        stages = [
+            {
+                "stage_index": index,
+                "module_key": key,
+                "status": "not_implemented" if index == 0 else "skipped",
+            }
+            for index, key in enumerate(module_keys)
+        ]
+        accepted = request_response(
+            app,
+            f"/api/v1/runs/{run.id}/report",
+            method="POST",
+            payload={"stages": stages},
+        )
+        assert accepted.status_code == 201
+        duplicate = request_response(
+            app,
+            f"/api/v1/runs/{run.id}/report",
+            method="POST",
+            payload={"stages": stages},
+        )
+        assert duplicate.status_code == 422
+        with Session(engine) as session:
+            assert session.scalar(select(func.count()).select_from(StageExecution)) == 14
+    finally:
+        engine.dispose()
