@@ -17,6 +17,22 @@ from bdalpr.storage.ingestion import (
 DEFAULT_FRAME_STRIDE = 30
 DEFAULT_MAX_DECODED_FRAMES = 900
 DEFAULT_MAX_SAMPLED_FRAMES = 30
+DEFAULT_MAX_TOTAL_OUTPUT_BYTES = 256 * 1024 * 1024
+
+
+class _BoundedBytesIO(io.BytesIO):
+    """A PNG output buffer that refuses writes beyond its byte budget."""
+
+    def __init__(self, max_bytes: int) -> None:
+        super().__init__()
+        self._max_bytes = max_bytes
+
+    def write(self, data: bytes) -> int:
+        if len(data) > self._max_bytes - self.tell():
+            raise UnsupportedMediaTypeError(
+                "Sampled video frames exceed the configured output-byte limit."
+            )
+        return super().write(data)
 
 
 @dataclass(frozen=True)
@@ -40,11 +56,13 @@ def sample_video_frames(
     max_decoded_frames: int = DEFAULT_MAX_DECODED_FRAMES,
     max_sampled_frames: int = DEFAULT_MAX_SAMPLED_FRAMES,
     max_pixels: int = MAX_IMAGE_PIXELS,
+    max_total_output_bytes: int = DEFAULT_MAX_TOTAL_OUTPUT_BYTES,
 ) -> tuple[SampledVideoFrame, ...]:
     """Decode at most max_decoded_frames and retain every frame_stride-th PNG.
 
     The source stream is never modified and its position is restored. This
-    bounds decoded frame count, not decoder wall-clock time or memory use.
+    bounds decoded frame count and cumulative encoded PNG bytes. It does not
+    bound decoder wall-clock time or the memory used internally by the codec.
     """
     if media_type not in _VIDEO_FORMATS:
         raise ValueError("media_type must be a supported AVI or MP4 type.")
@@ -53,6 +71,7 @@ def sample_video_frames(
         ("max_decoded_frames", max_decoded_frames),
         ("max_sampled_frames", max_sampled_frames),
         ("max_pixels", max_pixels),
+        ("max_total_output_bytes", max_total_output_bytes),
     ):
         if type(value) is not int or value <= 0:
             raise ValueError(f"{name} must be a positive integer.")
@@ -98,7 +117,7 @@ def sample_video_frames(
             )
 
         sampled: list[SampledVideoFrame] = []
-        decoded = 0
+        total_output_bytes = 0
         for frame_index, frame in enumerate(
             islice(container.decode(stream), max_decoded_frames)
         ):
@@ -113,11 +132,17 @@ def sample_video_frames(
             if len(sampled) >= max_sampled_frames:
                 break
             image = frame.to_image()
-            output = io.BytesIO()
+            remaining_bytes = max_total_output_bytes - total_output_bytes
+            if remaining_bytes <= 0:
+                raise UnsupportedMediaTypeError(
+                    "Sampled video frames exceed the configured output-byte limit."
+                )
+            output = _BoundedBytesIO(remaining_bytes)
             image.save(output, format="PNG", optimize=False)
             payload = output.getvalue()
             if not payload:
                 raise UnsupportedMediaTypeError("Video frame encoder returned empty content.")
+            total_output_bytes += len(payload)
             timestamp_ms = None
             if frame.pts is not None and frame.time_base is not None:
                 value = float(frame.pts * frame.time_base * 1000)
