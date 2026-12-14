@@ -18,8 +18,8 @@
 
 ## Implementation decision
 
-1. Keep the inference runtime adapter independent of YOLOX and ONNX Runtime packages.
-2. Use ONNX Runtime as a candidate CPU deployment backend after dependency/license review; add CUDA execution only after verifying the matching runtime, CUDA and driver matrix on supported Windows hosts.
+1. Keep the model adapter independent of YOLOX training/source code; use ONNX Runtime through the optional, separately packaged Python inference extra.
+2. The Windows build now includes the ONNX Runtime CPU wheel as a candidate deployment runtime. CUDA execution is optional and must be verified against the matching runtime, CUDA and driver matrix on supported Windows hosts.
 3. Train/fine-tune on a project-owned or explicitly licensed Bangladesh road-vehicle dataset. Do not assume BDD100K or COCO images are cleared for commercial use.
 4. Record source-code license, checkpoint license, training-data license, attribution obligations, redistribution rights, model hash and training dataset version separately in the model package.
 5. Do not bundle a checkpoint in EXE/MSI until legal review confirms both inference use and redistribution rights for the exact checkpoint and training data.
@@ -33,3 +33,8 @@
 - COCO terms of use: https://cocodataset.org/dataset/termsofuse.htm
 
 This is an engineering due-diligence record, not legal advice. Recheck upstream terms and obtain qualified legal review before commercial distribution.
+
+
+## Adapter implementation update
+
+The project now has an ONNX Runtime CPU adapter for a manifest-declared YOLOX decoded tensor contract. This is an inference-runtime implementation only; it does not grant checkpoint rights or provide a trained model. No official YOLOX checkpoint or benchmark dataset is bundled. The adapter's tensor format and preprocessing contract are documented in [VEHICLE_DETECTION_ONNX_CONTRACT.md](VEHICLE_DETECTION_ONNX_CONTRACT.md).
