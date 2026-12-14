@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from bdalpr.hub.model_registry import ModelRegistry, ModelRegistryError
+from bdalpr.hub.model_package import ModelPackageError\nfrom bdalpr.hub.model_registry import ModelRegistry, ModelRegistryError
 
 
 def _package(root: Path, version: str, weights: bytes | None = None) -> Path:
@@ -69,7 +69,7 @@ def test_registry_rejects_tampered_package_before_activation(tmp_path: Path) -> 
     registry = ModelRegistry(tmp_path / "registry")
     installed = registry.install(_package(tmp_path / "v1", "1.0.0"))
     (installed.package_path / "weights" / "model.onnx").write_bytes(b"tampered")
-    with pytest.raises(Exception, match="SHA-256 mismatch"):
+    with pytest.raises(ModelPackageError, match="SHA-256 mismatch"):
         registry.activate("vehicle-detector", "1.0.0")
 
 
