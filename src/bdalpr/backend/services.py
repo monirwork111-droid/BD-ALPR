@@ -92,6 +92,7 @@ class BackendService:
             )
             metadata_to_store = dict(metadata or {})
             derived_occurrence = None
+            new_derivation = False
             if metadata_to_store.get("asset_kind") == "derived_video_frame":
                 source_id = metadata_to_store.get("source_asset_id")
                 frame_index = metadata_to_store.get("frame_index")
@@ -121,6 +122,7 @@ class BackendService:
                     derivations = list(merged_metadata.get("derivations", []))
                     if derived_occurrence not in derivations:
                         derivations.append(derived_occurrence)
+                        new_derivation = True
                     source_ids = set(merged_metadata.get("source_asset_ids", []))
                     source_ids.add(source_id)
                     merged_metadata.update(
@@ -154,9 +156,7 @@ class BackendService:
             elif derived_occurrence is not None:
                 if asset.metadata_json != metadata_to_store:
                     asset.metadata_json = metadata_to_store
-                if len(metadata_to_store.get("derivations", [])) > len(
-                    (existing.metadata_json or {}).get("derivations", [])
-                ):
+                if new_derivation:
                     append_audit_event_record(
                         session,
                         actor_id="local-user",
