@@ -234,3 +234,9 @@
 - The new attempts were observed queued: Windows tests (windows-2022/windows-2025), PySide6 desktop smoke (windows-2022/windows-2025), PostgreSQL integration, and Windows x64 installer build/verification.
 - At the time of this update, the rerun jobs had not completed; no test, lint, PostgreSQL, EXE/MSI or artifact success is claimed. Recheck the runs before treating any result as verified.
 - The video decoder still has no hard wall-clock timeout or codec-internal memory limit. Pillow frame cleanup, one decoder thread and the cumulative encoded-output budget do not provide process isolation.
+
+
+### CI retry outcome update
+
+- The retried attempts for runs `49306247982` (Windows CI) and `49306247916` (EXE/MSI release) have now completed as failures. All five CI jobs and the installer job again report `steps=null` and `logs_url=null`; direct log retrieval returned GitHub `BlobNotFound`.
+- These are runner/log availability failures with no executable test/build evidence. Source correctness and installer results remain unknown; do not classify them as code failures or passes.
