@@ -13,7 +13,7 @@ The active target is one integrated Windows application distributed as EXE and M
 - Safe automation with approval for privileged or destructive changes.
 
 ## Project status
-Latest CI run 49196268807 passed: Windows Server 2022/2025 each passed 97 tests, 2 expected optional skips and Ruff; PySide6 GUI smoke passed 1/1 on each runner; PostgreSQL 16 integration verified connection, schema upgrade/downgrade and transaction-owning service operations. The backend has SQLAlchemy models, validated repositories and a transaction-owning service facade for assets, processing runs, stage evidence, human review and audit events. Local API routes/authentication, managed media storage, backup/restore, native Windows 10/11 acceptance, production AI features and EXE/MSI installers remain incomplete.
+Latest CI run 49198166372 passed: Windows Server 2022/2025 each passed 113 tests, 2 expected optional skips and Ruff; PySide6 GUI smoke passed 1/1 on each runner; PostgreSQL 16 integration verified connection, schema upgrade/downgrade and service-level asset/run/stage/review/audit transactions. The backend includes SQLAlchemy models, validated repositories, a transaction-owning service facade, bearer-protected loopback workflow routes and a standalone streaming AssetStore. Transactional file ingestion, Windows Credential Manager, per-user authorization, backup/restore, native Windows 10/11 acceptance, production AI features and EXE/MSI installers remain incomplete.
 
 ## Documentation
 - [Windows release plan](docs/WINDOWS_RELEASE_PLAN.md)
