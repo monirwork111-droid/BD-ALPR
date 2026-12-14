@@ -265,4 +265,4 @@
 
 - Latest PR #4 head `fc77f863deb66be559b6d51c6452acdbabddc650` triggered Windows CI run `49318712619`.
 - All five jobs (Windows 2022/2025 tests, Windows 2022/2025 PySide6 smoke, PostgreSQL integration) completed as failures with `steps=null` and `logs_url=null`; direct log retrieval returned `BlobNotFound`.
-- Failed jobs were re-run through GitHub Actions. The retry was accepted, but its final result is not yet available. No test or lint pass is claimed.
+- Failed jobs were re-run through GitHub Actions. Attempt 2 again marked all five jobs failed with `steps=null` and `logs_url=null`; no test output is available. No test or lint pass is claimed.

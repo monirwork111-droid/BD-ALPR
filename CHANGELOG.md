@@ -2,7 +2,7 @@
 
 ## 2026-12-14 — isolated upload-inspection CI attempt
 
-- Windows CI run 49318712619 for PR #4 completed with all five jobs marked failed, but no runner steps or downloadable logs were available; direct log retrieval returned BlobNotFound. Failed jobs were re-run; retry outcome is pending. No test pass is claimed.
+- Windows CI run 49318712619 for PR #4 and its failed-job retry both completed with all five jobs marked failed, but no runner steps or downloadable logs were available; direct log retrieval returned BlobNotFound. No test pass is claimed.
 
 
 ## 2026-12-14 — isolated upload-time video inspection
