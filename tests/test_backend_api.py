@@ -324,8 +324,6 @@ def test_authenticated_upload_sniffs_media_and_registers_file_and_metadata(tmp_p
             headers=AUTH_HEADERS,
             params={
                 "relative_path": "camera-01/upload/frame-01.jpg",
-                "width": 640,
-                "height": 480,
             },
             content=content,
         )
@@ -333,6 +331,8 @@ def test_authenticated_upload_sniffs_media_and_registers_file_and_metadata(tmp_p
         result = response.json()
         assert result["media_type"] == "image/jpeg"
         assert result["size_bytes"] == len(content)
+        assert result["width"] is None
+        assert result["height"] is None
         with store.open_asset(result["relative_path"]) as stored:
             assert stored.read() == content
         with Session(engine) as session:
