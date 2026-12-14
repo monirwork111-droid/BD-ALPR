@@ -46,7 +46,7 @@ def test_qt_desktop_window_creates_navigation_and_honest_placeholders(tmp_path) 
     settings_combos = window.findChildren(QComboBox)
     assert len(settings_combos) == 2
     settings_combos[0].setCurrentText("dark")
-    settings_combos[1].setCurrentText("WARNING")
+    settings_combos[1].setCurrentText("DEBUG")
     save_button = next(
         button
         for button in window.findChildren(QPushButton)
@@ -54,7 +54,7 @@ def test_qt_desktop_window_creates_navigation_and_honest_placeholders(tmp_path) 
     )
     save_button.click()
     assert load_settings(app_paths).theme == "dark"
-    assert load_settings(app_paths).log_level == "WARNING"
+    assert load_settings(app_paths).log_level == "DEBUG"
     assert "saved successfully" in window.findChildren(QLabel)[-1].text().lower()
 
     window.close()
