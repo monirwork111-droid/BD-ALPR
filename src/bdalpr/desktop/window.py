@@ -9,6 +9,7 @@ from bdalpr.desktop.health import DesktopHealthSnapshot, get_desktop_health_snap
 from bdalpr.desktop.paths import AppPaths, get_app_paths
 from bdalpr.desktop.settings import DesktopSettings, SettingsError, save_settings
 from bdalpr.environment.windows_prerequisites import WindowsPrerequisiteInventory
+from bdalpr.pipeline import StageDefinition, build_default_registry
 
 
 class MainWindow:
@@ -18,11 +19,16 @@ class MainWindow:
         try:
             from PySide6.QtCore import Qt
             from PySide6.QtWidgets import (
+                QAbstractItemView,
                 QComboBox,
+                QDialog,
+                QHeaderView,
                 QLabel,
                 QMainWindow,
                 QPushButton,
                 QTabWidget,
+                QTableWidget,
+                QTableWidgetItem,
                 QTextEdit,
                 QVBoxLayout,
                 QWidget,
@@ -43,6 +49,7 @@ class MainWindow:
                 self._app_paths = app_paths or get_app_paths()
                 self._diagnostics_worker = None
                 self._close_after_diagnostics = False
+                self._stage_dialogs = []
                 self.setWindowTitle("BD-ALPR Autonomous Learning AI")
                 self.resize(1120, 760)
                 self._tabs = QTabWidget()
@@ -66,6 +73,52 @@ class MainWindow:
                 layout.addWidget(refresh)
                 layout.addStretch(1)
                 self._tabs.addTab(overview, "Overview")
+
+                pipeline_page = QWidget()
+                pipeline_layout = QVBoxLayout(pipeline_page)
+                pipeline_notice = QLabel(
+                    "Fourteen independent module slots are registered. Model handlers are not "
+                    "installed in this build; no inference is claimed or run."
+                )
+                pipeline_notice.setWordWrap(True)
+                pipeline_layout.addWidget(pipeline_notice)
+                self._pipeline_table = QTableWidget()
+                self._pipeline_table.setColumnCount(4)
+                self._pipeline_table.setHorizontalHeaderLabels(
+                    ["AI Module", "Readiness", "Dependencies", "Action"]
+                )
+                self._pipeline_table.setRowCount(14)
+                self._pipeline_table.setEditTriggers(
+                    QAbstractItemView.EditTrigger.NoEditTriggers
+                )
+                self._pipeline_table.setSelectionBehavior(
+                    QAbstractItemView.SelectionBehavior.SelectRows
+                )
+                self._pipeline_table.horizontalHeader().setSectionResizeMode(
+                    0, QHeaderView.ResizeMode.Stretch
+                )
+                self._pipeline_table.horizontalHeader().setSectionResizeMode(
+                    2, QHeaderView.ResizeMode.Stretch
+                )
+                for row, stage in enumerate(build_default_registry().stages):
+                    self._pipeline_table.setItem(row, 0, QTableWidgetItem(stage.name))
+                    self._pipeline_table.setItem(
+                        row, 1, QTableWidgetItem("NOT IMPLEMENTED")
+                    )
+                    self._pipeline_table.setItem(
+                        row,
+                        2,
+                        QTableWidgetItem(", ".join(stage.dependencies) or "Source input"),
+                    )
+                    view_button = QPushButton("View")
+                    view_button.clicked.connect(
+                        lambda checked=False, definition=stage: self._show_stage_details(
+                            definition
+                        )
+                    )
+                    self._pipeline_table.setCellWidget(row, 3, view_button)
+                pipeline_layout.addWidget(self._pipeline_table)
+                self._tabs.addTab(pipeline_page, "AI Pipeline")
 
                 placeholders = (
                     ("Live Recognition", "Image/video capture and ALPR processing are not implemented in this build."),
@@ -132,6 +185,32 @@ class MainWindow:
                     "Desktop shell active — AI pipeline is not implemented; no camera or image is processed."
                 )
                 self._refresh_health()
+
+            def _show_stage_details(self, stage: StageDefinition) -> None:
+                dialog = QDialog(self)
+                dialog.setWindowTitle(f"{stage.name} — View")
+                dialog.resize(520, 320)
+                layout = QVBoxLayout(dialog)
+                details = QLabel(
+                    f"Module: {stage.name}\\n"
+                    f"Key: {stage.key}\\n"
+                    f"Stage index: {stage.index}\\n"
+                    f"Dependencies: {', '.join(stage.dependencies) or 'Source input'}\\n\\n"
+                    "Readiness: NOT IMPLEMENTED\\n"
+                    "Model version: None\\n"
+                    "Confidence: None\\n"
+                    "Quality: None\\n"
+                    "Processing time: Not available\\n"
+                    "No model handler is registered. This view does not fabricate "
+                    "predictions, confidence scores or training history."
+                )
+                details.setWordWrap(True)
+                layout.addWidget(details)
+                close_button = QPushButton("Close")
+                close_button.clicked.connect(dialog.close)
+                layout.addWidget(close_button)
+                self._stage_dialogs.append(dialog)
+                dialog.show()
 
             def _start_diagnostics(self) -> None:
                 if self._diagnostics_worker is not None and self._diagnostics_worker.isRunning():
