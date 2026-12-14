@@ -56,3 +56,6 @@ A requirement may be marked TESTED only after its test has run successfully and 
 
 
 | STOR-VIDEO-PERSIST-001 | src/bdalpr/storage/video_frame_persistence.py; src/bdalpr/storage/asset_store.py; src/bdalpr/storage/ingestion.py | tests/test_video_frame_persistence.py | Stores sampled PNGs as immutable provenance-linked media assets; validates decoder output, dimensions and SHA-256; deduplicates identical bytes; enforces batch byte budget; retries existing content safely and performs hash-guarded compensation on DB failure. API/desktop invocation and CI execution remain pending. | IN PROGRESS |
+
+
+| STOR-VIDEO-API-001 | src/bdalpr/backend/api.py; src/bdalpr/storage/video_sampling.py; src/bdalpr/storage/video_frame_persistence.py | tests/test_backend_api.py: authenticated video sampling tests; tests/test_video_sampling.py; tests/test_video_frame_persistence.py | Adds bearer-authenticated POST /api/v1/assets/{asset_id}/sample-frames for registered AVI/MP4 assets; applies bounded sampling parameters; persists PNG frame assets and returns inspectable provenance/hash metadata. Tests are committed but latest Actions runs failed before runner allocation; CI execution remains unverified. Desktop preview and decoder wall-clock/memory limits remain pending. | IN PROGRESS |
