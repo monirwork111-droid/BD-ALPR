@@ -234,7 +234,11 @@ def assign_group_splits(
     least one group when enough distinct groups are available.
     """
     split_order = ("train", "validation", "test")
-    requested = ratios or {"train": 0.8, "validation": 0.1, "test": 0.1}
+    requested = (
+        {"train": 0.8, "validation": 0.1, "test": 0.1}
+        if ratios is None
+        else ratios
+    )
     if set(requested) - set(split_order):
         raise ValueError("Only train, validation and test split names are supported.")
     weights = {name: float(requested.get(name, 0.0)) for name in split_order}
@@ -243,7 +247,10 @@ def assign_group_splits(
     if not isfinite(sum(weights.values())) or abs(sum(weights.values()) - 1.0) > 1e-9:
         raise ValueError("Split ratios must sum to 1.0.")
 
-    groups = sorted({group_id for group_id in group_ids if group_id.strip()})
+    supplied_groups = tuple(group_ids)
+    if any(not group_id.strip() for group_id in supplied_groups):
+        raise ValueError("Group IDs must not be empty.")
+    groups = sorted(set(supplied_groups))
     if not groups:
         raise ValueError("At least one non-empty group ID is required.")
     active = [name for name in split_order if weights[name] > 0]
