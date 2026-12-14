@@ -69,9 +69,43 @@ def _run_read_only_command(arguments: list[str]) -> str | None:
     return result.stdout.strip() or None
 
 
+def _windows_gpu_candidates() -> list[GPUInfo]:
+    """Convert Windows CIM display adapters to candidates without trusting WMI VRAM."""
+    from .windows_inventory import get_windows_inventory
+
+    inventory = get_windows_inventory()
+    if inventory is None:
+        return []
+    devices: list[GPUInfo] = []
+    for adapter in inventory.gpus:
+        lowered = adapter.name.lower()
+        if "nvidia" in lowered:
+            vendor, runtime = "NVIDIA", "CUDA (candidate; runtime unverified)"
+        elif "amd" in lowered or "radeon" in lowered:
+            vendor, runtime = "AMD", "ROCm (candidate; runtime unverified)"
+        elif "intel" in lowered:
+            vendor, runtime = "Intel", "Intel GPU backend (candidate; runtime unverified)"
+        else:
+            vendor, runtime = "Unknown", "Unknown (runtime unverified)"
+        devices.append(
+            GPUInfo(
+                vendor=vendor,
+                name=adapter.name,
+                driver_version=adapter.driver_version,
+                vram_bytes=None,
+                detection_method="Windows Win32_VideoController CIM",
+                runtime_candidate=runtime,
+                notes=adapter.memory_note,
+            )
+        )
+    return devices
+
+
 def get_gpu_info() -> list[GPUInfo]:
     """Discover GPU candidates using read-only OS tools; never installs anything."""
     devices: list[GPUInfo] = []
+    if platform.system() == "Windows":
+        devices.extend(_windows_gpu_candidates())
     nvidia_smi = shutil.which("nvidia-smi")
     if nvidia_smi:
         output = _run_read_only_command(
