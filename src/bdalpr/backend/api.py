@@ -247,7 +247,6 @@ def create_app(
     def create_review(
         run_id: UUID,
         payload: ReviewDecisionCreate,
-        auth: Annotated[None, Depends(require_api_token)],
         service: Annotated[BackendService, Depends(get_backend_service)],
     ) -> dict[str, Any]:
         review, audit = service.record_review_decision_with_audit(
@@ -275,7 +274,6 @@ def create_app(
     )
     def create_audit_event(
         payload: AuditEventCreate,
-        auth: Annotated[None, Depends(require_api_token)],
         service: Annotated[BackendService, Depends(get_backend_service)],
     ) -> dict[str, Any]:
         event = service.append_audit_event(
