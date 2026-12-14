@@ -111,3 +111,71 @@ def test_chunks_reads_in_bounded_blocks(tmp_path) -> None:
     assert all(0 < len(chunk) <= 4096 for chunk in chunks)
     assert sum(map(len, chunks)) == 100_000
     assert len(chunks[-1]) == 1696
+
+
+
+def test_sample_video_frames_uses_bounded_authenticated_api_path(monkeypatch) -> None:
+    client = LocalApiClient(token="v" * 40)
+    captured = {}
+
+    def fake_request(method, path, *, payload=None):
+        captured.update(method=method, path=path, payload=payload)
+        return {"frame_count": 1, "frames": [{"frame_index": 0}]}
+
+    monkeypatch.setattr(client, "_request", fake_request)
+    result = client.sample_video_frames(
+        "asset/id",
+        frame_stride=12,
+        max_decoded_frames=240,
+        max_sampled_frames=20,
+    )
+
+    assert result["frame_count"] == 1
+    assert captured == {
+        "method": "POST",
+        "path": (
+            "/api/v1/assets/asset%2Fid/sample-frames?"
+            "frame_stride=12&max_decoded_frames=240&max_sampled_frames=20"
+        ),
+        "payload": None,
+    }
+
+
+def test_sample_video_frames_rejects_unbounded_client_parameters() -> None:
+    client = LocalApiClient(token="w" * 40)
+    with pytest.raises(ValueError, match="frame_stride"):
+        client.sample_video_frames("asset", frame_stride=10001)
+    with pytest.raises(ValueError, match="cannot exceed"):
+        client.sample_video_frames(
+            "asset", max_decoded_frames=10, max_sampled_frames=11
+        )
+
+
+def test_process_video_frames_uploads_before_sampling(monkeypatch, tmp_path) -> None:
+    video = tmp_path / "source.mp4"
+    video.write_bytes(b"video")
+    client = LocalApiClient(token="x" * 40)
+    calls = []
+    monkeypatch.setattr(
+        client,
+        "upload_asset",
+        lambda path: calls.append(("upload", path)) or {
+            "id": "video-asset",
+            "media_type": "video/mp4",
+        },
+    )
+    monkeypatch.setattr(
+        client,
+        "sample_video_frames",
+        lambda asset_id: calls.append(("sample", asset_id)) or {
+            "source_asset_id": asset_id,
+            "frame_count": 2,
+            "frames": [],
+        },
+    )
+
+    result = client.process_video_frames(video)
+
+    assert result["source_asset"]["id"] == "video-asset"
+    assert result["frame_count"] == 2
+    assert calls == [("upload", video), ("sample", "video-asset")]
