@@ -84,7 +84,7 @@ All notable project changes are recorded here. This project is under active deve
 ## 2026-12-14 — Video ingestion decoder validation
 
 - Added PyAV to the optional backend dependencies for AVI/MP4 decoding.
-- Video ingestion now verifies decoder container format against the detected file signature, requires a video stream, decodes the first frame and rejects invalid or over-50-megapixel frames.
+- Video ingestion now verifies decoder container format against the detected file signature, requires a video stream, rejects missing/oversized declared dimensions before decoding, decodes the first frame and rejects invalid or over-50-megapixel decoded frames.
 - Decoder-derived frame dimensions and positive duration are persisted as media metadata; client-supplied MIME/dimensions remain untrusted.
 - Added tests for MP4/AVI metadata, first-frame decoding, empty streams, empty frame sequences, oversized frames, container/signature mismatch and missing decoder dependency.
 - This milestone validates the first frame only; it does not scan every frame, provide malware scanning or perform ALPR inference.
