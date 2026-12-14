@@ -12,11 +12,17 @@ from bdalpr.hub.manifest import (
     validate_archive_entries,
     validate_model_compatibility,
 )
-from bdalpr.hub.model_registry import (\n    ModelActivation,\n    ModelRegistry,\n    ModelRegistryError,\n    RegisteredModelVersion,\n)\nfrom bdalpr.hub.model_registry import (\n    ModelActivation,\n    ModelRegistry,\n    ModelRegistryError,\n    RegisteredModelVersion,\n)\nfrom bdalpr.hub.model_package import (
+from bdalpr.hub.model_package import (
     ModelPackageError,
     VerifiedModelPackage,
     load_model_manifest,
     verify_model_package,
+)
+from bdalpr.hub.model_registry import (
+    ModelActivation,
+    ModelRegistry,
+    ModelRegistryError,
+    RegisteredModelVersion,
 )
 
 __all__ = [
@@ -24,12 +30,16 @@ __all__ = [
     "ArchiveInspection",
     "DatasetItem",
     "DatasetManifest",
-    "ModelActivation",\n    "ModelActivation",\n    "ModelPackageError",\n    "ModelRegistry",\n    "ModelRegistryError",\n    "ModelRegistry",\n    "ModelRegistryError",
+    "ModelActivation",
+    "ModelPackageError",
     "ModelPackageManifest",
+    "ModelRegistry",
+    "ModelRegistryError",
     "PackageArchiveError",
     "PackageFormat",
+    "RegisteredModelVersion",
     "ValidationIssue",
-    "RegisteredModelVersion",\n    "RegisteredModelVersion",\n    "VerifiedModelPackage",
+    "VerifiedModelPackage",
     "assign_group_splits",
     "load_model_manifest",
     "safe_extract_archive",
