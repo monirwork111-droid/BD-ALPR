@@ -14,7 +14,7 @@ from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 
-from bdalpr.backend.auth import MINIMUM_API_TOKEN_LENGTH, verify_bearer_token
+from bdalpr.backend.auth import MINIMUM_API_TOKEN_LENGTH, resolve_api_token, verify_bearer_token
 from bdalpr.backend.config import (
     DatabaseConfig,
     DatabaseConfigurationError,
@@ -478,11 +478,7 @@ def run() -> None:
     """Run the optional local API on loopback only; never expose it to the LAN."""
     import uvicorn
 
-    token = os.environ.get("BDALPR_API_TOKEN", "").strip()
-    if len(token) < MINIMUM_API_TOKEN_LENGTH:
-        raise RuntimeError(
-            "BDALPR_API_TOKEN must contain at least 32 characters before starting the local API."
-        )
+    token = resolve_api_token()
     uvicorn.run(
         create_app(api_token=token),
         host="127.0.0.1",
