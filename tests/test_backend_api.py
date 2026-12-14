@@ -124,6 +124,21 @@ def test_default_workflow_routes_fail_closed_without_api_token(monkeypatch) -> N
     assert "authentication" in response.json()["detail"].lower()
 
 
+def test_pipeline_module_catalogue_is_authenticated_and_reports_real_readiness() -> None:
+    app = create_app(api_token=API_TOKEN)
+    response = request_response(app, "/api/v1/pipeline/modules")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["module_count"] == 14
+    assert len(payload["modules"]) == 14
+    assert payload["modules"][0]["key"] == "vehicle_detection"
+    assert payload["modules"][0]["status"] == "not_implemented"
+    assert payload["modules"][-1]["key"] == "final_decision"
+
+    unauthorized = request_response(app, "/api/v1/pipeline/modules", headers={})
+    assert unauthorized.status_code == 401
+
+
 def test_api_runs_asset_stage_review_and_audit_workflow(tmp_path) -> None:
     engine, service = create_test_backend()
     store = AssetStore(tmp_path / "assets")
