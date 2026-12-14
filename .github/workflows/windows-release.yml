@@ -54,7 +54,7 @@ jobs:
       - name: Build standalone application directory
         shell: pwsh
         run: |
-          python -m PyInstaller --noconfirm --clean --onedir --windowed --name BD-ALPR --paths src --collect-all PySide6 --collect-all onnxruntime --collect-all numpy --distpath dist/app --workpath build/pyinstaller src/bdalpr/desktop/__main__.py
+          python -m PyInstaller --noconfirm --clean --onedir --windowed --name BD-ALPR --paths src --collect-all PySide6 --collect-all onnxruntime --collect-all numpy --collect-all cryptography --distpath dist/app --workpath build/pyinstaller src/bdalpr/desktop/__main__.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (-not (Test-Path "dist/app/BD-ALPR/BD-ALPR.exe")) { throw "PyInstaller did not produce BD-ALPR.exe" }
       - name: Smoke-test packaged application startup
