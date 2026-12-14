@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ctypes
+import math
 import multiprocessing
 import os
 import time
@@ -148,7 +149,7 @@ def _run_worker(
     """Run a child process and forcibly terminate it when the deadline expires."""
     if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, (int, float)):
         raise ValueError("timeout_seconds must be a positive finite number.")
-    if timeout_seconds <= 0 or timeout_seconds == float("inf") or timeout_seconds != timeout_seconds:
+    if timeout_seconds <= 0 or not math.isfinite(timeout_seconds):
         raise ValueError("timeout_seconds must be a positive finite number.")
 
     deadline = time.monotonic() + float(timeout_seconds)
