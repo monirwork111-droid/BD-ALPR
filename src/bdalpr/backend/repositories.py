@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import UTC, datetime
 from collections.abc import Mapping, Sequence
+from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import PureWindowsPath
 from typing import Any
@@ -283,14 +283,25 @@ def persist_pipeline_report(
         select(StageExecution.id).where(StageExecution.run_id == run_id).limit(1)
     ) is not None:
         raise RepositoryError("A processing report has already been persisted for this run.")
-    if len(stages) != 14:
-        raise RepositoryError("A complete pipeline report must contain exactly 14 stages.")
+    if not isinstance(stages, Sequence) or isinstance(stages, (str, bytes)):
+        raise RepositoryError("Pipeline stages must be a sequence of objects.")
+    if len(stages) != 14 or not all(isinstance(item, Mapping) for item in stages):
+        raise RepositoryError("A complete pipeline report must contain exactly 14 stage objects.")
 
-    ordered = sorted(stages, key=lambda item: item.get("stage_index", -1))
+    ordered = sorted(
+        stages,
+        key=lambda item: item.get("stage_index")
+        if type(item.get("stage_index")) is int
+        else -1,
+    )
     expected_indices = list(range(14))
     indices = [item.get("stage_index") for item in ordered]
     keys = [item.get("module_key") for item in ordered]
-    if indices != expected_indices or len(set(keys)) != 14:
+    if (
+        indices != expected_indices
+        or not all(isinstance(key, str) and key.strip() for key in keys)
+        or len(set(keys)) != 14
+    ):
         raise RepositoryError("Pipeline stages must have unique keys and indices 0 through 13.")
 
     allowed_statuses = {
@@ -307,7 +318,7 @@ def persist_pipeline_report(
         stage_status = item.get("status")
         if not isinstance(module_key, str) or not module_key.strip() or len(module_key) > 64:
             raise RepositoryError("Pipeline stage module_key must contain 1–64 characters.")
-        if stage_status not in allowed_statuses:
+        if not isinstance(stage_status, str) or stage_status not in allowed_statuses:
             raise RepositoryError("Final pipeline reports cannot contain pending or running stages.")
         statuses.append(stage_status)
 
@@ -324,7 +335,11 @@ def persist_pipeline_report(
         processing_ms = item.get("processing_ms")
         if processing_ms is not None and (type(processing_ms) is not int or processing_ms < 0):
             raise RepositoryError("processing_ms must be a non-negative integer.")
-        for field_name, maximum in (("input_ref", 1024), ("output_ref", 1024), ("model_version", 128)):
+        for field_name, maximum in (
+            ("input_ref", 1024),
+            ("output_ref", 1024),
+            ("model_version", 128),
+        ):
             value = item.get(field_name)
             if value is not None and (not isinstance(value, str) or len(value) > maximum):
                 raise RepositoryError(f"{field_name} must be text up to {maximum} characters.")
@@ -343,7 +358,12 @@ def persist_pipeline_report(
             raise RepositoryError("Stage data and metrics must be objects.")
         try:
             payload_json = json.dumps(
-                {"data": dict(data), "metrics": dict(metrics), "warnings": list(warnings), "error": dict(error) if error else None},
+                {
+                    "data": dict(data),
+                    "metrics": dict(metrics),
+                    "warnings": list(warnings),
+                    "error": dict(error) if error else None,
+                },
                 ensure_ascii=False,
                 allow_nan=False,
                 separators=(",", ":"),
