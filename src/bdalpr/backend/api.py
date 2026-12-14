@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable, Generator
 from datetime import datetime
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, Header, HTTPException, status
 from fastapi.responses import JSONResponse
 from starlette.requests import Request
 
+from bdalpr.backend.auth import MINIMUM_API_TOKEN_LENGTH, verify_bearer_token
 from bdalpr.backend.config import (
     DatabaseConfig,
     DatabaseConfigurationError,
@@ -55,6 +57,7 @@ def _timestamp(value: datetime | None) -> str | None:
 def create_app(
     database_probe: Callable[[], bool] | None = None,
     backend_service: BackendService | None = None,
+    api_token: str | None = None,
 ) -> FastAPI:
     """Create the local API; tests may inject a deterministic probe and service."""
     app = FastAPI(
@@ -64,6 +67,27 @@ def create_app(
         redoc_url=None,
     )
     check_database = database_probe or _default_database_probe
+    configured_api_token = (
+        api_token if api_token is not None else os.environ.get("BDALPR_API_TOKEN")
+    )
+
+    def require_api_token(
+        authorization: Annotated[str | None, Header()] = None,
+    ) -> None:
+        if (
+            configured_api_token is None
+            or len(configured_api_token) < MINIMUM_API_TOKEN_LENGTH
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Local API authentication is not configured.",
+            )
+        if not verify_bearer_token(authorization, configured_api_token):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Missing or invalid bearer token.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
 
     def get_backend_service() -> Generator[BackendService, None, None]:
         if backend_service is not None:
@@ -117,6 +141,7 @@ def create_app(
     @app.post("/api/v1/assets", status_code=201, tags=["assets"])
     def create_asset(
         payload: AssetCreate,
+        auth: Annotated[None, Depends(require_api_token)],
         service: Annotated[BackendService, Depends(get_backend_service)],
     ) -> dict[str, Any]:
         asset = service.register_asset(
@@ -227,7 +252,7 @@ def create_app(
         service: Annotated[BackendService, Depends(get_backend_service)],
     ) -> dict[str, Any]:
         event = service.append_audit_event(
-            actor_id=payload.actor_id,
+            actor_id="local-user",
             action=payload.action,
             target_type=payload.target_type,
             target_id=payload.target_id,
@@ -249,4 +274,14 @@ def run() -> None:
     """Run the optional local API on loopback only; never expose it to the LAN."""
     import uvicorn
 
-    uvicorn.run(create_app(), host="127.0.0.1", port=8765, log_config=None)
+    token = os.environ.get("BDALPR_API_TOKEN", "").strip()
+    if len(token) < MINIMUM_API_TOKEN_LENGTH:
+        raise RuntimeError(
+            "BDALPR_API_TOKEN must contain at least 32 characters before starting the local API."
+        )
+    uvicorn.run(
+        create_app(api_token=token),
+        host="127.0.0.1",
+        port=8765,
+        log_config=None,
+    )
