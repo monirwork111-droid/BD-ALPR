@@ -74,7 +74,7 @@ def test_qt_desktop_window_creates_navigation_and_honest_placeholders(tmp_path, 
     assert pipeline_table is not None
     assert pipeline_table.rowCount() == 14
     assert pipeline_table.item(0, 1).text() == "NOT IMPLEMENTED"
-    assert pipeline_table.item(11, 1).text() == "HANDLER READY"
+    assert pipeline_table.item(11, 1).text() == "RULE HANDLER READY"
     view_buttons = [
         button for button in window.findChildren(QPushButton) if button.text() == "View"
     ]
@@ -87,7 +87,7 @@ def test_qt_desktop_window_creates_navigation_and_honest_placeholders(tmp_path, 
         dialog.close()
 
     labels = [label.text() for label in window.findChildren(QLabel)]
-    assert any("AI pipeline status: NOT IMPLEMENTED" in label for label in labels)
+    assert any("AI pipeline status: PARTIAL" in label for label in labels)
     assert "no camera or image is processed" in window.statusBar().currentMessage().lower()
 
     settings_combos = window.findChildren(QComboBox)
