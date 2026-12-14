@@ -76,8 +76,8 @@
 
 - Added `POST /api/v1/assets/{asset_id}/sample-frames`, protected by the existing bearer-token workflow router.
 - The endpoint accepts only registered AVI/MP4 source assets, opens the managed source file read-only, and runs deterministic frame sampling in a worker thread.
-- Frame stride, maximum decoded frames and maximum sampled frames are bounded query parameters. The derived PNG frames are persisted through `VideoFramePersistenceService` and the response includes frame index, timestamp, asset ID, relative path, SHA-256, byte size and dimensions.
-- Added API tests for authentication, query propagation and database-visible derived asset registration using a deterministic sampler stub. These tests do not replace the PyAV decoder tests.
+- Frame stride, maximum decoded frames and maximum sampled frames are bounded query parameters. The derived PNG frames are persisted through `VideoFramePersistenceService` with the exact sampling parameters and source-video SHA-256; the response includes those settings plus frame index, timestamp, asset ID, relative path, SHA-256, byte size and dimensions.
+- Added API tests for authentication, query propagation, reproducible sampling provenance and database-visible derived asset registration using a deterministic sampler stub. These tests do not replace the PyAV decoder tests.
 - CI has not allocated runners for recent runs; no test-pass claim is made. Stage overlays, decoder wall-clock/memory limits and reproducible inference job tracking remain pending.
 
 
@@ -94,3 +94,10 @@
 - Added `GET /api/v1/assets/{asset_id}/content`, which streams registered image assets only after comparing the on-disk SHA-256 and size with database metadata. Responses use `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`.
 - Added a desktop API client for authenticated image retrieval and a selected-frame preview in Live Recognition. Image bytes are fetched on a QThread; the UI displays a scaled preview without reading the storage directory directly.
 - Added API streaming, authorization, non-image rejection, client and Qt smoke tests. All new tests remain unverified until a runner-backed CI execution succeeds.
+
+
+## Reproducible sampling provenance (CI pending)
+
+- Each derived frame asset now stores the source video SHA-256 and exact frame stride, maximum decoded-frame count and maximum sampled-frame count used by the request.
+- The sampling API response returns the same configuration so a sampling run can be reconstructed from immutable source bytes and recorded settings.
+- Added validation for malformed sampling provenance and tests asserting the database record retains the configuration. CI runner allocation remains blocked.
