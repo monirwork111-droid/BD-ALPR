@@ -47,3 +47,10 @@ All notable project changes are recorded here. This project is under active deve
 - Implemented the first domain-specific ALPR stage: a conservative Bangladesh two-line registration-mark syntax validator, Bengali digit normalization, series/serial bounds, catalogue-aware review routing, and an OCR-Fusion-to-validation pipeline handler. This is a rule-based baseline, not a trained model or BRTA registration lookup; authoritative area/class catalogues and legacy/special formats remain pending. Tests are awaiting CI execution.
 - Added versioned Bangladesh Government Press Gazette 2022 Schedule 6/7 reference data: all 72 registration-area labels, 31 Bengali class symbols, explicit metro aliases, class-specific series bounds and review-only reserved 01–10 series handling.
 - Added bounded model/dataset ZIP extraction: rejects traversal, duplicate/unsafe paths, symlinks, Windows reserved names, encrypted entries, oversized files/archives and suspicious compression ratios; verifies manifest-provided SHA-256 values and publishes only after successful checks. Archive tests are committed but awaiting CI.
+
+
+## 2026-12-14 — verification reconciliation
+- Re-read the latest main branch and all required project/release documents. Confirmed the latest source commit before this documentation update was `cc9197f52af4cc7e05237b1b93f42925d3929fd0`.
+- Reconciled `docs/PROJECT_STATE.md` and `docs/WINDOWS_RELEASE_PLAN.md` with the verified Windows Server 2022 installer run: 147 passed, 2 skipped, Ruff passed, EXE/MSI lifecycle and MSI repair passed, and artifact upload succeeded. Corrected the MSI toolchain reference to WiX Toolset v5.
+- Retried Windows CI run 49210250062 and release run 49210250144. Both retries failed before runner allocation (`runner_id=0`, no runner name, no steps/logs); no new source-test result was produced. Pipeline, validator, hub, UI/API and upgrade tests remain unverified.
+- Next implementation milestone remains transactional persistence of complete pipeline reports and per-stage structured evidence, followed by validated image inference. This documentation update does not claim those features are implemented.
