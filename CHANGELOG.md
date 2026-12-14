@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-14 — read-only Windows acceptance probe
+- Added `scripts/windows_acceptance_probe.ps1` and `docs/WINDOWS_ACCEPTANCE_PROBE.md` for repeatable Windows 10/11 x64 acceptance preparation. The probe reads CIM, registry and filesystem metadata only; it does not install software or modify services, drivers, firewall or security settings. No native Windows 10/11 acceptance result is claimed by this change.
+
 All notable project changes are recorded here. This project is under active development; entries do not imply a production release.
 
 ## 2026-12-14
