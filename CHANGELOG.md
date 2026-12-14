@@ -3,7 +3,8 @@
 All notable project changes are recorded here. This project is under active development; entries do not imply a production release.
 
 ## 2026-12-14
-- Prioritized Windows 10/11 x64 CI on windows-2022 and windows-2025.
-- Inspected failed Windows CI run 49185683149: both runners reported 16 passed and 1 failed; the container marker test depended on POSIX Path string formatting.
-- Isolated host path existence checks behind a helper and updated the container-probe test to mock that helper independently of the host OS.
-- Corrected-head CI evidence is pending; no test pass is claimed for the fix yet.
+- Verified corrected foundation in GitHub Actions run 49186157887: 17/17 tests and Ruff passed on both Windows Server 2022 and 2025.
+- Added read-only Windows CIM inventory for OS/build, CPU/core counts, total visible memory and display adapters.
+- Added defensive CIM JSON parsing and tests for malformed/unavailable data, single/multiple GPU payloads and non-Windows behavior.
+- Integrated Windows CIM display adapters into GPU candidate reporting. WMI AdapterRAM is not treated as verified VRAM.
+- New CIM inventory commits are awaiting a fresh Windows CI run; no pass is claimed yet.
