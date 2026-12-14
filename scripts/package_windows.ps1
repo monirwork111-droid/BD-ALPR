@@ -39,8 +39,13 @@ if (-not (Test-Path $iscc)) { throw "Install Inno Setup 6 before packaging." }
 & $iscc "/DAppVersion=$Version" "packaging/BD-ALPR.iss"
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
 
-dotnet tool install --global wix --version 4.0.5
-if ($LASTEXITCODE -ne 0) { throw "WiX installation failed." }
+$installedWix = dotnet tool list --global | Select-String '^wix\s'
+if ($installedWix) {
+    dotnet tool update --global wix --version 5.0.2
+} else {
+    dotnet tool install --global wix --version 5.0.2
+}
+if ($LASTEXITCODE -ne 0) { throw "WiX Toolset v5 installation/update failed." }
 $env:PATH += ";$env:USERPROFILE/.dotnet/tools"
 wix build -arch x64 -d AppVersion=$Version -d PublishDir="$root/dist/app/BD-ALPR" -o "$root/dist/installer/BD-ALPR-$Version-x64.msi" packaging/Product.wxs
 if ($LASTEXITCODE -ne 0) { throw "WiX MSI build failed with exit code $LASTEXITCODE" }
