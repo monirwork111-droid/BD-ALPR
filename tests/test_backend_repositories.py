@@ -58,7 +58,7 @@ def register_sample_asset(session: Session) -> MediaAsset:
         "C:\\outside.jpg",
         "images//empty-segment.jpg",
         "images/./dot-segment.jpg",
-        "images\\x00bad.jpg",
+        "images/" + chr(0) + "bad.jpg",
     ],
 )
 def test_relative_asset_path_rejects_absolute_and_traversal(value: str) -> None:
