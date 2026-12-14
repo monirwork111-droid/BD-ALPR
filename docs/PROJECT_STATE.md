@@ -20,7 +20,8 @@
 
 ## Verification status
 - Baseline CI: PASSED, run `49183604502` (2 tests, Ruff passed).
-- Expanded Phase 0.4 tests: COMMITTED; new CI result pending.
+- First Phase 0.4 CI attempt: pytest passed; Ruff identified two test-style issues (PLR0402 and PIE807).
+- Both lint findings were corrected and test imports consolidated in subsequent commits; a fresh CI run for the corrected commit is still required.
 - Physical Ubuntu server inspection: NOT DONE.
 - Physical GPU/driver/VRAM detection: NOT VERIFIED on user's host.
 - CUDA/ROCm/Apple MPS/Intel framework compatibility: NOT IMPLEMENTED / NOT VERIFIED.
