@@ -2,72 +2,70 @@
 
 **Project:** BD-ALPR Autonomous Learning AI  
 **Active release target:** Windows 10/11 x64 EXE + MSI only  
-**Current phase:** Windows desktop, backend connectivity and initial schema foundation  
+**Current phase:** Windows desktop, authenticated backend API and managed-storage foundation  
 **Last reviewed:** 2026-12-14
 
 ## Delivery priority
 Deliver one integrated Windows application through EXE and MSI. Both installers must install the same application version. Linux, macOS, Docker/cloud, web deployment and mobile targets are deferred until Windows release acceptance passes.
 
 ## Latest verified CI
-- GitHub Actions run 49196268807 (run 168) passed the standard Windows test and lint jobs on Windows Server 2022 and 2025: 97 pytest tests passed, 2 optional tests skipped, and Ruff reported "All checks passed" on each runner.
-- Dedicated PySide6 GUI smoke run 49196268807 passed 1/1 on both Windows Server 2022 and 2025.
-- PostgreSQL 16 integration in run 49196268807 passed against a disposable service database using psycopg 3; it verified connection, schema upgrade/table creation/downgrade and transaction-owning service operations across all five core tables.
-- Standard tests and PostgreSQL service integration: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49196268807
+- GitHub Actions run 49198166372 (run 214) passed standard Windows test and lint jobs on Windows Server 2022 and 2025: 113 pytest tests passed, 2 optional tests skipped, and Ruff reported "All checks passed" on each runner.
+- Dedicated PySide6 GUI smoke passed 1/1 on both Windows Server 2022 and 2025.
+- PostgreSQL 16 integration passed using psycopg 3; it verifies connection, initial schema upgrade/table creation/downgrade and service-level asset/run/stage/review/audit transactions.
+- Run 214 also verifies authenticated workflow routes and AssetStore safety tests.
+- CI evidence: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49198166372
 
 ## Implemented foundation
 - Read-only host profile detection for OS family, architecture and environment.
-- Basic OS, CPU, logical CPU and best-effort memory reporting.
-- Storage capacity reporting.
+- Basic OS, CPU, logical CPU and best-effort memory reporting; storage capacity reporting.
 - GPU candidate discovery via nvidia-smi / rocm-smi and Linux lspci.
-- New Windows CIM inventory: OS caption/version/build/architecture, CPU name/core counts, total visible memory, display adapter names and driver versions.
+- Windows CIM inventory: OS caption/version/build/architecture, CPU name/core counts, total visible memory, display adapter names and driver versions.
 - Windows WMI AdapterRAM is explicitly labelled unreliable/unverified and is not reported as verified VRAM.
-- Windows CIM display adapters are integrated into GPU candidate inventory.
-- Mock-based tests for parser behavior, unavailable probes, GPU candidate conversion and safety.
-- Read-only Windows prerequisite inventory added for runtime/tool executable presence, selected PostgreSQL/Redis/Docker/WSL/BD-ALPR service metadata, and TCP listeners. Port conflicts are computed only when an explicit required-port list is supplied; this implementation passed run 62 CI.
-- Initial PySide6 desktop shell scaffold added with Overview, feature-navigation placeholders, read-only host health summary, refresh action and honest not-implemented states. PySide6 is optional; launch commands and current limits are documented in docs/WINDOWS_DESKTOP_SHELL.md.
-- Added a dedicated Windows CI job that installs PySide6 and creates/inspects the real Qt window on Windows Server 2022 and 2025; baseline GUI smoke passed in run 85.
-- User-scoped application data paths now separate config, data, logs, cache, models, datasets and backups without creating directories during path discovery.
-- Versioned JSON settings support validated theme/log-level preferences, a 64 KiB input limit, rejection of unknown/invalid fields, preservation of invalid files, and atomic temporary-file replacement.
-- The Settings tab now provides theme and log-level controls; startup loads saved preferences and uses safe defaults without overwriting invalid settings.
-- Rotating UTF-8 logs are bounded to 5 MiB per file with three backup files; startup, shutdown and window-close lifecycle events are logged.
-- Diagnostics tab runs the existing read-only Windows runtime/service/TCP listener inventory on a QThread worker, displays a bounded summary, and leaves the UI thread responsive. It performs no service, firewall or network changes.
-- Optional FastAPI backend added with loopback-only API launch, liveness/readiness endpoints, environment-only PostgreSQL URL configuration and a bounded SQLAlchemy/psycopg connection probe.
-- Initial SQLAlchemy models and Alembic migration now cover media asset metadata, processing runs, per-stage evidence, human review decisions and audit events.
-- Transaction-scoped repository functions register assets idempotently, validate relative paths, create processing runs, record stage evidence/reviews and append audit events. Repositories flush but do not commit; the caller owns transaction boundaries.
-- BackendService owns commit/rollback boundaries for core operations using expire_on_commit=False sessions; human review and its audit event are written atomically.
-- FastAPI workflow routes and strict request schemas expose asset registration, processing-run creation, stage evidence, human review and audit-event append. Repository conflicts, missing records and invalid input map to explicit HTTP errors.
-- Every workflow write route requires an environment-provisioned bearer token (minimum 32 characters, constant-time comparison); health endpoints remain read-only. Audit actor is currently the service identity local-user; per-user identity and RBAC are not implemented.
-- Added AssetStore for bounded streaming writes, SHA-256 calculation, path containment, symlink rejection and atomic no-overwrite publication. It is not yet integrated with the asset API/database transaction or retention management.
-- Run 168 verified the service workflow against PostgreSQL 16 and both Windows CI test suites. New API authentication/routes, atomic review audit and AssetStore tests are awaiting CI verification.
-- Asset path validation rejects absolute paths, traversal, NUL/control characters, Windows reserved device names and ambiguous trailing dot/space segments.
-- A transaction-owning BackendService facade now commits successful operations and rolls back failures; it requires a session factory configured with expire_on_commit=False.
-- Run 168 standard CI passed 97 tests, 2 optional skips and Ruff on both Windows runners; dedicated GUI smoke passed 1/1 on both; PostgreSQL 16 integration verified the complete repository/service flow and migration rollback.
-- Project requirements, architecture, traceability, security, dashboard and 14-module specifications.
+- Read-only Windows prerequisite inventory for runtime/tool executable presence, selected PostgreSQL/Redis/Docker/WSL/BD-ALPR service metadata and TCP listeners. Port conflicts are computed only when an explicit required-port list is supplied.
+- PySide6 desktop shell with Overview, Settings and Diagnostics plus honest placeholders for unimplemented product features. Settings include validated theme/log-level preferences and atomic JSON persistence.
+- User-scoped application paths for config, data, logs, cache, models, datasets and backups.
+- Rotating UTF-8 logs bounded to 5 MiB per file with three backup files; startup, shutdown and window-close lifecycle events are logged.
+- Diagnostics tab runs read-only Windows inventory on a QThread worker and keeps the UI responsive. No service, firewall or network changes are made.
+- Dedicated PySide6 GUI smoke creates and inspects the real seven-tab window on Windows Server 2022/2025 CI runners.
+- Optional FastAPI local API binds only to 127.0.0.1:8765. Health endpoints expose liveness/readiness.
+- Workflow write routes support asset metadata registration, processing-run creation, per-stage evidence, human review and audit-event append.
+- Every workflow write route requires an environment-provisioned bearer token of at least 32 characters, compared in constant time. The API refuses to start without a valid token; health endpoints remain unauthenticated.
+- Audit events use a fixed `local-user` actor. The token authenticates the local application process, not an individual human; per-user identity and RBAC are not implemented.
+- PostgreSQL connection configuration is read from `BDALPR_DATABASE_URL`; credentials are not written to settings or logs. The API checks database connectivity before workflow operations.
+- SQLAlchemy models and Alembic revision `0001_initial_schema` define media assets, processing runs, stage executions, review decisions and audit events.
+- Transaction-scoped repository functions validate asset metadata/paths and create processing, stage, review and audit records. Repository functions flush but do not commit.
+- BackendService owns commit/rollback boundaries; review decisions and their audit event are written atomically.
+- PostgreSQL 16 CI verifies schema upgrade, table creation, service transactions and downgrade on a disposable database.
+- AssetStore supports bounded streaming writes, SHA-256 calculation, path containment, symlink rejection, no-overwrite atomic publication and safe reads.
+- Asset paths reject absolute paths, traversal, NUL/control characters, Windows reserved device names and ambiguous trailing dot/space segments.
+- Requirements, architecture, requirement traceability, security, dashboard and 14-module AI specifications are documented.
 
-## Current unverified changes
-- Real Qt window creation is verified on Windows Server 2022/2025 CI runners, but clean native Windows 10 and Windows 11 client acceptance has not yet been performed.
-- Native physical Windows 10/11 host inventory has not yet been manually validated; CI tests run on Windows Server 2022/2025 and use mocked PowerShell/CIM payloads.
-- Executable discovery confirms only command presence/path; CUDA, ROCm, Intel and CPU inference framework compatibility remains unverified.
-- Newly added authenticated workflow API and atomic AssetStore tests are pending CI; managed storage is not yet connected to database asset registration.
+## Current unverified changes and limitations
+- Native Windows 10/11 client acceptance has not been performed. GUI and standard CI use Windows Server 2022/2025 runners.
+- Native physical Windows 10/11 hardware inventory has not been manually validated; CIM tests use mocked payloads.
+- CUDA, ROCm, Intel and CPU inference framework compatibility remains unverified. Executable discovery confirms only command presence/path.
+- AssetStore is not yet integrated with API upload and database metadata registration in one transactional ingestion workflow. It currently stores files separately from metadata operations.
+- AssetStore is not yet integrated with model/dataset lifecycle, retention or backup/restore.
+- API bearer token provisioning is environment-only; Windows Credential Manager integration and per-user identity/RBAC are outstanding.
 
 ## Not implemented
-- Full Windows runtime compatibility checks for CUDA, ROCm, Intel and CPU inference; executable presence alone is not runtime compatibility.
-- Native Windows 10/11 validation of runtime/service/port inventory and real-world port ownership.
-- Production dashboard, analytics and diagnostic interpretation. The Diagnostics tab currently displays observed inventory only; it does not certify runtime compatibility or infer required-port conflicts.
-- Production API routes for asset/run/review workflows, authentication for local write operations, processing orchestration and managed media/model file storage. The service facade exists but is not yet exposed through API routes.
-- Backup/restore and recovery workflows.
-- Adaptive CPU/GPU inference and training runtime, job queue and checkpoints.
+- Transactional media ingestion that coordinates streamed file storage, hash verification, metadata registration and cleanup on failure.
+- Windows Credential Manager integration, per-user authentication/authorization, RBAC, rate limiting and full read/query API endpoints.
+- Backup/restore, retention and recovery workflows.
+- Local PostgreSQL provisioning/lifecycle management for Windows.
+- Production dashboard, analytics and diagnostic interpretation.
+- Adaptive CPU/GPU inference, training runtime, job queue, checkpoints and model evaluation.
 - Production implementations of all 14 independent AI modules.
-- Dashboard, model/dataset hub, analytics, diagnostics, audit and human review.
-- Controlled learning, verified-correction gate, independent evaluation, approval, model versioning and rollback.
+- Model/dataset hub, controlled learning, verified-correction gate, independent evaluation, approval, model versioning and rollback.
 - Windows EXE bootstrapper and MSI, offline install, prerequisites, upgrade/repair/uninstall.
 - Clean Windows 10/11 x64 acceptance and release artifact verification.
 
 ## Next incomplete milestone
-1. Design local API authentication and expose the transaction-owning services through validated loopback routes.
-2. Add managed filesystem media/model storage with symlink-safe containment, content hashes, atomic no-overwrite writes and retention, then backup/restore preflight.
-3. Perform native Windows 10/11 x64 acceptance for permissions, settings, logs and diagnostics.
-4. Continue backend orchestration, adaptive inference and the 14 AI modules; build EXE/MSI after lifecycle and data safety are in place.
+1. Integrate AssetStore into a transactional ingestion service: stream and hash source media, atomically publish the file, register metadata, and clean up safely if database commit fails.
+2. Add persistent API token provisioning through Windows Credential Manager and design per-user identity/authorization.
+3. Implement backup/restore, retention and recovery with preflight validation and explicit approval before overwrite.
+4. Perform native Windows 10/11 x64 acceptance for permissions, settings, logs, diagnostics and API lifecycle.
+5. Continue backend orchestration, adaptive inference and the 14 AI modules; build EXE/MSI only after lifecycle and data safety are in place.
 
 ## Safety and verification
 - Environment inspection is read-only by default.
