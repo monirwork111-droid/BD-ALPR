@@ -4,6 +4,8 @@ All notable project changes are recorded here. This project is under active deve
 
 ## 2026-12-14
 
+- Added the first Vehicle Detection AI boundary: verified model-manifest/runtime compatibility and model-weight SHA-256, safe model-root containment, bounded image inputs and detections, declared class/normalized geometry validation, model provenance, CPU fallback and stage overlay evidence. Added adapter-contract tests with a stub predictor. No production model backend or trained weights are included; the pipeline handler remains not_implemented and current-source CI verification is pending.
+
 - Added schema-v1 stage visualization evidence with canonical image-asset UUID and SHA-256 provenance, bounded boxes/polygons/keypoints, strict geometry validation and a non-destructive Pillow overlay renderer. StageResult and API schemas reject evidence on failed, skipped or not_implemented stages. Repository persistence verifies that the referenced asset exists, is an image, has the same SHA-256 and is linked to the processing run's source asset. Live Recognition now offers stage selection and authenticated background image retrieval/rendering; no overlay is fabricated when evidence is absent. Added repository and Qt regression tests; Windows CI verification is pending, and real model-produced overlays remain unavailable until AI handlers are implemented.
 - Added Pillow to the desktop optional dependency set because the Live Recognition client renders stage overlays locally.
 - Added database-side stage-visualization provenance enforcement and the selectable Live Recognition overlay viewer; current Windows CI/release retries (49261265611/49261265298) produced no job steps or downloadable logs, so tests remain unverified.
