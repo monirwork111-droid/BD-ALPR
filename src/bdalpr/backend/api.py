@@ -230,7 +230,7 @@ def create_app(
         payload: ReviewDecisionCreate,
         service: Annotated[BackendService, Depends(get_backend_service)],
     ) -> dict[str, Any]:
-        review = service.record_review_decision(
+        review, audit = service.record_review_decision_with_audit(
             run_id=run_id,
             decision=payload.decision,
             reviewer_id=payload.reviewer_id,
@@ -243,6 +243,7 @@ def create_app(
             "decision": review.decision,
             "reviewer_id": review.reviewer_id,
             "corrected_plate": review.corrected_plate,
+            "audit_event_id": str(audit.id),
             "created_at": _timestamp(review.created_at),
         }
 
