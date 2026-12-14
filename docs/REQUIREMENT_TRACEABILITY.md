@@ -2,7 +2,14 @@
 
 | Requirement | Implementation | Test | Evidence / result | Status |
 |---|---|---|---|---|
-| DESKTOP-001 | src/bdalpr/desktop/; docs/WINDOWS_DESKTOP_SHELL.md | tests/test_desktop_health.py; tests/test_desktop_paths_logging.py; tests/test_desktop_settings.py; tests/test_desktop_qt.py | Run 49193741543: 68 passed, 2 optional skips and Ruff passed on both Windows Server 2022/2025; dedicated PySide6 GUI smoke passed 1/1 on each runner, including settings and background diagnostics inventory. Native Windows 10/11 acceptance and production diagnostic interpretation remain outstanding | IN PROGRESS |
+| WIN-PACK-001 | packaging via PyInstaller; .github/workflows/windows-release.yml | packaged process startup smoke in release workflow | Build definition committed; Windows workflow has not yet completed | IN PROGRESS |
+| WIN-PACK-002 | packaging/BD-ALPR.iss | silent install, app launch and uninstall in release workflow | Inno Setup build and lifecycle tests are defined; no run evidence yet | IN PROGRESS |
+| WIN-PACK-003 | packaging/Product.wxs | MSI install, repair, app launch and uninstall in release workflow | WiX MSI build and lifecycle tests are defined; no run evidence yet | IN PROGRESS |
+| WIN-PACK-004 | Inno Setup and WiX definitions | Windows release workflow lifecycle steps | Start Menu shortcuts and upgrade handling authored; clean Windows 10/11 acceptance pending | IN PROGRESS |
+| WIN-PACK-005 | .github/workflows/windows-release.yml | artifact existence/size and SHA-256 generation | CI artifact upload and checksum steps authored; no artifact evidence yet | IN PROGRESS |
+| WIN-PACK-006 | Windows 10/11 acceptance plan | clean VM install/upgrade/repair/uninstall | Not run; current workflow uses Windows Server 2022 | NOT STARTED |
+| WIN-PACK-007 | signing not configured | signature verification and trusted certificate test | No authorized signing identity provided | BLOCKED |
+| DESKTOP-001 | src/bdalpr/desktop/; docs/WINDOWS_DESKTOP_SHELL.md | tests/test_desktop_health.py; tests/test_desktop_paths_logging.py; tests/test_desktop_settings.py; tests/test_desktop_qt.py | Run 49193741543: 68 passed, 2 optional skips and Ruff passed on both Windows Server 2022/2025; dedicated PySide6 GUI smoke passed 1/1 on each runner. Native Windows 10/11 acceptance and production diagnostic interpretation remain outstanding | IN PROGRESS |
 | CORE-001..005 | Architecture and project-state docs | Documentation review pending | Specs exist; complete product implementation and audit pending | IN PROGRESS |
 | ENV-001 (parent) | src/bdalpr/environment/ | Native Windows hardware/runtime matrix pending | Basic probes exist; full Windows inventory and runtime compatibility remain outstanding | IN PROGRESS |
 | ENV-001a | system_info.py; windows_inventory.py | tests/test_system_info.py; tests/test_windows_inventory.py | Run 49193741543 includes these probes in 68 passing tests on both Windows Server runners; native Windows 10/11 physical-host validation remains outstanding. | IN PROGRESS |
