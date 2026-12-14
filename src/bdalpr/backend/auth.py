@@ -2,7 +2,6 @@
 
 import secrets
 
-
 MINIMUM_API_TOKEN_LENGTH = 32
 
 
