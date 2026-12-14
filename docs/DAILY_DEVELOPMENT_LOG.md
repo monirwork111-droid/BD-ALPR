@@ -61,6 +61,16 @@
 - Native Windows 10/11 client acceptance remains outstanding.
 - Next: add explicit requirement-based diagnostic interpretation, then begin backend/data and backup/recovery foundations.
 
+## 2026-12-14 — Optional FastAPI and PostgreSQL connectivity foundation
+- Added optional backend dependencies (FastAPI, SQLAlchemy 2, psycopg 3 binary driver and Uvicorn) and the `bd-alpr-api` entry point.
+- Added loopback-only local API health endpoints: liveness does not require a database; readiness checks a configured PostgreSQL connection with `SELECT 1` and returns 503 when unavailable.
+- Database URL is read from `BDALPR_DATABASE_URL` only; URL validation accepts PostgreSQL/psycopg 3, hides passwords in safe representations, and does not write credentials to settings or logs.
+- Added bounded SQLAlchemy pool settings and a 5-second PostgreSQL connection timeout. The API does not install PostgreSQL, create databases, run migrations or expose itself to the LAN.
+- Added a disposable PostgreSQL 16 service integration job. Run 49193741543 passed the real psycopg 3 connection test (1/1).
+- The same run passed 68 tests, 2 expected optional skips and Ruff on each Windows Server 2022/2025 runner; PySide6 GUI smoke passed 1/1 on both.
+- Live PostgreSQL connectivity is verified; application models, migrations, managed media storage, backup/restore and Windows local PostgreSQL provisioning remain outstanding.
+- Next: design the initial schema and Alembic migration set for immutable source assets, processing runs, stage evidence, review decisions and audit events.
+
 ## Log template
 ### YYYY-MM-DD — Milestone
 - Scope:
