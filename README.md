@@ -15,9 +15,9 @@ Windows 10/11 x64 EXE + MSI is the first packaging target. Linux, macOS, Docker/
 - Secure API, PostgreSQL metadata, managed media/model storage, backup and restore.
 
 ## Current implementation state
-The repository has environment diagnostics, a PySide6 desktop shell, settings/logging, an authenticated local workflow API, PostgreSQL models/services, managed asset storage and an initial 14-stage dependency-aware orchestration framework. The pipeline framework reports missing model handlers as not_implemented; it is not a claim that AI models are implemented or trained.
+The repository has environment diagnostics, a PySide6 desktop shell, settings/logging, an authenticated local workflow API, PostgreSQL models/services, managed asset storage, a 14-stage dependency-aware orchestration framework and dataset/model manifest validators. Missing AI model handlers report not_implemented; manifest validation does not mean full archive import/export exists. This is not a claim that AI models are implemented or trained.
 
-The Windows EXE/MSI build workflow is under verification. Tests/lint, PyInstaller payload build and startup smoke passed in release run 49207416409; Inno Setup compilation was still running at the last check and MSI/lifecycle/artifact verification remained pending. The new pipeline commits have queued Windows CI runs. Always check the linked workflows for their final evidence before treating a feature as tested.
+The Windows EXE/MSI workflow run 49207416409 completed successfully on Windows Server 2022: 147 tests passed, 2 skipped, Ruff passed, both installer formats compiled and their install/launch/uninstall tests passed; MSI repair, checksum generation and artifact upload also passed. Artifact: [BD-ALPR-Windows-x64-0.1.0](https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49207416409/artifacts/16715442296). Native Windows 10/11 clean-machine acceptance and separate upgrade tests remain pending. New pipeline and hub manifest tests are still being verified in later CI runs. Always check the linked workflows for their final evidence before treating a feature as tested.
 
 ## Documentation
 - [Windows release plan](docs/WINDOWS_RELEASE_PLAN.md)
