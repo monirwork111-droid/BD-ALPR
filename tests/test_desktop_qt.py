@@ -60,6 +60,16 @@ def test_qt_desktop_window_creates_navigation_and_honest_placeholders(tmp_path, 
     assert window.windowTitle() == "BD-ALPR Autonomous Learning AI"
     assert tabs is not None
     assert tabs.count() == 8
+    live_page = tabs.widget(2)
+    assert live_page is not None
+    assert any(
+        button.text() == "Upload and run pipeline"
+        for button in live_page.findChildren(QPushButton)
+    )
+    assert any(
+        "does not recognize a plate yet" in label.text().lower()
+        for label in live_page.findChildren(QLabel)
+    )
     assert [tabs.tabText(index) for index in range(tabs.count())] == [
         "Overview",
         "AI Pipeline",
@@ -88,7 +98,7 @@ def test_qt_desktop_window_creates_navigation_and_honest_placeholders(tmp_path, 
 
     labels = [label.text() for label in window.findChildren(QLabel)]
     assert any("AI pipeline status: PARTIAL" in label for label in labels)
-    assert "no camera or image is processed" in window.statusBar().currentMessage().lower()
+    assert "trained ai inference is not implemented" in window.statusBar().currentMessage().lower()
 
     settings_combos = window.findChildren(QComboBox)
     assert len(settings_combos) == 2
