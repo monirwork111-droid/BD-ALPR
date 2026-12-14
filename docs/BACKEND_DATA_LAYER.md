@@ -2,7 +2,7 @@
 
 ## Current scope
 
-The Windows-targeted application now has an optional local FastAPI workflow API, a PostgreSQL connection layer, five initial relational tables, transaction-owning services, authenticated write routes and a standalone managed AssetStore. Binary upload and database registration are not yet combined into one ingestion transaction.
+The Windows-targeted application now has an optional loopback FastAPI workflow API, a PostgreSQL connection layer, five initial relational tables, transaction-owning services, authenticated write routes, managed AssetStore and a bounded streaming upload endpoint. Filesystem/database work is coordinated through a compensating ingestion saga, not a shared atomic transaction.
 
 ## Install and launch
 
@@ -25,6 +25,7 @@ Workflow endpoints:
 - `POST /api/v1/runs/{run_id}/stages`: record one independently inspectable stage result.
 - `POST /api/v1/runs/{run_id}/reviews`: record a human review decision and its audit event atomically.
 - `POST /api/v1/audit-events`: append an audit event.
+- `GET /api/v1/assets/reconciliation?limit=100`: compare stored files and database metadata; read-only and does not delete or modify data.
 
 All `/api/v1/*` routes require an `Authorization: Bearer <token>` header. The token is read from `BDALPR_API_TOKEN`, must be at least 32 characters, and is compared using a constant-time check. Missing token configuration fails closed with HTTP 503; missing or invalid bearer tokens receive HTTP 401. The upload endpoint checks both `Content-Length` (when present) and the actual streamed byte count against `max_upload_bytes` (2 GiB by default). It spools through an 8 MiB in-memory threshold to a temporary file, then invokes the ingestion saga off the event loop. Client-supplied MIME type and dimensions are not accepted as verified metadata.
 
