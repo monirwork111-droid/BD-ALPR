@@ -1,0 +1,137 @@
+name: Windows EXE and MSI Release
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "pyproject.toml"
+      - "packaging/**"
+      - "scripts/package_windows.ps1"
+      - ".github/workflows/windows-release.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and verify Windows x64 installers
+    runs-on: windows-2022
+    timeout-minutes: 45
+    env:
+      QT_QPA_PLATFORM: offscreen
+      APP_VERSION: "0.1.0"
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          architecture: "x64"
+      - name: Set up .NET for WiX
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+      - name: Install application and packaging dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[desktop,dev]" pyinstaller==6.16.0
+          python -c "import os, bdalpr; assert bdalpr.__version__ == os.environ['APP_VERSION'], f'version mismatch: {bdalpr.__version__}'"
+      - name: Run project tests and lint
+        shell: pwsh
+        run: |
+          python -m pytest
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m ruff check .
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build standalone application directory
+        shell: pwsh
+        run: |
+          python -m PyInstaller --noconfirm --clean --onedir --windowed --name BD-ALPR --paths src --collect-all PySide6 --distpath dist/app --workpath build/pyinstaller src/bdalpr/desktop/__main__.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path "dist/app/BD-ALPR/BD-ALPR.exe")) { throw "PyInstaller did not produce BD-ALPR.exe" }
+      - name: Smoke-test packaged application startup
+        shell: pwsh
+        run: |
+          $exe = (Resolve-Path "dist/app/BD-ALPR/BD-ALPR.exe").Path
+          $process = Start-Process -FilePath $exe -PassThru
+          Start-Sleep -Seconds 8
+          $process.Refresh()
+          if ($process.HasExited) { throw "Packaged desktop application exited during startup (exit code $($process.ExitCode))." }
+          Stop-Process -Id $process.Id -Force
+          Write-Host "Packaged GUI process remained alive for 8 seconds."
+      - name: Build setup EXE with Inno Setup
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/installer | Out-Null
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { throw "Inno Setup compiler not found: $iscc" }
+          & $iscc "/DAppVersion=$env:APP_VERSION" "packaging/BD-ALPR.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Install WiX Toolset and build MSI
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version 4.0.5
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:PATH += ";$env:USERPROFILE\.dotnet\tools"
+          wix build -arch x64 -d AppVersion=$env:APP_VERSION -d PublishDir="$((Resolve-Path 'dist/app/BD-ALPR').Path)" -o "dist/installer/BD-ALPR-$env:APP_VERSION-x64.msi" packaging/Product.wxs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Install, launch and uninstall setup EXE
+        shell: pwsh
+        run: |
+          $setup = (Resolve-Path "dist/installer/BD-ALPR-Setup-$env:APP_VERSION.exe").Path
+          $installDir = "C:\BDALPR-Setup-Install-Test"
+          $installer = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/DIR=$installDir" -Wait -PassThru
+          if ($installer.ExitCode -ne 0) { throw "Setup EXE installation failed: $($installer.ExitCode)" }
+          $installedExe = Join-Path $installDir "BD-ALPR.exe"
+          if (-not (Test-Path $installedExe)) { throw "Setup EXE did not install the application executable." }
+          $app = Start-Process -FilePath $installedExe -PassThru
+          Start-Sleep -Seconds 6
+          $app.Refresh()
+          if ($app.HasExited) { throw "Application failed to start from the setup EXE installation." }
+          Stop-Process -Id $app.Id -Force
+          $uninstaller = Join-Path $installDir "unins000.exe"
+          if (-not (Test-Path $uninstaller)) { throw "Setup EXE uninstaller was not installed." }
+          $remove = Start-Process -FilePath $uninstaller -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
+          if ($remove.ExitCode -ne 0 -or (Test-Path $installDir)) { throw "Setup EXE uninstall verification failed." }
+      - name: Install, repair, launch and uninstall MSI
+        shell: pwsh
+        run: |
+          $msi = (Resolve-Path "dist/installer/BD-ALPR-$env:APP_VERSION-x64.msi").Path
+          $install = Start-Process msiexec.exe -ArgumentList "/i", $msi, "/qn", "/norestart" -Wait -PassThru
+          if ($install.ExitCode -notin @(0, 3010)) { throw "MSI installation failed: $($install.ExitCode)" }
+          $installedExe = "$env:ProgramFiles\BD-ALPR\BD-ALPR.exe"
+          if (-not (Test-Path $installedExe)) { throw "MSI did not install the application executable." }
+          $repair = Start-Process msiexec.exe -ArgumentList "/famus", $msi, "/qn", "/norestart" -Wait -PassThru
+          if ($repair.ExitCode -notin @(0, 3010)) { throw "MSI repair failed: $($repair.ExitCode)" }
+          $app = Start-Process -FilePath $installedExe -PassThru
+          Start-Sleep -Seconds 6
+          $app.Refresh()
+          if ($app.HasExited) { throw "Application failed to start from MSI installation." }
+          Stop-Process -Id $app.Id -Force
+          $remove = Start-Process msiexec.exe -ArgumentList "/x", $msi, "/qn", "/norestart" -Wait -PassThru
+          if ($remove.ExitCode -notin @(0, 3010)) { throw "MSI uninstall failed: $($remove.ExitCode)" }
+          if (Test-Path "$env:ProgramFiles\BD-ALPR") { throw "MSI uninstall left the application installation directory." }
+      - name: Verify installer outputs and generate checksums
+        shell: pwsh
+        run: |
+          $setup = "dist/installer/BD-ALPR-Setup-$env:APP_VERSION.exe"
+          $msi = "dist/installer/BD-ALPR-$env:APP_VERSION-x64.msi"
+          foreach ($file in @($setup, $msi)) {
+            if (-not (Test-Path $file)) { throw "Missing release artifact: $file" }
+            if ((Get-Item $file).Length -lt 100KB) { throw "Artifact is unexpectedly small: $file" }
+          }
+          Get-FileHash $setup,$msi -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  $($_.Path | Split-Path -Leaf)" } | Set-Content dist/installer/SHA256SUMS.txt
+      - name: Upload Windows release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: BD-ALPR-Windows-x64-${{ env.APP_VERSION }}
+          path: dist/installer/*
+          if-no-files-found: error
+          retention-days: 30
