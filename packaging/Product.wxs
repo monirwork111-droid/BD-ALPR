@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+    Name="BD-ALPR"
+    Manufacturer="BD-ALPR Project"
+    Version="$(var.AppVersion)"
+    UpgradeCode="{4B32C8E9-8C44-4C30-8A91-5D9B0C7D5E12}"
+    Scope="perMachine">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of BD-ALPR is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="BD-ALPR" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="ApplicationProgramsFolder" Name="BD-ALPR" />
+    </StandardDirectory>
+    <Feature Id="MainApplication" Title="BD-ALPR" Level="1">
+      <ComponentGroupRef Id="ApplicationFiles" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+  </Package>
+  <Fragment>
+    <ComponentGroup Id="ApplicationFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(var.PublishDir)\**" />
+    </ComponentGroup>
+    <DirectoryRef Id="ApplicationProgramsFolder">
+      <Component Id="StartMenuShortcut" Guid="{C7D8D6A0-3D7D-4F2E-9D3E-DA2D89B8A1D4}">
+        <Shortcut Id="ApplicationStartMenuShortcut" Name="BD-ALPR" Target="[INSTALLFOLDER]BD-ALPR.exe" WorkingDirectory="INSTALLFOLDER" />
+        <RemoveFolder Id="RemoveApplicationProgramsFolder" On="uninstall" />
+        <RegistryValue Root="HKLM" Key="Software\BD-ALPR" Name="Installed" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+  </Fragment>
+</Wix>
