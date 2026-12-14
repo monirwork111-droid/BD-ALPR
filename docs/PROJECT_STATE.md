@@ -2,14 +2,14 @@
 
 **Project:** BD-ALPR Autonomous Learning AI  
 **Active release target:** Windows 10/11 x64 EXE + MSI  
-**Current phase:** transactional pipeline-report persistence and authenticated run history implemented; runner/media/UI integration and installer acceptance remain open  
+**Current phase:** bounded deterministic video frame sampling added; sampled-frame persistence, runner/media/UI CI verification, real AI inference and installer acceptance remain open  
 **Last reviewed:** 2026-12-14
 
 ## Latest source and CI
-- Latest source implementation commit for pipeline execution and persistence: `312cc83326d59609f5f8bf67887381593a29cace` — enforces strict integer stage indices and canonical module order. Documentation reconciliation commits follow it.
+- Latest `main` commit: `e96cd648ff7cdfb5ac5a8121e22cc43285218fc3` — documents bounded deterministic video frame sampling. Sampling implementation: `a632b594e017dc6a7bdec2d2b20ca4ac7669c120`; exact bound fix: `2bf9c967a21a6a6615bcae0748fbb169c22ebec5`; tests: `cf6fc8d558555bf671d8f14fde57ef7d5e4576bc`.
 - Release run 49207416409 completed successfully on Windows Server 2022: 147 tests passed, 2 skipped; Ruff passed; PyInstaller payload build and startup smoke passed; Inno Setup EXE compile/install/launch/uninstall passed; WiX Toolset v5 MSI compile/install/repair/launch/uninstall passed; output checks, SHA-256 generation and artifact upload passed. Artifact ID 16715442296 (395,810,534 bytes; expires 2027-01-13).
 - The above artifact is the existing 0.1.0 desktop-shell package. It does not contain the complete ALPR product.
-- Latest CI run 49223981996 and release run 49223982001 were triggered after the execution endpoint and report validation changes. Both failed before runner allocation: all jobs report `runner_id=0`, empty runner name and no steps/logs. This is infrastructure evidence, not a source test result. The new migration, pipeline report, runner endpoint, validator, hub archive, UI/API and two-version upgrade tests remain unverified.
+- Latest CI run 49230561733 and release run 49230561836 were triggered for bounded video sampling. Both failed before runner allocation: all jobs report `runner_id=0`, empty runner name and zero steps. This is infrastructure evidence, not a source test result. The new sampling tests and the earlier pipeline, migration, validator, hub archive, UI/API and two-version upgrade tests remain unverified.
 - Earlier run 49208320849 executed tests: 159 passed, 2 skipped, 1 failed due to a handler-signature mismatch. The mismatch was fixed in source; later runs have not executed the corrected tests.
 - Never infer test success from a queued job or a run that did not allocate a runner.
 
