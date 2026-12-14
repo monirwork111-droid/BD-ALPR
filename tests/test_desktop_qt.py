@@ -361,3 +361,51 @@ def test_model_hub_import_button_uses_background_api_worker(tmp_path, monkeypatc
     assert "publisher signature verified" in page._status.text().lower()
     assert button.isEnabled()
     page.close()
+
+
+def test_model_hub_trusts_publisher_only_after_fingerprint_confirmation(tmp_path, monkeypatch) -> None:
+    pytest.importorskip("PySide6")
+    from PySide6.QtWidgets import QApplication, QFileDialog, QInputDialog, QMessageBox, QPushButton
+    from bdalpr.desktop.api_client import LocalApiClient
+    from bdalpr.desktop.model_hub import create_model_hub_page
+
+    application = QApplication.instance() or QApplication([])
+    public_key = tmp_path / "publisher.pem"
+    public_key.write_text("-----BEGIN PUBLIC KEY-----\\npublic-key\\n-----END PUBLIC KEY-----", encoding="ascii")
+    calls = []
+    key_id = "b" * 64
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *args, **kwargs: (str(public_key), "PEM public keys (*.pem)"))
+    monkeypatch.setattr(QInputDialog, "getText", lambda *args, **kwargs: ("publisher-one", True))
+    monkeypatch.setattr(QMessageBox, "question", lambda *args, **kwargs: QMessageBox.StandardButton.Yes)
+    monkeypatch.setattr(
+        LocalApiClient,
+        "inspect_publisher_key",
+        lambda self, publisher, pem: calls.append(("inspect", publisher, pem)) or {
+            "publisher_id": publisher, "key_id": key_id, "algorithm": "Ed25519", "trusted": False,
+        },
+    )
+    monkeypatch.setattr(
+        LocalApiClient,
+        "trust_publisher_key",
+        lambda self, publisher, pem, fingerprint: calls.append(("trust", publisher, fingerprint)) or {
+            "publisher_id": publisher, "key_id": fingerprint, "trusted": True,
+        },
+    )
+    page = create_model_hub_page()
+    page._token.setText("v" * 40)
+    button = next(item for item in page.findChildren(QPushButton) if item.text() == "Trust publisher key...")
+    button.click()
+
+    inspect_task = page._task
+    assert inspect_task is not None and inspect_task.wait(3000)
+    application.processEvents()
+    trust_task = page._task
+    assert trust_task is not None and trust_task is not inspect_task
+    assert trust_task.wait(3000)
+    application.processEvents()
+
+    assert calls[0][0] == "inspect"
+    assert calls[1] == ("trust", "publisher-one", key_id)
+    assert "trusted publisher publisher-one" in page._status.text().lower()
+    assert button.isEnabled()
+    page.close()
