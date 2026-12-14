@@ -79,6 +79,8 @@ def test_asset_registration_is_idempotent_and_transaction_scoped(session: Sessio
     assert duplicate.id == asset.id
     assert session.scalar(select(func.count()).select_from(MediaAsset)) == 1
     assert session.in_transaction()
+    session.rollback()
+    assert session.scalar(select(func.count()).select_from(MediaAsset)) == 0
 
 
 def test_asset_hash_and_path_conflicts_are_rejected(session: Session) -> None:
