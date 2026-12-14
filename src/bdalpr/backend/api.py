@@ -579,6 +579,12 @@ def create_app(
                 VideoFramePersistenceService(store, service).persist,
                 asset_id,
                 frames,
+                sampling_metadata={
+                    "frame_stride": frame_stride,
+                    "max_decoded_frames": max_decoded_frames,
+                    "max_sampled_frames": max_sampled_frames,
+                    "source_sha256": source_asset.sha256,
+                },
             )
         except AssetStorageError as exc:
             raise HTTPException(status_code=404, detail="The source video file is unavailable or unsafe.") from exc
@@ -588,6 +594,12 @@ def create_app(
         return {
             "source_asset_id": str(asset_id),
             "frame_count": len(persisted),
+            "sampling": {
+                "frame_stride": frame_stride,
+                "max_decoded_frames": max_decoded_frames,
+                "max_sampled_frames": max_sampled_frames,
+                "source_sha256": source_asset.sha256,
+            },
             "frames": [
                 {
                     "frame_index": item.frame_index,
