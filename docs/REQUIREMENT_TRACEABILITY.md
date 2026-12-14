@@ -4,12 +4,12 @@
 |---|---|---|---|---|
 | CORE-001..005 | Architecture and project-state docs | Documentation review pending | Specs exist; complete product implementation and audit pending | IN PROGRESS |
 | ENV-001 (parent) | src/bdalpr/environment/ | Native Windows hardware/runtime matrix pending | Basic probes exist; full Windows inventory and runtime compatibility remain outstanding | IN PROGRESS |
-| ENV-001a | system_info.py | tests/test_system_info.py | 11 tests passed in CI run 49185683149 on both Windows runners | IMPLEMENTED |
-| ENV-001b | hardware.py:get_storage_info | Storage success and unavailable-path tests | Latest workflow stopped after the platform-profile failure; test result not independently verified on corrected head | IMPLEMENTED |
-| ENV-001c | hardware.py:get_gpu_info | Mocked NVIDIA, AMD, Intel Linux, Apple candidate, no-tool and probe-failure tests | Mock tests only; no physical GPU verification | IMPLEMENTED |
-| ENV-001d | Partial NVIDIA driver/VRAM; vendor-specific details may be unavailable | Vendor-specific tests | Runtime utility output only; coverage/platform matrix incomplete | IN PROGRESS |
-| ENV-001e | Not implemented | Runtime compatibility tests TBD | CUDA/ROCm/MPS/Intel framework checks not run | NOT STARTED |
-| ENV-001f | platform_profile.py | tests/test_platform_profile.py | Previous CI failed 1 container-detection test on both Windows runners (16 passed, 1 failed). Cross-platform test fix committed in d2b3b74 and 427a28a; corrected-head CI pending | IN PROGRESS |
+| ENV-001a | system_info.py; windows_inventory.py | tests/test_system_info.py; tests/test_windows_inventory.py | Earlier foundation: 17/17 passed on both Windows runners in run 49186157887. New CIM inventory tests are committed after that run; fresh CI pending. | IN PROGRESS |
+| ENV-001b | hardware.py:get_storage_info | Storage success and unavailable-path tests | Storage probe included in the 17-test Windows CI run 49186157887; native disk-volume matrix pending | IMPLEMENTED |
+| ENV-001c | hardware.py:get_gpu_info; Windows CIM adapter discovery | Mocked NVIDIA, AMD, Intel, Apple and Windows CIM tests | Existing candidate probes covered by run 49186157887; new Windows CIM integration requires fresh CI; no physical GPU verified | IN PROGRESS |
+| ENV-001d | windows_inventory.py driver version and WMI adapter memory field | CIM parsing tests | Driver version and adapter memory are best-effort; WMI AdapterRAM explicitly not trusted as VRAM. New tests pending CI. | IN PROGRESS |
+| ENV-001e | Not implemented | Runtime compatibility tests TBD | CUDA/ROCm/Intel framework checks not run | NOT STARTED |
+| ENV-001f | platform_profile.py | tests/test_platform_profile.py | 17/17 tests passed on windows-2022 and windows-2025 in run 49186157887; Ruff passed on both | TESTED |
 | ENV-002 | Installer design not implemented | TBD | TBD | NOT STARTED |
 | COMPUTE-* | Not implemented | TBD | TBD | NOT STARTED |
 | HUB-* | Not implemented | TBD | TBD | NOT STARTED |
