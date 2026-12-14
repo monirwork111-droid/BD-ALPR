@@ -113,14 +113,14 @@ class VideoFramePersistenceService:
             created = False
             try:
                 try:
-                    stored = self._store.inspect_asset(relative_path)
-                except FileNotFoundError:
                     stored = self._store.store_bytes(
                         relative_path,
                         frame.content,
                         max_bytes=max_total_bytes,
                     )
                     created = True
+                except AssetStorageConflictError:
+                    stored = self._store.inspect_asset(relative_path)
                 if stored.sha256 != frame.sha256 or stored.size_bytes != len(frame.content):
                     raise AssetStorageConflictError(
                         "A derived-frame path already contains different content."
@@ -143,7 +143,19 @@ class VideoFramePersistenceService:
             except Exception as original_error:
                 if created:
                     try:
-                        self._store.remove_if_matches(relative_path, frame.sha256)
+                        removed = self._store.remove_if_matches(relative_path, frame.sha256)
+                        if not removed:
+                            raise AssetIngestionError(
+                                "Derived frame registration failed and the stored file "
+                                "could not be safely removed; manual reconciliation is required.",
+                                stored_asset=StoredAsset(
+                                    relative_path=relative_path,
+                                    sha256=frame.sha256,
+                                    size_bytes=len(frame.content),
+                                ),
+                            ) from original_error
+                    except AssetIngestionError:
+                        raise
                     except Exception as cleanup_error:
                         raise AssetIngestionError(
                             "Derived frame registration failed and file cleanup failed; "
