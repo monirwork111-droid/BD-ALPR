@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import io
-from itertools import islice
 from dataclasses import dataclass
+from itertools import islice
 from typing import BinaryIO
 
 from bdalpr.storage.ingestion import (
@@ -121,7 +121,6 @@ def sample_video_frames(
         for frame_index, frame in enumerate(
             islice(container.decode(stream), max_decoded_frames)
         ):
-            decoded += 1
             width, height = int(frame.width), int(frame.height)
             if width <= 0 or height <= 0 or width * height > max_pixels:
                 raise UnsupportedMediaTypeError(
