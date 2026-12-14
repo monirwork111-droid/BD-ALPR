@@ -2,8 +2,8 @@ import hashlib
 import io
 from pathlib import Path
 
-from PIL import Image
 import pytest
+from PIL import Image
 from sqlalchemy import create_engine
 
 from bdalpr.backend.database import create_session_factory
