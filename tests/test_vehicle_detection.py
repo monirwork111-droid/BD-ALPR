@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+from dataclasses import replace
 from pathlib import Path
 from uuid import uuid4
 
@@ -120,12 +121,7 @@ def test_model_weights_path_escape_is_rejected(tmp_path):
     root = tmp_path / "models"
     root.mkdir()
     manifest = _manifest(b"weights")
-    unsafe = ModelPackageManifest(
-        **{**manifest.__dict__, "weights_path": "../outside.onnx"}
-    ) if hasattr(manifest, "__dict__") else None
-    if unsafe is None:
-        from dataclasses import replace
-        unsafe = replace(manifest, weights_path="../outside.onnx")
+    unsafe = replace(manifest, weights_path="../outside.onnx")
     with pytest.raises(VehicleDetectionError, match="path"):
         VehicleDetectionService(
             manifest=unsafe,
