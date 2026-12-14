@@ -32,10 +32,10 @@ python -m bdalpr.desktop
 - UTF-8 rotating logs are bounded to 5 MiB per file with three backup files; startup, shutdown and window-close events are recorded according to the selected log level.
 - Diagnostics tab runs the existing read-only Windows prerequisite inventory on a QThread worker, so the Qt event loop remains responsive during the bounded PowerShell probe.
 - The diagnostics view lists discovered runtime commands, selected service state/start type and up to 50 TCP listeners. It explicitly does not certify runtime compatibility or infer application port conflicts.
-- Live Recognition now has a workflow page for selecting an image/video, uploading it to the authenticated loopback API, creating/executing a pipeline run, refreshing saved run history and inspecting all 14 persisted stage results.
+- Live Recognition now has a workflow page for selecting an image/video, uploading it to the authenticated loopback API, creating/executing a pipeline run, refreshing saved run history and inspecting all 14 persisted stage results. AVI/MP4 files also expose a separate Sample video frames action that uploads the source, requests bounded sampling, and displays the persisted frame index, timestamp, dimensions, SHA-256 and derived asset path.
 - API calls run on a QThread worker; the UI remains responsive during upload and run orchestration. The optional API token field is session-only; when blank, the client reads the current user's Windows Credential Manager token or the process environment token.
 - API URLs are restricted to loopback hosts. The local API must already be running (`bd-alpr-api`) with PostgreSQL configured and migrations applied.
-- The page does not capture cameras or perform trained ALPR inference. Until model handlers are registered, it displays the actual not_implemented/skipped stage states.
+- The frame table currently displays metadata only; it does not render decoded frame thumbnails or stage overlays. The page does not capture cameras or perform trained ALPR inference. Until model handlers are registered, it displays the actual not_implemented/skipped stage states.
 
 ## Runtime and release notes
 - PySide6 is an optional dependency group so non-GUI tests and tooling do not install the GUI runtime.
