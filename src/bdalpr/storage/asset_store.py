@@ -10,7 +10,6 @@ from typing import BinaryIO
 
 from bdalpr.backend.repositories import normalize_relative_asset_path
 
-
 DEFAULT_MAX_ASSET_BYTES = 2 * 1024 * 1024 * 1024
 _CHUNK_SIZE = 1024 * 1024
 
