@@ -34,7 +34,7 @@ Workflow endpoints:
 
 All `/api/v1/*` routes require an `Authorization: Bearer <token>` header. The token is read from `BDALPR_API_TOKEN`, must be at least 32 characters, and is compared using a constant-time check. Missing token configuration fails closed with HTTP 503; missing or invalid bearer tokens receive HTTP 401. The upload endpoint checks both `Content-Length` (when present) and the actual streamed byte count against `max_upload_bytes` (2 GiB by default). It spools through an 8 MiB in-memory threshold to a temporary file, then invokes the ingestion saga off the event loop. Client-supplied MIME type and dimensions are not accepted as verified metadata.
 
-The API resolves `BDALPR_API_TOKEN` when configured; otherwise on Windows it creates/reuses a token in the current user's Windows Credential Manager. The API does not write it to settings or logs. Tests can inject an `ApiTokenStore`. On non-Windows hosts without an environment token, write routes fail closed. The token authenticates the local application process, not individual human users. Audit records currently use a fixed `local-user` actor; per-user identity and authorization remain future work.
+The API resolves `BDALPR_API_TOKEN` when configured; otherwise on Windows it creates/reuses a token in the current user's Windows Credential Manager. The desktop client reads the same current-user credential when its optional session-only token field is blank; a pasted token is never written to settings or logs. On non-Windows hosts without an environment token, write routes fail closed. The token authenticates the local application process, not individual human users. Audit records currently use a fixed `local-user` actor; per-user identity and authorization remain future work.
 
 ## Database connection
 
@@ -129,8 +129,8 @@ Workflow: https://github.com/monirwork111-droid/BD-ALPR/actions/runs/49200301363
 ## Remaining limitations and next work
 
 - The API is loopback-only and bearer-token protected, but it is not a complete production API: per-user identity, RBAC and rate limiting remain outstanding. Run history has bounded limit pagination; cursor pagination and filters remain future work.
-- The execute endpoint now invokes the actual dependency-aware PipelineRunner and persists its results. Because trained detection/OCR handlers are not registered, the current default run honestly returns not_implemented/skipped states; it does not decode or infer from the image yet. The Live Recognition desktop page is not yet connected to these endpoints.
-- Token provisioning is environment-only; Windows Credential Manager integration is not implemented.
+- The execute endpoint invokes the dependency-aware PipelineRunner and persists its results. The desktop Live Recognition page now uploads selected image/video files, creates and executes a run, and displays persisted history and stage details. The page uses a background QThread and a loopback-only API client. Because trained detection/OCR handlers are not registered, default runs still return not_implemented/skipped states; the UI does not claim plate recognition or camera capture.
+- The API token can be provisioned through the environment or Windows Credential Manager. Per-user identity and RBAC remain outstanding.
 - Service-level file/database ingestion uses a compensating saga, not a truly atomic cross-resource transaction. Automated orphan reconciliation and full decoder validation are not implemented.
 - Database-level audit immutability, backup/restore, retention, recovery and production database provisioning are outstanding.
 - Native Windows 10/11 acceptance has not been performed; CI runs on Windows Server 2022/2025.
