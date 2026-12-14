@@ -44,12 +44,15 @@ from bdalpr.backend.schemas import (
     ReviewDecisionCreate,
     StageExecutionCreate,
     ModelActivationCreate,
+    PublisherKeyInspect,
+    PublisherKeyTrust,
 )
 from bdalpr.backend.services import BackendService, asset_registry_lock
 from bdalpr.desktop.paths import get_app_paths
 from bdalpr.hub.archive import PackageArchiveError, safe_extract_archive
 from bdalpr.hub.model_package import ModelPackageError, verify_model_package
 from bdalpr.hub.model_registry import ModelRegistry, ModelRegistryError
+from bdalpr.hub.publisher_cli import inspect_publisher_public_key, trust_publisher_public_key
 from bdalpr.hub.publisher_trust import PublisherSignatureError, verify_publisher_signature
 from bdalpr.pipeline import PipelineContext, PipelineRunner, build_default_registry
 from bdalpr.storage.asset_store import (
@@ -914,6 +917,53 @@ def create_app(
             )
             app.state.model_registry = registry
         return registry
+
+    @workflow_router.post("/models/publishers/inspect", tags=["models"])
+    def inspect_publisher_key(payload: PublisherKeyInspect) -> dict[str, str]:
+        """Inspect a PEM key fingerprint without adding it to the trusted store."""
+        try:
+            key_id = inspect_publisher_public_key(payload.public_key_pem.encode("ascii"))
+        except (UnicodeEncodeError, ValueError) as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        return {
+            "publisher_id": payload.publisher_id,
+            "key_id": key_id,
+            "algorithm": "Ed25519",
+            "trusted": (get_app_paths().models / "trusted_publishers" / f"{key_id}.json").is_file(),
+        }
+
+    @workflow_router.post("/models/publishers/trust", status_code=201, tags=["models"])
+    def trust_publisher_key(
+        payload: PublisherKeyTrust,
+        service: Annotated[BackendService, Depends(_get_backend_service)],
+    ) -> dict[str, str]:
+        """Persist a public key only after explicit fingerprint confirmation."""
+        if payload.confirmed is not True:
+            raise HTTPException(status_code=400, detail="Explicit publisher-key confirmation is required.")
+        service.append_audit_event(
+            actor_id="local-user",
+            action="model.publisher_trust_requested",
+            target_type="model_publisher",
+            target_id=payload.publisher_id,
+            details={"expected_key_id": payload.expected_key_id},
+        )
+        try:
+            key_id = trust_publisher_public_key(
+                payload.publisher_id,
+                payload.public_key_pem.encode("ascii"),
+                get_app_paths().models / "trusted_publishers",
+                expected_key_id=payload.expected_key_id,
+            )
+        except (UnicodeEncodeError, OSError, ValueError) as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        service.append_audit_event(
+            actor_id="local-user",
+            action="model.publisher_trusted",
+            target_type="model_publisher",
+            target_id=payload.publisher_id,
+            details={"key_id": key_id, "algorithm": "Ed25519"},
+        )
+        return {"publisher_id": payload.publisher_id, "key_id": key_id, "algorithm": "Ed25519", "trusted": "true"}
 
     @workflow_router.get("/models/{package_id}/versions", tags=["models"])
     async def list_model_versions(
