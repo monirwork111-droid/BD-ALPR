@@ -18,8 +18,11 @@ All notable project changes are recorded here. This project is under active deve
 - Run 49192758915 passed 55 tests, one optional GUI skip and Ruff on both Windows Server 2022 and 2025; the dedicated PySide6 GUI smoke passed 1/1 on each runner, including background diagnostics inventory. Native Windows 10/11 client acceptance remains outstanding.
 - Added BackendService transaction ownership for asset registration, processing runs, stage evidence, human review and audit events.
 - Run 49196268807 passed 97 tests, 2 optional skips and Ruff on both Windows Server 2022 and 2025. PostgreSQL 16 integration passed 1/1 and verified service transactions with schema upgrade/downgrade; PySide6 GUI smoke passed 1/1 on both Windows runners.
-- Added strict FastAPI request schemas and loopback workflow routes for asset, run, stage, review and audit creation. Route-specific CI tests are pending; authentication/authorization, managed file storage and backup/restore remain unimplemented.
+- Added strict FastAPI request schemas and loopback workflow routes for asset, run, stage, review and audit creation. All workflow write routes require a minimum-length environment-provisioned bearer token with constant-time comparison; per-user RBAC and Windows Credential Manager provisioning remain outstanding.
 
 - Added bearer-token protection for workflow write routes using environment-only BDALPR_API_TOKEN, minimum token length and constant-time comparison. Individual user identity/RBAC is still outstanding.
 - Added an atomic human-review-plus-audit service operation; review and audit records share one commit/rollback boundary.
-- Added AssetStore with bounded streaming writes, SHA-256, path containment, symlink rejection, fsync and atomic no-overwrite publication. API/database ingestion integration and CI verification remain pending.
+- Added AssetStore with bounded streaming writes, SHA-256, path containment, symlink rejection, fsync and atomic no-overwrite publication. Run 49198166372 verified its tests on both Windows Server runners; API/database ingestion integration, retention and backup/restore remain outstanding.
+
+- Run 49198166372 (run 214) passed 113 tests, 2 optional skips and Ruff on Windows Server 2022 and 2025. PySide6 GUI smoke passed 1/1 on each runner; PostgreSQL 16 integration passed 1/1.
+- Run 214 verified bearer-authenticated workflow routes, atomic review/audit commits and AssetStore safety tests. Native Windows 10/11 acceptance, per-user RBAC, transactional file/database ingestion, backup/restore, production AI modules and EXE/MSI installers remain outstanding.
