@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from bdalpr.backend.repositories import normalize_relative_asset_path
 from bdalpr.backend.services import BackendService, asset_registry_lock
-from bdalpr.storage.asset_store import AssetStore, StoredAsset
+from bdalpr.storage.asset_store import AssetStorageError, AssetStore, StoredAsset
 
 
 class CleanupApprovalRequiredError(ValueError):
@@ -63,13 +63,12 @@ class AssetCleanupService:
             if any(asset.relative_path == safe_path for asset in registered):
                 raise AssetNotOrphanError("The asset path is registered in the database.")
 
-            inventory = self._store.scan()
-            candidate = next(
-                (item for item in inventory.files if item.relative_path == safe_path),
-                None,
-            )
-            if candidate is None:
-                raise AssetFileNotFoundError("No safe regular asset file exists at this path.")
+            try:
+                candidate = self._store.inspect_asset(safe_path)
+            except AssetStorageError as exc:
+                raise AssetFileNotFoundError(
+                    "No safe regular asset file exists at this path."
+                ) from exc
             if candidate.sha256 != expected_sha256:
                 raise AssetHashMismatchError("The stored file no longer matches the approved hash.")
 
