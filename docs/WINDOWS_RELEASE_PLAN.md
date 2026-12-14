@@ -67,3 +67,8 @@ Follow-up fixes to model registry identity re-checks, activation verification ti
 ## Model Hub desktop page packaging
 
 The Model & Dataset Hub tab now provides registered model-version listing, integrity status, active version, and confirmed activation/rollback using the authenticated loopback API on a background worker. It does not provide package import or publisher/license verification, and activation does not hot-swap inference. Windows runner-backed tests and packaged GUI smoke are pending for this source change.
+
+
+## Model Hub ZIP import and verification
+
+The desktop Model Hub can now stream a selected ZIP package to the authenticated loopback API. The API enforces a configurable upload limit, extracts into temporary managed storage using the existing traversal/symlink/encryption/size/compression-ratio checks, verifies the typed manifest and all declared artifact hashes, rejects undeclared files, then installs through the immutable registry with a second staged-copy verification. Temporary staging is cleaned on success/failure and import outcomes are audited. The UI performs the operation on a background QThread. This feature does not authenticate the publisher, approve the license, execute the package, activate it, or hot-swap inference. Added API/client/Qt/package regression tests; current Windows CI and EXE/MSI rebuild are pending and must be verified from runner logs.
