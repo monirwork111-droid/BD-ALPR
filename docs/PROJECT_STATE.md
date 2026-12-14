@@ -70,7 +70,7 @@
 - Derived assets record source asset ID, frame index and decoder timestamp; content-addressed paths deduplicate identical frame bytes and make retries safe.
 - Enforced a total derived-byte budget and hash-guarded compensation if database registration fails. Each frame commits independently; partial batches are resumed by retry rather than represented as one atomic transaction.
 - Added tests for persistence, provenance, ordering, duplicate content, hash validation, size limits and cleanup after database failure.
-- The authenticated `POST /api/v1/assets/{asset_id}/sample-frames` endpoint now invokes bounded sampling and derived-frame persistence for registered AVI/MP4 assets. API tests cover authentication, sampler configuration and persisted asset metadata using a deterministic sampler stub; actual PyAV decoding is covered separately by video-sampling tests. Stage overlays, decoder wall-clock/memory limits and runner-backed CI verification remain pending.
+- The authenticated `POST /api/v1/assets/{asset_id}/sample-frames` endpoint now invokes bounded sampling and derived-frame persistence for registered AVI/MP4 assets. API tests cover authentication, sampler configuration and persisted asset metadata using a deterministic sampler stub; actual PyAV decoding is covered separately by video-sampling tests. Stage overlay API/desktop viewer is implemented in the later stage-visualization milestone; decoder wall-clock/memory limits and runner-backed CI verification remain pending.
 
 
 ## Authenticated video frame API milestone (CI pending)
@@ -79,7 +79,7 @@
 - The endpoint accepts only registered AVI/MP4 source assets, opens the managed source file read-only, and runs deterministic frame sampling in a worker thread.
 - Frame stride, maximum decoded frames and maximum sampled frames are bounded query parameters. The derived PNG frames are persisted through `VideoFramePersistenceService` with the exact sampling parameters and source-video SHA-256; the response includes those settings plus frame index, timestamp, asset ID, relative path, SHA-256, byte size and dimensions.
 - Added API tests for authentication, query propagation, reproducible sampling provenance and database-visible derived asset registration using a deterministic sampler stub. These tests do not replace the PyAV decoder tests.
-- CI has not allocated runners for recent runs; no test-pass claim is made. Stage overlays, decoder wall-clock/memory limits and reproducible inference job tracking remain pending.
+- CI has not allocated runners for recent runs; no test-pass claim is made. Stage overlay viewer is implemented in a later milestone; decoder wall-clock/memory limits and reproducible inference job tracking remain pending.
 
 
 ## Desktop video sampling workflow (CI pending)
