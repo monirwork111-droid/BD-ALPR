@@ -3,7 +3,12 @@
 | Requirement | Implementation | Test | Evidence / result | Status |
 |---|---|---|---|---|
 | CORE-001..005 | Architecture and project-state docs | Documentation review pending | Remote files verified; full requirements audit pending | IN PROGRESS |
-| ENV-001 | `src/bdalpr/environment/system_info.py` (OS, release, architecture, processor, CPU count, best-effort RAM only) | `tests/test_system_info.py` | GitHub Actions run `49183604502`, commit `9563e3fb55796de28da54f264ae33ec60ef368a4`: 2 tests passed; Ruff passed | TESTED |
+| ENV-001 (parent) | `src/bdalpr/environment/` | Cross-platform host and runtime test matrix pending | OS/CPU/RAM, filesystem capacity, and candidate GPU probes are implemented; runtime compatibility and real host matrix remain outstanding | IN PROGRESS |
+| ENV-001a | `system_info.py` | `tests/test_system_info.py` | CI run pending for latest change; prior baseline CI passed | IMPLEMENTED |
+| ENV-001b | `hardware.py:get_storage_info` | Storage success and unavailable-path unit tests | CI run pending | IMPLEMENTED |
+| ENV-001c | `hardware.py:get_gpu_info` | NVIDIA, AMD, Intel Linux, Apple Silicon candidate, no-tool and probe-failure unit tests | CI run pending; tests use mocked OS utilities, not physical hardware | IMPLEMENTED |
+| ENV-001d | Partial NVIDIA driver/VRAM; AMD/Intel/Apple details may be unavailable | Vendor-specific tests | Runtime utility output only; coverage and platform matrix incomplete | IN PROGRESS |
+| ENV-001e | Not implemented | Runtime compatibility tests TBD | CUDA/ROCm/MPS/Intel framework checks not yet run | NOT STARTED |
 | ENV-002 | Installer design not implemented | TBD | TBD | NOT STARTED |
 | COMPUTE-* | Not implemented | TBD | TBD | NOT STARTED |
 | HUB-* | Not implemented | TBD | TBD | NOT STARTED |
@@ -12,4 +17,4 @@
 | DASH-* / API-* / DB-* | Specifications only | TBD | Documentation only | NOT STARTED |
 | SEC-* | Policy documented; technical controls not implemented | TBD | Documentation only | IN PROGRESS |
 
-A requirement may be marked TESTED only after its test has run successfully and evidence is recorded. `TESTED` applies only to the explicitly scoped implementation and test above, not to the complete environment engine.
+A requirement may be marked TESTED only after its test has run successfully and evidence is recorded. Hardware inventory unit tests use mocked command output; they do not prove a physical GPU or runtime is available.
