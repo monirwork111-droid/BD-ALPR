@@ -66,6 +66,16 @@ def test_qt_desktop_window_creates_navigation_and_honest_placeholders(tmp_path, 
         button.text() == "Upload and run pipeline"
         for button in live_page.findChildren(QPushButton)
     )
+    sample_button = next(
+        button
+        for button in live_page.findChildren(QPushButton)
+        if button.text() == "Sample video frames"
+    )
+    assert not sample_button.isEnabled()
+    assert any(
+        table.columnCount() == 5
+        for table in live_page.findChildren(QTableWidget)
+    )
     assert any(
         "does not recognize a plate yet" in label.text().lower()
         for label in live_page.findChildren(QLabel)
