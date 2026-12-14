@@ -24,3 +24,7 @@ Input/output references, visualization or overlay, confidence and quality metric
 Detection: precision, recall, mAP. Tracking: IDF1/HOTA. Corners: localization error. Quality: calibrated quality measures. OCR: per-character probability, CER/WER, exact match. Validation: rule outcome and uncertainty. Temporal: frame agreement. End-to-end: full-plate exact match, false auto-accept rate, review rate, and latency.
 
 Model choices and target metrics are not achieved results. Use licensed representative data and leakage-controlled splits by vehicle/video/camera/location.
+
+
+## Implementation status (2026-12-14)
+The repository now contains a typed 14-stage catalogue and dependency-aware orchestration contract in src/bdalpr/pipeline/. It can register independent stage handlers, validate confidence/quality, record timing and isolate handler errors. Unregistered modules explicitly report not_implemented, and downstream modules do not run when dependencies are incomplete. This is only the execution framework: model architectures, trained weights, datasets, annotation/training/evaluation pipelines, calibrated thresholds and end-to-end accuracy remain unimplemented and must be delivered and measured separately.
