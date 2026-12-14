@@ -4,6 +4,9 @@ All notable project changes are recorded here. This project is under active deve
 
 ## 2026-12-14
 
+- Added strict on-disk model package verification: bounded UTF-8 manifest parsing with duplicate/unknown-field rejection, typed model manifest validation, safe artifact-path checks, streamed SHA-256 verification for weights and optional training state, and a per-file size limit. Added regression tests and documented the limits: no signature/publisher authentication, legal license approval, ONNX execution, or full Model Hub import workflow. Windows CI verification is pending.
+
+
 - Hardened the ONNX Runtime adapter by validating graph input/output tensor metadata against the manifest, supporting symbolic dynamic dimensions, correcting global detection-cap handling across classes, and recording runtime version/architecture in stage metrics. Added regression coverage for ONNX graph metadata, cross-class NMS fairness and stage-level CUDA-to-CPU fallback. Current Windows CI/release evidence remains unavailable or pending.
 
 - Added an optional ONNX Runtime YOLOX-style Vehicle Detection adapter: manifest-driven RGB letterbox preprocessing, decoded objectness/class-score tensor validation, confidence calculation, deterministic class-wise NMS, normalized source-image boxes, bounded image/candidate/detection limits and one-thread defaults. CUDA provider initialization or execution failure retries on CPU and is recorded in stage metrics. Added fake-runtime unit and service-integration tests; no production weights or dataset are bundled and CI verification is pending.
