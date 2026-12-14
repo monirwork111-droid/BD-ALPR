@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 from bdalpr.desktop.health import DesktopHealthSnapshot, get_desktop_health_snapshot
 
 
@@ -76,6 +78,10 @@ class MainWindow:
             def _refresh_health(self) -> None:
                 snapshot = get_desktop_health_snapshot()
                 self._health_label.setText(_format_health(snapshot))
+
+            def closeEvent(self, event) -> None:
+                logging.getLogger("bdalpr").info("Desktop window close requested")
+                super().closeEvent(event)
 
         return _MainWindow()
 
