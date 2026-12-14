@@ -46,6 +46,14 @@ _STAGE_STATUSES = {
     "review_required",
 }
 _REVIEW_DECISIONS = {"approve", "correct", "reject", "need_review"}
+_WINDOWS_RESERVED_NAMES = {
+    "CON",
+    "PRN",
+    "AUX",
+    "NUL",
+    *(f"COM{number}" for number in range(1, 10)),
+    *(f"LPT{number}" for number in range(1, 10)),
+}
 _SHA256_PATTERN = re.compile(r"[0-9a-f]{64}")
 
 
@@ -68,6 +76,12 @@ def normalize_relative_asset_path(value: str) -> str:
     segments = normalized.split("/")
     if any(segment in {"", ".", ".."} for segment in segments):
         raise AssetValidationError("Asset path cannot contain empty or traversal segments.")
+    for segment in segments:
+        if segment != segment.rstrip(" ."):
+            raise AssetValidationError("Asset path segments cannot end with dots or spaces.")
+        windows_stem = segment.split(".", maxsplit=1)[0].rstrip(" .").upper()
+        if windows_stem in _WINDOWS_RESERVED_NAMES:
+            raise AssetValidationError("Asset path contains a reserved Windows device name.")
     return "/".join(segments)
 
 
@@ -254,9 +268,11 @@ def record_review_decision(
         raise RepositoryError("A corrected plate is required for a correction decision.")
 
     if corrected_plate is not None and (
-        not isinstance(corrected_plate, str) or len(corrected_plate.strip()) > 64
+        not isinstance(corrected_plate, str)
+        or not corrected_plate.strip()
+        or len(corrected_plate.strip()) > 64
     ):
-        raise RepositoryError("Corrected plate must be text up to 64 characters.")
+        raise RepositoryError("Corrected plate must contain 1–64 non-space characters.")
     if comment is not None and not isinstance(comment, str):
         raise RepositoryError("Review comment must be text.")
 
