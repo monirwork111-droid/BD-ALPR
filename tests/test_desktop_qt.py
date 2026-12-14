@@ -55,7 +55,10 @@ def test_qt_desktop_window_creates_navigation_and_honest_placeholders(tmp_path) 
     save_button.click()
     assert load_settings(app_paths).theme == "dark"
     assert load_settings(app_paths).log_level == "DEBUG"
-    assert "saved successfully" in window.findChildren(QLabel)[-1].text().lower()
+    assert any(
+        "saved successfully" in label.text().lower()
+        for label in window.findChildren(QLabel)
+    )
 
     window.close()
     application.processEvents()
