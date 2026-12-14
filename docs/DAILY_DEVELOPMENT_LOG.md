@@ -25,7 +25,7 @@
 - Added windows_prerequisites.py: read-only runtime/tool command discovery, selected service metadata, and TCP listening endpoint inventory.
 - Added explicit-port conflict matching; the module does not invent application ports or modify services, firewall, or network settings.
 - Added parser, malformed-data, singleton/list, port validation, conflict matching, non-Windows guard, timeout, and shell-free invocation tests.
-- Runs 49186848570 and 49186868651 are pending; prerequisite inventory is not marked TESTED until both Windows CI jobs pass.
+- Run 49186868651 passed: 36/36 tests and Ruff passed on both Windows Server 2022 and 2025. ENV-001g and ENV-001h are marked TESTED for the mocked Windows inventory behavior.
 - Native Windows 10/11 physical-host validation remains outstanding. Current CI uses Windows Server runners and mocked PowerShell/CIM responses.
 
 ## Log template
