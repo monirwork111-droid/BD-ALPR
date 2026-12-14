@@ -45,12 +45,12 @@ from bdalpr.storage.asset_store import (
     AssetStorageError,
     AssetStore,
 )
-from bdalpr.storage.reconciliation import AssetReconciliationService
 from bdalpr.storage.ingestion import (
     AssetIngestionError,
     AssetIngestionService,
     UnsupportedMediaTypeError,
 )
+from bdalpr.storage.reconciliation import AssetReconciliationService
 
 
 def _default_database_probe() -> bool:
@@ -255,49 +255,58 @@ def create_app(
     ) -> dict[str, Any]:
         store = app.state.asset_store or AssetStore(get_app_paths().data / "assets")
         report = await run_in_threadpool(
-            AssetReconciliationService(store, service).scan
+            AssetReconciliationService(store, service).reconcile
         )
         return {
-            "is_clean": report.is_clean,
-            "scanned_files": report.scanned_files,
-            "registered_assets": report.registered_assets,
-            "orphaned_files_count": len(report.orphaned_files),
-            "orphaned_files": [
+            "is_clean": not report.has_issues,
+            "scanned_files": (
+                len(report.matched_paths)
+                + len(report.orphan_files)
+                + len(report.hash_mismatches)
+            ),
+            "registered_assets": (
+                len(report.matched_paths)
+                + len(report.missing_assets)
+                + len(report.hash_mismatches)
+            ),
+            "matched_paths_count": len(report.matched_paths),
+            "matched_paths": list(report.matched_paths[:limit]),
+            "orphan_files_count": len(report.orphan_files),
+            "orphan_files": [
                 {
                     "relative_path": item.relative_path,
                     "sha256": item.sha256,
                     "size_bytes": item.size_bytes,
                 }
-                for item in report.orphaned_files[:limit]
+                for item in report.orphan_files[:limit]
             ],
-            "missing_files_count": len(report.missing_files),
-            "missing_files": [
+            "missing_assets_count": len(report.missing_assets),
+            "missing_assets": [
                 {
                     "asset_id": item.id,
                     "relative_path": item.relative_path,
                     "sha256": item.sha256,
                     "size_bytes": item.size_bytes,
                 }
-                for item in report.missing_files[:limit]
+                for item in report.missing_assets[:limit]
             ],
-            "mismatched_files_count": len(report.mismatched_files),
-            "mismatched_files": [
+            "hash_mismatches_count": len(report.hash_mismatches),
+            "hash_mismatches": [
                 {
-                    "asset_id": item.asset_id,
                     "relative_path": item.relative_path,
-                    "expected_sha256": item.expected_sha256,
-                    "actual_sha256": item.actual_sha256,
-                    "expected_size_bytes": item.expected_size_bytes,
-                    "actual_size_bytes": item.actual_size_bytes,
+                    "database_sha256": item.database_sha256,
+                    "stored_sha256": item.stored_sha256,
+                    "database_size_bytes": item.database_size_bytes,
+                    "stored_size_bytes": item.stored_size_bytes,
                 }
-                for item in report.mismatched_files[:limit]
+                for item in report.hash_mismatches[:limit]
             ],
             "temporary_paths_count": len(report.temporary_paths),
             "temporary_paths": list(report.temporary_paths[:limit]),
             "unsafe_paths_count": len(report.unsafe_paths),
             "unsafe_paths": list(report.unsafe_paths[:limit]),
-            "errors_count": len(report.errors),
-            "errors": list(report.errors[:limit]),
+            "scan_errors_count": len(report.scan_errors),
+            "scan_errors": list(report.scan_errors[:limit]),
             "limit": limit,
         }
 
