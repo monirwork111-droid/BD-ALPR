@@ -7,8 +7,9 @@ from sqlalchemy.orm import Session
 
 from bdalpr.backend.database import create_session_factory
 from bdalpr.backend.models import AuditEvent, Base, MediaAsset
+from bdalpr.backend.repositories import AssetConflictError
 from bdalpr.backend.services import BackendService
-from bdalpr.storage.asset_store import AssetSizeLimitError, AssetStore
+from bdalpr.storage.asset_store import AssetSizeLimitError, AssetStorageError, AssetStore
 from bdalpr.storage.ingestion import (
     AssetIngestionError,
     AssetIngestionService,
@@ -74,18 +75,41 @@ def test_ingestion_stores_hash_and_registers_detected_media_type(tmp_path) -> No
         engine.dispose()
 
 
-def test_database_conflict_reports_retained_orphan_for_reconciliation(tmp_path) -> None:
+def test_database_conflict_rolls_back_stored_file(tmp_path) -> None:
     engine, ingestion = make_service(tmp_path)
     content = b"\x89PNG\r\n\x1a\n" + b"same-image-bytes"
     try:
         first = ingestion.ingest_stream("incoming/first.png", io.BytesIO(content))
-        with pytest.raises(AssetIngestionError) as captured:
+        with pytest.raises(AssetConflictError, match="already assigned"):
             ingestion.ingest_stream("incoming/second.png", io.BytesIO(content))
 
+        store = AssetStore(tmp_path / "assets")
+        with pytest.raises(AssetStorageError):
+            store.open_asset("incoming/second.png")
+        with store.open_asset(first.stored.relative_path) as stored:
+            assert stored.read() == content
+        with Session(engine) as session:
+            assert session.scalar(select(func.count()).select_from(MediaAsset)) == 1
+            assert session.scalar(select(func.count()).select_from(AuditEvent)) == 1
+    finally:
+        engine.dispose()
+
+
+def test_failed_file_cleanup_reports_orphan_for_reconciliation(tmp_path, monkeypatch) -> None:
+    engine, ingestion = make_service(tmp_path)
+    content = b"\xff\xd8\xff" + b"duplicate-content"
+    store = ingestion._store
+    try:
+        ingestion.ingest_stream("incoming/first.jpg", io.BytesIO(content))
+        monkeypatch.setattr(store, "remove_if_matches", lambda *_: False)
+
+        with pytest.raises(AssetIngestionError) as captured:
+            ingestion.ingest_stream("incoming/second.jpg", io.BytesIO(content))
+
         orphan = captured.value.stored_asset
-        assert orphan.relative_path == "incoming/second.png"
-        assert orphan.sha256 == first.stored.sha256
-        with AssetStore(tmp_path / "assets").open_asset(orphan.relative_path) as stored:
+        assert orphan.relative_path == "incoming/second.jpg"
+        assert orphan.sha256 == hashlib.sha256(content).hexdigest()
+        with store.open_asset(orphan.relative_path) as stored:
             assert stored.read() == content
         with Session(engine) as session:
             assert session.scalar(select(func.count()).select_from(MediaAsset)) == 1
