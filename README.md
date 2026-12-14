@@ -13,7 +13,7 @@ The active target is one integrated Windows application distributed as EXE and M
 - Safe automation with approval for privileged or destructive changes.
 
 ## Project status
-Foundation CI run 49186157887 passed on Windows Server 2022 and 2025: 17 tests and Ruff passed on each runner. New Windows CIM inventory and GPU integration code has since been committed; its CI verification is pending. The Windows application, production AI pipeline, dashboard and EXE/MSI installers are not yet implemented.
+Latest verified Windows CI run 49186771644 passed on Windows Server 2022 and 2025: 27 tests and Ruff passed on each runner. Read-only Windows runtime/service/TCP-listener inventory has been added and is awaiting CI verification. The Windows application, production AI pipeline, dashboard and EXE/MSI installers are not yet implemented.
 
 ## Documentation
 - [Windows release plan](docs/WINDOWS_RELEASE_PLAN.md)
