@@ -23,7 +23,7 @@
 | ENV-002 | Installer design not implemented | TBD | TBD | NOT STARTED |
 | COMPUTE-* | Not implemented | TBD | TBD | NOT STARTED |
 | HUB-* | Not implemented | TBD | TBD | NOT STARTED |
-| ALPR-* | Specifications in docs/AI_MODULE_SPECIFICATIONS.md; models not implemented | TBD | Documentation only; all 14 module contracts remain required | NOT STARTED |
+| ALPR-001..005 | docs/AI_MODULE_SPECIFICATIONS.md; src/bdalpr/pipeline/contracts.py; src/bdalpr/pipeline/registry.py | tests/test_pipeline_contracts.py (new; CI pending) | Added 14-stage catalogue, dependency graph, immutable results, bounded confidence/quality, processing timing, failure isolation and explicit not_implemented reporting. No trained model handlers or media inference are included yet. | IN PROGRESS |
 | LEARN-* | Specification only | TBD | TBD | NOT STARTED |
 | DASH-* | Specifications only | TBD | Documentation only; dashboard pages are not implemented | NOT STARTED |
 | API-001 | src/bdalpr/backend/api.py; src/bdalpr/backend/auth.py; src/bdalpr/backend/schemas.py; docs/BACKEND_DATA_LAYER.md | tests/test_backend_api.py; tests/test_backend_auth.py | Run 49202199836: 145 tests passed, 3 optional skips and Ruff on both Windows runners; bearer-token allow/deny, bounded raw-body upload, authenticated reconciliation, explicit-approval cleanup with audit events, and Windows Credential Manager token provisioning/reuse verified. Token is a shared local service credential, not per-user RBAC; native Windows 10/11 acceptance remains outstanding | IN PROGRESS |
@@ -32,3 +32,6 @@
 | SEC-* | src/bdalpr/backend/auth.py; api.py; docs/SECURITY.md | tests/test_backend_auth.py; tests/test_backend_api.py | Run 49202199836 passed token generation/validation, environment override, Windows Credential Manager persistence/reuse and protected-route allow/deny tests on both Windows runners. Shared local service identity is not per-user authentication/RBAC | IN PROGRESS |
 
 A requirement may be marked TESTED only after its test has run successfully and evidence is recorded. Mocked inventory tests do not prove a physical GPU or runtime is available.
+
+
+| PIPE-FOUNDATION-001 | src/bdalpr/pipeline/contracts.py; src/bdalpr/pipeline/registry.py | tests/test_pipeline_contracts.py | New tests cover 14 stage identities, dependency validation, handler registration, missing-module reporting, failure isolation and confidence/quality validation. CI runs 49207933559 and 49207933568 were queued at documentation time; result pending. | IN PROGRESS |
