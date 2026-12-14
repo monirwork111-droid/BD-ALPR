@@ -141,6 +141,22 @@ def verify_model_package(
     if manifest.training_state_path is not None:
         declared[manifest.training_state_path] = manifest.training_state_sha256 or ""
 
+    allowed_files = {"manifest.json", *declared}
+    for entry in root.rglob("*"):
+        try:
+            mode = entry.stat(follow_symlinks=False).st_mode
+        except OSError as exc:
+            raise ModelPackageError("Unable to inspect model package contents safely.") from exc
+        if stat.S_ISLNK(mode):
+            raise ModelPackageError(f"Symlinks are forbidden in model packages: {entry.relative_to(root)}")
+        if stat.S_ISDIR(mode):
+            continue
+        if not stat.S_ISREG(mode):
+            raise ModelPackageError(f"Model package contains a non-regular file: {entry.relative_to(root)}")
+        relative_entry = entry.relative_to(root).as_posix()
+        if relative_entry not in allowed_files:
+            raise ModelPackageError(f"Unexpected undeclared model package file: {relative_entry}")
+
     hashes: dict[str, str] = {}
     for relative, expected_hash in declared.items():
         file_path = _resolve_regular_package_file(root, relative)
