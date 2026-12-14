@@ -95,3 +95,6 @@ A requirement may be marked TESTED only after its test has run successfully and 
 
 
 | HUB-MODEL-LICENSE-001 | src/bdalpr/backend/models.py; migrations/versions/0003_model_license_reviews.py; src/bdalpr/backend/services.py; src/bdalpr/backend/api.py; src/bdalpr/desktop/model_hub.py | tests/test_model_import_api.py; tests/test_backend_migrations.py | Version-specific license declaration and evidence reference/hash, pending/approved/rejected review, transactional audit, signed-manifest license ID matching, and activation/rollback gates. Evidence bytes are not fetched/hash-verified and reviewer identity is not authenticated per-user; CI runner evidence pending. | IN PROGRESS |
+
+
+| HUB-MODEL-LICENSE-DOC-001 | src/bdalpr/backend/api.py; src/bdalpr/desktop/api_client.py; src/bdalpr/desktop/model_hub.py | tests/test_model_import_api.py; tests/test_desktop_api_client.py | Authenticated 25 MiB-bounded PDF/TXT/PNG/JPEG upload, content-addressed SHA-256 storage, server-side digest verification, authenticated re-download, and desktop background-worker upload before license submission. Basic file-signature checks only; malware scanning, structural validation, per-user RBAC and legal review are outstanding. Source committed; runner-backed CI pending. | IN PROGRESS |
