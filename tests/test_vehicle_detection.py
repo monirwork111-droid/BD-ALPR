@@ -89,6 +89,8 @@ def test_vehicle_detection_returns_verified_stage_visualization(tmp_path):
     assert result.data["detections"][0]["label"] == "car"
     assert result.data["visualization"]["image_sha256"] == hashlib.sha256(image).hexdigest()
     assert predictor.device == "cpu"
+    assert predictor.loaded_path == tmp_path / "vehicle.onnx"
+    assert predictor.loaded_manifest is service.manifest
     assert result.metrics["gpu_fallback"]
 
 
