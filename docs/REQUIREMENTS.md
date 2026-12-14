@@ -2,6 +2,9 @@
 
 Statuses: NOT STARTED, IN PROGRESS, IMPLEMENTED, TESTED, BLOCKED, NOT APPLICABLE. TESTED requires evidence.
 
+## Windows desktop shell
+- DESKTOP-001: Provide a launchable Windows desktop shell with startup/shutdown lifecycle, host health summary, navigation, settings/log integration and explicit feature readiness states. The initial shell must not imply that unimplemented ALPR features are operational.
+
 ## Core platform
 - CORE-001: Deliver a universal, cross-platform AI development platform.
 - CORE-002: BD-ALPR is the first application hosted by the platform.
