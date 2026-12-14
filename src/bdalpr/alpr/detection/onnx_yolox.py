@@ -24,7 +24,7 @@ class OnnxRuntimeYoloXPredictor:
         *,
         score_threshold: float = 0.25,
         nms_iou_threshold: float = 0.45,
-        maximum_candidates: int = 20_000,
+        maximum_candidates: int = 5_000,
         maximum_detections: int = 500,
         intra_op_num_threads: int = 1,
         inter_op_num_threads: int = 1,
@@ -202,10 +202,12 @@ class OnnxRuntimeYoloXPredictor:
         try:
             from PIL import Image, ImageOps
             with Image.open(BytesIO(image_bytes)) as opened:
+                if opened.width * opened.height > self.maximum_image_pixels:
+                    raise VehicleDetectionError("Decoded image exceeds the configured pixel limit.")
                 image = ImageOps.exif_transpose(opened)
-                image.load()
                 if image.width * image.height > self.maximum_image_pixels:
                     raise VehicleDetectionError("Decoded image exceeds the configured pixel limit.")
+                image.load()
                 original_width, original_height = image.size
                 rgb = image.convert("RGB")
         except VehicleDetectionError:
@@ -300,19 +302,58 @@ class OnnxRuntimeYoloXPredictor:
 
         kept: list[dict[str, float | str]] = []
         for label in self._labels:
-            same_class = sorted(
-                (item for item in candidates if item["label"] == label),
+            same_class = [
+                item for item in candidates if item["label"] == label
+            ]
+            if not same_class:
+                continue
+            same_class.sort(
                 key=lambda item: float(item["confidence"]),
                 reverse=True,
             )
-            while same_class and len(kept) < self.maximum_detections:
-                best = same_class.pop(0)
-                kept.append(best)
-                remaining = []
-                for item in same_class:
-                    if self._iou(best, item) <= self.nms_iou_threshold:
-                        remaining.append(item)
-                same_class = remaining
+            same_class = same_class[: self.maximum_candidates]
+            boxes = np.asarray(
+                [
+                    [
+                        item["_left"],
+                        item["_top"],
+                        item["_right"],
+                        item["_bottom"],
+                    ]
+                    for item in same_class
+                ],
+                dtype=np.float32,
+            )
+            scores = np.asarray(
+                [item["confidence"] for item in same_class],
+                dtype=np.float32,
+            )
+            order = np.argsort(scores)[::-1]
+            while order.size and len(kept) < self.maximum_detections:
+                best_index = int(order[0])
+                kept.append(same_class[best_index])
+                remaining = order[1:]
+                if not remaining.size:
+                    break
+                best = boxes[best_index]
+                other = boxes[remaining]
+                left_top = np.maximum(best[:2], other[:, :2])
+                right_bottom = np.minimum(best[2:], other[:, 2:])
+                intersection_size = np.maximum(0.0, right_bottom - left_top)
+                intersection = intersection_size[:, 0] * intersection_size[:, 1]
+                best_area = (best[2] - best[0]) * (best[3] - best[1])
+                other_size = np.maximum(0.0, other[:, 2:] - other[:, :2])
+                other_area = other_size[:, 0] * other_size[:, 1]
+                union = best_area + other_area - intersection
+                iou = np.divide(
+                    intersection,
+                    union,
+                    out=np.zeros_like(intersection),
+                    where=union > 0,
+                )
+                order = remaining[iou <= self.nms_iou_threshold]
+            if len(kept) >= self.maximum_detections:
+                break
         kept.sort(key=lambda item: float(item["confidence"]), reverse=True)
         return [
             {
