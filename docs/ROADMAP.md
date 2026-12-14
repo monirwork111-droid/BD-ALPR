@@ -17,11 +17,12 @@ The final scope is the complete integrated product, not only the Windows install
 - [x] Add dependency-aware runner that isolates module errors and blocks downstream false success.
 - [ ] Pass new pipeline tests in Windows CI.
 - [ ] Persist pipeline reports and stage evidence transactionally.
-- [ ] Expose pipeline execution through authenticated API and desktop UI.
+- [x] Expose the 14-module catalogue through authenticated API and an initial desktop AI Pipeline page with View details (CI verification pending).
+- [ ] Execute model-backed pipeline jobs through the API and persist stage evidence transactionally.
 - [ ] Add validated media decoding and reproducible inference job records.
 
 ## Phase 3 — Data, dataset and model lifecycle
-- [x] Add dataset/model manifest validation contracts and group-level split-leakage checks.
+- [x] Add dataset/model manifest validation contracts, group-level split-leakage checks and deterministic group split assignment.
 - [ ] Dataset file import, annotation formats, label maps, split generation and version manifests.
 - [ ] Leakage-controlled train/validation/test split by vehicle, video, camera and location.
 - [ ] Independent model configuration, weights, training state and evaluation history per module.
@@ -57,7 +58,7 @@ Each module requires its own model/config/dataset/version, training and evaluati
 - [ ] Record immutable audit trail for decisions and model lifecycle actions.
 
 ## Phase 6 — Unified product experience
-- [ ] Complete the 16 dashboard pages and per-module View details.
+- [ ] Complete the remaining 15 dashboard areas/pages; the initial AI Pipeline page and 14 module View dialogs are implemented but await CI verification.
 - [ ] Live image/video/camera ingestion and stage-by-stage visual evidence.
 - [ ] Training Center, Learning Center, Human Review, Dataset Manager and Universal Model Hub.
 - [ ] Performance analytics, diagnostics, logs/audit, settings and notifications.
