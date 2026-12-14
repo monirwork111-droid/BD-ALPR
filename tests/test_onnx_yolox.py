@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import hashlib
+from dataclasses import replace
 from io import BytesIO
 from pathlib import Path
 from uuid import uuid4
-import hashlib
 
 import numpy as np
 import pytest
@@ -240,9 +241,8 @@ def test_verified_onnx_predictor_integrates_with_vehicle_detection_stage(tmp_pat
     weights = b"verified-test-onnx"
     weights_path = tmp_path / "vehicle.onnx"
     weights_path.write_bytes(weights)
-    manifest = _manifest()
-    from dataclasses import replace
     manifest = replace(
+        _manifest(),
         manifest,
         weights_sha256=hashlib.sha256(weights).hexdigest(),
     )
