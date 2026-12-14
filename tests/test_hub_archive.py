@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import stat
+from collections.abc import Mapping
+from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 import pytest
@@ -11,7 +13,7 @@ import pytest
 from bdalpr.hub import PackageArchiveError, safe_extract_archive
 
 
-def _write_zip(path, entries: dict[str, bytes]) -> None:
+def _write_zip(path: Path, entries: Mapping[str, bytes]) -> None:
     with ZipFile(path, "w", compression=ZIP_DEFLATED) as archive:
         for name, content in entries.items():
             archive.writestr(name, content)
@@ -124,3 +126,17 @@ def test_safe_extract_rejects_invalid_zip_and_missing_manifest_file(tmp_path) ->
                 "weights/extra.onnx": hashlib.sha256(b"extra").hexdigest(),
             },
         )
+
+
+
+def test_safe_extract_rejects_empty_archives_and_reserved_windows_names(tmp_path) -> None:
+    empty = tmp_path / "empty.zip"
+    with ZipFile(empty, "w"):
+        pass
+    with pytest.raises(PackageArchiveError, match="contains no files"):
+        safe_extract_archive(empty, tmp_path / "empty-output")
+
+    reserved = tmp_path / "reserved.zip"
+    _write_zip(reserved, {"models/CON.onnx": b"weights"})
+    with pytest.raises(PackageArchiveError, match="unsafe_path"):
+        safe_extract_archive(reserved, tmp_path / "reserved-output")
