@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 import pytest
 from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session
@@ -7,8 +9,6 @@ from bdalpr.backend.models import (
     Base,
     MediaAsset,
     ProcessingRun,
-    ReviewDecision,
-    StageExecution,
 )
 from bdalpr.backend.repositories import (
     AssetConflictError,
@@ -152,7 +152,7 @@ def test_repository_rejects_missing_parent_and_invalid_stage_metrics(session: Se
     with pytest.raises(RecordNotFoundError):
         create_processing_run(
             session,
-            asset_id=__import__("uuid").uuid4(),
+            asset_id=uuid4(),
             pipeline_version="0.1.0",
         )
 
