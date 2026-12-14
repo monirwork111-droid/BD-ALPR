@@ -90,6 +90,16 @@
 - The repository layer is not yet wrapped in transaction-owning services or production API routes. Actual file storage/path containment, backup/restore and native Windows 10/11 acceptance remain outstanding.
 - Next: add a transaction-owning service layer and expose carefully validated local API routes, then build the managed filesystem asset store.
 
+## 2026-12-14 — Transaction-owning backend service facade
+- Added `create_session_factory` with autoflush disabled and `expire_on_commit=False`.
+- Added typed BackendService operations that own SQLAlchemy commit/rollback boundaries for asset registration, processing-run creation, stage evidence, review decisions and audit events.
+- BackendService rejects a session factory that expires ORM records on commit, avoiding detached-instance access failures.
+- Added tests for successful commit, failed-operation rollback, and safe session-factory configuration.
+- Extended the disposable PostgreSQL 16 integration test to execute a complete asset → run → stage → review → audit flow, verify all five tables, and downgrade the schema.
+- Run 49196268807 passed 97 tests, 2 expected optional skips and Ruff on Windows Server 2022/2025; PySide6 GUI smoke passed 1/1 on both; PostgreSQL service integration passed.
+- Production API routes/authentication, managed file storage, backup/restore and native Windows 10/11 acceptance remain outstanding.
+- Next: design local API authentication, then expose validated service operations and implement safe filesystem asset storage.
+
 ## Log template
 ### YYYY-MM-DD — Milestone
 - Scope:
