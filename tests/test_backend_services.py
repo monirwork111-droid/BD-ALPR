@@ -1,3 +1,4 @@
+import io
 from uuid import uuid4
 
 import pytest
@@ -15,6 +16,7 @@ from bdalpr.backend.models import (
 )
 from bdalpr.backend.repositories import RecordNotFoundError, RepositoryError
 from bdalpr.backend.services import BackendService
+from bdalpr.storage.asset_store import AssetStorageError, AssetStore
 
 
 def test_backend_service_commits_complete_workflow_records() -> None:
@@ -145,5 +147,63 @@ def test_review_and_audit_are_committed_in_one_transaction() -> None:
         with Session(engine) as session:
             assert session.scalar(select(func.count()).select_from(ReviewDecision)) == 1
             assert session.scalar(select(func.count()).select_from(AuditEvent)) == 1
+    finally:
+        engine.dispose()
+
+
+
+def test_ingest_asset_commits_metadata_and_file_together(tmp_path) -> None:
+    engine = create_engine("sqlite+pysqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    service = BackendService(create_session_factory(engine))
+    store = AssetStore(tmp_path / "assets")
+    try:
+        asset, audit = service.ingest_asset(
+            asset_store=store,
+            source=io.BytesIO(b"source-image-bytes"),
+            relative_path="incoming/camera-01/frame-0001.jpg",
+            media_type="image/jpeg",
+            width=1920,
+            height=1080,
+            metadata={"camera": "camera-01"},
+        )
+
+        assert asset.sha256 == audit.details_json["sha256"]
+        assert audit.action == "asset.ingested"
+        with store.open_asset(asset.relative_path) as stored:
+            assert stored.read() == b"source-image-bytes"
+        with Session(engine) as session:
+            assert session.scalar(select(func.count()).select_from(MediaAsset)) == 1
+            assert session.scalar(select(func.count()).select_from(AuditEvent)) == 1
+    finally:
+        engine.dispose()
+
+
+def test_ingest_asset_removes_file_when_database_registration_fails(tmp_path) -> None:
+    engine = create_engine("sqlite+pysqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    service = BackendService(create_session_factory(engine))
+    store = AssetStore(tmp_path / "assets")
+    try:
+        service.register_asset(
+            sha256="9" * 64,
+            relative_path="incoming/conflict.bin",
+            media_type="application/octet-stream",
+            size_bytes=1,
+        )
+
+        with pytest.raises(Exception, match="already assigned"):
+            service.ingest_asset(
+                asset_store=store,
+                source=io.BytesIO(b"new-content"),
+                relative_path="incoming/conflict.bin",
+                media_type="application/octet-stream",
+            )
+
+        with pytest.raises(AssetStorageError):
+            store.open_asset("incoming/conflict.bin")
+        with Session(engine) as session:
+            assert session.scalar(select(func.count()).select_from(MediaAsset)) == 1
+            assert session.scalar(select(func.count()).select_from(AuditEvent)) == 0
     finally:
         engine.dispose()
