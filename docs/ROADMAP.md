@@ -112,3 +112,8 @@ Linux DEB/RPM/AppImage, macOS DMG/PKG, Docker/VPS/cloud, web hosting and mobile 
 - [ ] Obtain a licensed Bangladesh vehicle dataset and a checkpoint with redistribution rights.
 - [ ] Train/evaluate a real detector, record mAP/precision/recall/latency and calibrate confidence.
 - [ ] Register the Vehicle Detection handler only after model and dataset acceptance.
+
+
+- [x] Validate ONNX graph tensor names, data types, ranks and fixed manifest dimensions before inference.
+- [x] Use deterministic class-wise NMS without class-order starvation under the global detection cap.
+- [x] Record ONNX Runtime version and actual execution-provider fallback in stage metrics.
