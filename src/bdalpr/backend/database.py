@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session, sessionmaker
 
 from bdalpr.backend.config import DatabaseConfig
 
@@ -29,3 +30,9 @@ def probe_database(engine: Engine) -> bool:
             return connection.execute(text("SELECT 1")).scalar_one() == 1
     except SQLAlchemyError:
         return False
+
+
+
+def create_session_factory(engine: Engine) -> sessionmaker[Session]:
+    """Create sessions that retain loaded values after commit and require explicit flushes."""
+    return sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
