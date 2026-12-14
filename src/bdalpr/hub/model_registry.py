@@ -20,6 +20,7 @@ from bdalpr.hub.model_package import (
     ModelPackageError,
     verify_model_package,
 )
+from bdalpr.hub.publisher_trust import PublisherSignatureError, verify_publisher_signature
 
 
 class ModelRegistryError(ValueError):
@@ -48,7 +49,19 @@ _LOCK = RLock()
 class ModelRegistry:
     """Manage immutable package versions and a rollback-capable active pointer."""
 
-    def __init__(self, root: str | Path) -> None:
+    def __init__(
+        self,
+        root: str | Path,
+        *,
+        trusted_publishers_dir: str | Path | None = None,
+        require_signatures: bool = False,
+    ) -> None:
+        if type(require_signatures) is not bool:
+            raise ValueError("require_signatures must be a boolean.")
+        if require_signatures and trusted_publishers_dir is None:
+            raise ValueError("A trusted publisher directory is required when signatures are mandatory.")
+        self.trusted_publishers_dir = Path(trusted_publishers_dir) if trusted_publishers_dir is not None else None
+        self.require_signatures = require_signatures
         self.root = Path(root)
         if self.root.is_symlink():
             raise ModelRegistryError("Registry root cannot be a symlink.")
@@ -70,6 +83,7 @@ class ModelRegistry:
             verified = verify_model_package(source)
         except ModelPackageError as exc:
             raise ModelRegistryError(f"Model package verification failed: {exc}") from exc
+        self._verify_signature(verified)
         package_id = _identifier(verified.manifest.package_id, "package_id")
         version = _identifier(verified.manifest.version, "version")
         package_dir = self.packages / package_id
@@ -84,6 +98,7 @@ class ModelRegistry:
                 shutil.copytree(verified.root, staged, symlinks=True)
                 _reject_unsafe_tree(staged)
                 copied = verify_model_package(staged)
+                self._verify_signature(copied)
                 if (
                     copied.manifest.package_id != package_id
                     or copied.manifest.version != version
@@ -115,6 +130,7 @@ class ModelRegistry:
             if entry.is_symlink() or not entry.is_dir():
                 raise ModelRegistryError("Unexpected non-directory entry in model registry.")
             verified = verify_model_package(entry)
+            self._verify_signature(verified)
             if verified.manifest.package_id != package_id or verified.manifest.version != entry.name:
                 raise ModelRegistryError("Registered package identity does not match its directory.")
             versions.append(
@@ -142,6 +158,7 @@ class ModelRegistry:
         package_path = self.packages / package_id / version
         with _LOCK:
             verified = verify_model_package(package_path)
+            self._verify_signature(verified)
             if verified.manifest.package_id != package_id or verified.manifest.version != version:
                 raise ModelRegistryError("Model package identity does not match the requested version.")
             state = self._read_state(package_id)
@@ -163,6 +180,7 @@ class ModelRegistry:
                 raise ModelRegistryError("No previous model version is available for rollback.")
             target = state["history"][-1]
             verified = verify_model_package(self.packages / package_id / target)
+            self._verify_signature(verified)
             if verified.manifest.package_id != package_id or verified.manifest.version != target:
                 raise ModelRegistryError("Rollback target identity does not match the registry.")
             current = state["active_version"]
@@ -171,6 +189,14 @@ class ModelRegistry:
                 history.append(current)
             self._write_state(package_id, target, history)
         return ModelActivation(package_id, target, tuple(history))
+
+    def _verify_signature(self, verified) -> None:
+        if not self.require_signatures:
+            return
+        try:
+            verify_publisher_signature(verified, self.trusted_publishers_dir)
+        except PublisherSignatureError as exc:
+            raise ModelRegistryError(f"Model publisher signature verification failed: {exc}") from exc
 
     def _read_state(self, package_id: str) -> dict[str, object]:
         path = self.active / f"{package_id}.json"
