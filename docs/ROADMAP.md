@@ -40,7 +40,8 @@ The final scope is the complete integrated product, not only the Windows install
 - [ ] Independent model configuration, weights, training state and evaluation history per module.
 - [ ] Training queue, pause/resume/stop, checkpoints, logs and resource limits.
 - [x] Implement authenticated streaming model ZIP import, bounded safe extraction, manifest/artifact SHA-256 verification, undeclared-file rejection and immutable registry installation (Windows CI pending).
-- [ ] Verify trusted publisher signatures and legal license evidence; implement model export and dataset archive import/export.
+- [x] Verify trusted Ed25519 publisher signatures against explicitly provisioned local public keys (CI pending).
+- [ ] Review legal license evidence and implement model export plus dataset archive import/export.
 - [ ] Model registry, compatibility validation, comparison, promotion and rollback.
 - [ ] Universal model/dataset package import/export with integrity and license checks.
 
@@ -147,5 +148,6 @@ Linux DEB/RPM/AppImage, macOS DMG/PKG, Docker/VPS/cloud, web hosting and mobile 
 ## Model Hub desktop lifecycle page
 - [x] Add a Model Hub desktop page for registered model version listing, SHA-256 verification status, active pointer, and explicit activation/rollback confirmation through authenticated local API calls on a background worker (runner-backed CI pending).
 - [x] Add safe authenticated model ZIP import/staging, package verification and immutable registry installation (Windows CI pending).
-- [ ] Add publisher signature verification, license review, per-user authorization, model compatibility/health checks before activation.
+- [x] Add publisher signature verification and signature revalidation across registry install/list/activation/rollback (CI pending).
+- [ ] Add legal license review, per-user authorization, model compatibility/health checks before activation.
 - [ ] Add controlled runtime loading/hot-swap only after compatibility and health checks are enforced.
