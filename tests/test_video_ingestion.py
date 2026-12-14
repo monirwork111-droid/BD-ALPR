@@ -1,4 +1,4 @@
-from __future__ import annotations
+    use_direct_inspector_for_unit_test(monkeypatch)\n    use_direct_inspector_for_unit_test(monkeypatch)\n    use_direct_inspector_for_unit_test(monkeypatch)\n    use_direct_inspector_for_unit_test(monkeypatch)\n    use_direct_inspector_for_unit_test(monkeypatch)\n    use_direct_inspector_for_unit_test(monkeypatch)\n    use_direct_inspector_for_unit_test(monkeypatch)\nfrom __future__ import annotations
 
 import io
 import sys
@@ -44,6 +44,17 @@ class FakeContainer:
 
     def close(self):
         self.closed = True
+
+
+def use_direct_inspector_for_unit_test(monkeypatch) -> None:
+    from bdalpr.storage import video_sampling_isolated as isolated
+    from bdalpr.storage.ingestion import _inspect_video
+
+    monkeypatch.setattr(
+        isolated,
+        "inspect_video_isolated",
+        lambda source, media_type, **kwargs: _inspect_video(source, media_type),
+    )
 
 
 def install_fake_av(monkeypatch, container: FakeContainer) -> None:
