@@ -7,7 +7,7 @@
 
 ## Latest source and CI
 - Current main includes the WiX Toolset v5 packaging compatibility update and the initial inspectable 14-stage pipeline orchestration contracts.
-- Windows release run 49207416409 (run 6): dependency installation, pytest/Ruff, PyInstaller build and packaged application startup smoke have passed. Inno Setup compilation was in progress at last inspection; WiX MSI build and both installer lifecycle tests had not yet run. No artifact has been verified or uploaded yet.
+- Windows release run 49207416409 (run 6) completed successfully on Windows Server 2022. Pytest: 147 passed, 2 skipped; Ruff passed; PyInstaller payload build and startup smoke passed; Inno Setup EXE compile/install/launch/uninstall passed; WiX v5 MSI compile/install/repair/launch/uninstall passed; installer output checks and SHA-256 generation passed; artifact upload passed. Artifact ID 16715442296 (395,810,534 bytes; ZIP digest sha256:99be1627556f92d2b309d386185636609b7b6401d69028132419d465b72fa971; expires 2027-01-13).
 - The new pipeline-contract commit triggers Windows CI run 49207933559 and Windows release run 49207933568; both were queued when last inspected.
 - Do not infer test success from queued/in-progress jobs. Inspect their final conclusions and logs before updating status.
 
@@ -19,13 +19,14 @@
 - PostgreSQL models, migrations, transaction-scoped repositories and transaction-owning services.
 - Managed asset storage with bounded streaming, SHA-256, path/symlink safety, atomic publication, media signature checks, ingestion/reconciliation and explicit-approval hash-guarded cleanup.
 - Windows CI on Windows Server 2022/2025 and PostgreSQL 16 integration.
-- Initial 14-stage registry and typed pipeline result contracts, including dependency validation, failure isolation, confidence/quality bounds, timing, and explicit not_implemented states. This is orchestration infrastructure, not 14 working AI models; its new tests await CI evidence.
+- Initial 14-stage registry and typed pipeline result contracts, including dependency validation, failure isolation, confidence/quality bounds, timing, and explicit not_implemented states. Initial tests are being checked in the newest Windows CI runs; this is orchestration infrastructure, not 14 working AI models.
+- Dataset/model manifest validation contracts for licenses, paths, hashes, runtime/architecture declarations, schemas and group-level split leakage; tests are being checked in newest Windows CI. Actual content hash verification/import/export is not implemented.
 
 ## Windows packaging
 - PyInstaller onedir application payload, Inno Setup EXE installer, WiX MSI definition, local PowerShell packaging script and release workflow are committed.
 - WiX harvesting was moved to WiX Toolset v5 after the previous MSI attempt failed with WIX0005 under WiX v4.
 - The latest release workflow has passed test/lint, standalone app build and startup smoke. Installer compilation and lifecycle verification remain pending.
-- Same-payload verification, EXE/MSI install/repair/upgrade/uninstall, SHA-256 artifacts, clean Windows 10/11 acceptance and code signing are not yet complete.
+- Windows Server 2022 CI has verified the same payload build path, EXE install/launch/uninstall, MSI install/repair/launch/uninstall, checksum generation and artifact upload. Separate two-version upgrade tests, clean Windows 10/11 acceptance and code signing remain outstanding.
 
 ## Full product requirements still outstanding
 - Real independently trainable/evaluated models for all 14 ALPR stages, including model adapters, licensed representative datasets and measured metrics.
