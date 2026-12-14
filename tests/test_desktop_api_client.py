@@ -269,3 +269,35 @@ def test_model_package_upload_rejects_non_zip_before_network_access(tmp_path) ->
     client = LocalApiClient(token="j" * 40)
     with pytest.raises(LocalApiError, match="regular ZIP"):
         client.upload_model_package(package)
+
+
+def test_publisher_key_client_inspects_and_trusts_only_confirmed_fingerprint(monkeypatch) -> None:
+    calls = []
+    client = LocalApiClient(token="p" * 40)
+
+    def fake_request(method, path, *, payload=None):
+        calls.append((method, path, payload))
+        return {"key_id": "a" * 64, "trusted": False}
+
+    monkeypatch.setattr(client, "_request", fake_request)
+    pem = b"-----BEGIN PUBLIC KEY-----\\nexample\\n-----END PUBLIC KEY-----"
+    inspected = client.inspect_publisher_key("publisher-one", pem)
+    trusted = client.trust_publisher_key("publisher-one", pem, inspected["key_id"])
+
+    assert trusted["key_id"] == "a" * 64
+    assert calls[0] == (
+        "POST",
+        "/api/v1/models/publishers/inspect",
+        {"publisher_id": "publisher-one", "public_key_pem": pem.decode("ascii")},
+    )
+    assert calls[1][0:2] == ("POST", "/api/v1/models/publishers/trust")
+    assert calls[1][2]["expected_key_id"] == "a" * 64
+    assert calls[1][2]["confirmed"] is True
+
+
+def test_publisher_key_client_rejects_oversized_or_non_ascii_key() -> None:
+    client = LocalApiClient(token="q" * 40)
+    with pytest.raises(LocalApiError, match="16 KiB"):
+        client.inspect_publisher_key("publisher-one", b"x" * (16 * 1024 + 1))
+    with pytest.raises(LocalApiError, match="ASCII PEM"):
+        client.trust_publisher_key("publisher-one", b"\\xff", "a" * 64)
