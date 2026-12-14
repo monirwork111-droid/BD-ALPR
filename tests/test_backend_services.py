@@ -14,7 +14,7 @@ from bdalpr.backend.models import (
     ReviewDecision,
     StageExecution,
 )
-from bdalpr.backend.repositories import RecordNotFoundError, RepositoryError
+from bdalpr.backend.repositories import AssetConflictError, RecordNotFoundError, RepositoryError
 from bdalpr.backend.services import BackendService
 from bdalpr.storage.asset_store import AssetStorageError, AssetStore
 
@@ -192,7 +192,7 @@ def test_ingest_asset_removes_file_when_database_registration_fails(tmp_path) ->
             size_bytes=1,
         )
 
-        with pytest.raises(Exception, match="already assigned"):
+        with pytest.raises(AssetConflictError, match="already assigned"):
             service.ingest_asset(
                 asset_store=store,
                 source=io.BytesIO(b"new-content"),
