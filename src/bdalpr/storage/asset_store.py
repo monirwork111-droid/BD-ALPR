@@ -175,7 +175,9 @@ class AssetStore:
         return destination
 
     def _prepare_existing_file(self, safe_path: str) -> Path:
-        root = self._prepare_root()
+        if self._root.is_symlink() or not self._root.is_dir():
+            raise AssetStorageError("Asset storage root is unavailable or unsafe.")
+        root = self._root.resolve(strict=True)
         segments = safe_path.split("/")
         parent = root
         for segment in segments[:-1]:
