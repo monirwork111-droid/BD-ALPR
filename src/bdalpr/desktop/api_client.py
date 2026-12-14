@@ -295,6 +295,29 @@ class LocalApiClient:
         """List hash-verified versions for a model package."""
         return self._request("GET", f"/api/v1/models/{quote(package_id, safe='')}/versions")
 
+    def submit_model_license_evidence(self, package_id: str, version: str, evidence: dict) -> dict:
+        """Submit version-specific license declarations and an evidence reference."""
+        return self._request(
+            "POST",
+            f"/api/v1/models/{quote(package_id, safe='')}/{quote(version, safe='')}/license-evidence",
+            payload=evidence,
+        )
+
+    def get_model_license_review(self, package_id: str, version: str) -> dict:
+        return self._request(
+            "GET",
+            f"/api/v1/models/{quote(package_id, safe='')}/{quote(version, safe='')}/license-review",
+        )
+
+    def decide_model_license_review(
+        self, package_id: str, version: str, *, decision: str, reviewer_id: str, comment: str
+    ) -> dict:
+        return self._request(
+            "POST",
+            f"/api/v1/models/{quote(package_id, safe='')}/{quote(version, safe='')}/license-review",
+            payload={"decision": decision, "reviewer_id": reviewer_id, "comment": comment},
+        )
+
     def activate_model_version(self, package_id: str, version: str) -> dict:
         """Activate a verified package version without implying inference hot-swap."""
         return self._request("POST", f"/api/v1/models/{quote(package_id, safe='')}/activate", payload={"version": version})
