@@ -220,6 +220,15 @@ class VehicleDetectionService:
             raise VehicleDetectionError("Image SHA-256 does not match the registered asset reference.")
 
         raw = self.predictor.predict(image_bytes, device=self.device.selected)
+        selected_device = getattr(self.predictor, "selected_device", self.device.selected)
+        fallback_reason = (
+            getattr(self.predictor, "fallback_reason", None) or self.device.fallback_reason
+        )
+        self.device = DeviceDecision(
+            self.device.requested,
+            selected_device,
+            fallback_reason,
+        )
         if not isinstance(raw, Sequence) or isinstance(raw, (str, bytes)):
             raise VehicleDetectionError("Predictor must return a sequence of detections.")
         if len(raw) > self.maximum_detections:
