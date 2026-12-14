@@ -120,6 +120,14 @@
 - The authenticated API still exposes metadata registration only; no streaming upload route or automated orphan reconciler exists.
 - Next: expose AssetIngestionService through a size-limited authenticated streaming endpoint, then add an orphan reconciliation workflow.
 
+## 2026-12-14 — Authenticated bounded raw-body upload API
+- Exposed AssetIngestionService through `POST /api/v1/assets/upload?relative_path=...`; the endpoint accepts raw image/video bytes rather than multipart uploads.
+- Enforced declared Content-Length (when present) and actual streamed byte count against the configured limit (2 GiB default); request data spools through an 8 MiB in-memory threshold and disk temporary file, while blocking file writes/ingestion run in the thread pool.
+- The upload endpoint relies on signature detection and does not accept client-supplied MIME type or dimensions as verified metadata.
+- If hash-guarded compensation cleanup fails, the API returns the orphan relative path, SHA-256 and size for manual reconciliation.
+- Run 49199795441 passed 124 tests, 2 optional skips and Ruff on Windows Server 2022/2025; PySide6 GUI smoke passed 1/1 on both; PostgreSQL 16 integration passed.
+- Remaining: automated orphan reconciliation, full decoder/malware validation, per-camera quotas, Windows Credential Manager and per-user authorization.
+
 ## Log template
 ### YYYY-MM-DD — Milestone
 - Scope:
