@@ -1001,11 +1001,18 @@ def create_app(
     ) -> dict[str, Any]:
         """Attach license evidence to one registered package version."""
         try:
-            registered = resolve_model_registry().list_versions(package_id)
+            registry = resolve_model_registry()
+            registered = registry.list_versions(package_id)
         except ModelRegistryError as exc:
             raise HTTPException(status_code=404, detail="Registered model package was not found.") from exc
         if not any(item.version == version for item in registered):
             raise HTTPException(status_code=404, detail="Registered model version was not found.")
+        try:
+            verified_package = verify_model_package(registry.packages / package_id / version)
+        except ModelPackageError as exc:
+            raise HTTPException(status_code=422, detail="Registered model package failed integrity verification.") from exc
+        if verified_package.manifest.license_id != payload.license_id:
+            raise HTTPException(status_code=409, detail="Submitted license ID does not match the signed model manifest.")
         record = service.submit_model_license_evidence(
             package_id=package_id,
             version=version,
