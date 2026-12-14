@@ -32,7 +32,7 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - Versioned JSON settings support validated theme/log-level preferences, a 64 KiB input limit, rejection of unknown/invalid fields, preservation of invalid files, and atomic temporary-file replacement.
 - The Settings tab now provides theme and log-level controls; startup loads saved preferences and uses safe defaults without overwriting invalid settings.
 - Rotating UTF-8 logs are bounded to 5 MiB per file with three backup files; startup, shutdown and window-close lifecycle events are logged.
-- Run 115 standard CI passed 55 tests and Ruff on both Windows runners; dedicated GUI settings smoke remains in progress.
+- Run 115 standard CI passed 55 tests and Ruff on both Windows runners; dedicated GUI settings smoke also passed 1/1 on both runners.
 - Project requirements, architecture, traceability, security, dashboard and 14-module specifications.
 
 ## Current unverified changes
@@ -54,8 +54,8 @@ Deliver one integrated Windows application through EXE and MSI. Both installers 
 - Clean Windows 10/11 x64 acceptance and release artifact verification.
 
 ## Next incomplete milestone
-1. Complete the dedicated PySide6 settings GUI smoke test on both Windows runners, then validate on native Windows 10/11 x64.
-2. Connect prerequisite diagnostics to the UI without blocking the Qt event loop.
+1. Perform native Windows 10/11 x64 acceptance and verify user-profile permissions, settings persistence and log rotation.
+2. Connect prerequisite diagnostics to the UI through a bounded background worker without blocking the Qt event loop.
 3. Add persistent database/backend orchestration, backup/recovery, adaptive inference and the 14 AI modules.
 4. Build and test EXE and MSI only after the application lifecycle and data safety are in place.
 
