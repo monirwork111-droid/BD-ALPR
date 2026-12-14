@@ -8,7 +8,7 @@
 ## Latest source and CI
 - Current main includes the WiX Toolset v5 packaging compatibility update and the initial inspectable 14-stage pipeline orchestration contracts.
 - Windows release run 49207416409 (run 6) completed successfully on Windows Server 2022. Pytest: 147 passed, 2 skipped; Ruff passed; PyInstaller payload build and startup smoke passed; Inno Setup EXE compile/install/launch/uninstall passed; WiX v5 MSI compile/install/repair/launch/uninstall passed; installer output checks and SHA-256 generation passed; artifact upload passed. Artifact ID 16715442296 (395,810,534 bytes; ZIP digest sha256:99be1627556f92d2b309d386185636609b7b6401d69028132419d465b72fa971; expires 2027-01-13).
-- The new pipeline-contract commit triggers Windows CI run 49207933559 and Windows release run 49207933568; both were queued when last inspected.
+- The full pipeline/hub/UI changes have not yet received a successful CI run. Run 49208320849 recorded 159 passed, 2 skipped and 1 failed due to a test handler signature mismatch; that mismatch was fixed. Subsequent runs failed before runner allocation (runner_id=0, no steps/logs), so the corrected pipeline tests and later UI/API changes remain unverified.
 - Do not infer test success from queued/in-progress jobs. Inspect their final conclusions and logs before updating status.
 
 ## Implemented foundation
@@ -19,8 +19,8 @@
 - PostgreSQL models, migrations, transaction-scoped repositories and transaction-owning services.
 - Managed asset storage with bounded streaming, SHA-256, path/symlink safety, atomic publication, media signature checks, ingestion/reconciliation and explicit-approval hash-guarded cleanup.
 - Windows CI on Windows Server 2022/2025 and PostgreSQL 16 integration.
-- Initial 14-stage registry and typed pipeline result contracts, including dependency validation, failure isolation, confidence/quality bounds, timing, and explicit not_implemented states. Initial tests are being checked in the newest Windows CI runs; this is orchestration infrastructure, not 14 working AI models.
-- Dataset/model manifest validation contracts for licenses, paths, hashes, runtime/architecture declarations, schemas and group-level split leakage; tests are being checked in newest Windows CI. Actual content hash verification/import/export is not implemented.
+- Initial 14-stage registry and typed pipeline result contracts, including dependency validation, failure isolation, confidence/quality bounds, timing, and explicit not_implemented states. An authenticated module-catalogue API and a desktop AI Pipeline table with 14 View detail dialogs are now wired to the same registry. This is orchestration/UI infrastructure, not 14 working AI models.
+- Dataset/model manifest validation contracts for licenses, paths, hashes, runtime/architecture declarations, schemas and group-level split leakage, plus deterministic group-level dataset split assignment. Actual content hash verification/import/export is not implemented.
 
 ## Windows packaging
 - PyInstaller onedir application payload, Inno Setup EXE installer, WiX MSI definition, local PowerShell packaging script and release workflow are committed.
