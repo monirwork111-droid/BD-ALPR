@@ -16,9 +16,10 @@ The final scope is the complete integrated product, not only the Windows install
 - [x] Add immutable stage contracts, bounded confidence/quality, timing and explicit missing-handler state.
 - [x] Add dependency-aware runner that isolates module errors and blocks downstream false success.
 - [ ] Pass new pipeline tests in Windows CI.
-- [ ] Persist pipeline reports and stage evidence transactionally.
+- [x] Add transactional persistence for complete 14-stage reports, per-stage structured data/metrics and explicit not_implemented states; add authenticated run-history and run-detail API endpoints (CI verification pending).
 - [x] Expose the 14-module catalogue through authenticated API and an initial desktop AI Pipeline page with View details (CI verification pending).
-- [ ] Execute model-backed pipeline jobs through the API and persist stage evidence transactionally.
+- [ ] Connect the actual PipelineRunner to queued processing runs and the report-persistence service; execute model-backed jobs through the API.
+- [ ] Connect the desktop Live Recognition page to media upload, pipeline execution and persisted run history.
 - [ ] Add validated media decoding and reproducible inference job records.
 
 ## Phase 3 — Data, dataset and model lifecycle
