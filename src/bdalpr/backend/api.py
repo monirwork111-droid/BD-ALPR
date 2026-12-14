@@ -520,6 +520,10 @@ def create_app(
             stored = store.inspect_asset(asset.relative_path)
             if stored.sha256 != asset.sha256 or stored.size_bytes != asset.size_bytes:
                 raise HTTPException(status_code=409, detail="Stored asset does not match its registered metadata.")
+            with store.open_asset(asset.relative_path) as source:
+                inspection = inspect_media(source)
+            if inspection.media_type != asset.media_type:
+                raise HTTPException(status_code=409, detail="Stored image signature does not match its registered media type.")
         except AssetStorageError as exc:
             raise HTTPException(status_code=404, detail="Asset content is unavailable or unsafe.") from exc
 
