@@ -20,8 +20,8 @@ The final scope is the complete integrated product, not only the Windows install
 - [x] Expose the 14-module catalogue through authenticated API and an initial desktop AI Pipeline page with View details (CI verification pending).
 - [x] Add an authenticated execution endpoint that invokes the actual dependency-aware PipelineRunner and persists all 14 honest stage results; CI verification pending.
 - [ ] Register trained model handlers and execute model-backed inference jobs through the API.
-- [ ] Connect the desktop Live Recognition page to media upload, pipeline execution and persisted run history.
-- [ ] Add validated media decoding and reproducible inference job records.
+- [x] Connect the desktop Live Recognition page to authenticated media upload, pipeline execution and persisted run history (Windows CI verification pending).
+- [ ] Add validated image/video decoding, reproducible inference job records and stage-artifact retention.
 
 ## Phase 3 — Data, dataset and model lifecycle
 - [x] Add dataset/model manifest validation contracts, group-level split-leakage checks and deterministic group split assignment.
