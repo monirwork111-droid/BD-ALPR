@@ -396,3 +396,68 @@ def test_license_evidence_must_match_signed_manifest_license_id(model_api, tmp_p
         },
     )
     assert response.status_code == 409
+
+
+
+def test_license_evidence_upload_computes_digest_and_serves_verified_document(model_api, tmp_path: Path) -> None:
+    app, _, models_root, private_key = model_api
+    imported = _request(app, _model_zip(tmp_path / "evidence-model.zip", private_key))
+    assert imported.status_code == 201
+    document = b"%PDF-1.7\nBD-ALPR license evidence fixture\n%%EOF\n"
+
+    async def upload_and_download():
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            uploaded = await client.post(
+                "/api/v1/models/vehicle-detector/1.0.0/license-evidence/document",
+                content=document,
+                headers={**AUTH_HEADERS, "Content-Type": "application/pdf"},
+            )
+            assert uploaded.status_code == 201, uploaded.text
+            details = uploaded.json()
+            expected = hashlib.sha256(document).hexdigest()
+            assert details["evidence_sha256"] == expected
+            assert details["evidence_reference"] == f"license-evidence://sha256/{expected}.pdf"
+            assert details["size_bytes"] == len(document)
+            filename = f"{expected}.pdf"
+            downloaded = await client.get(
+                f"/api/v1/models/license-evidence/{filename}",
+                headers=AUTH_HEADERS,
+            )
+            assert downloaded.status_code == 200
+            assert downloaded.content == document
+            denied = await client.get(f"/api/v1/models/license-evidence/{filename}")
+            assert denied.status_code == 401
+            return details
+
+    details = asyncio.run(upload_and_download())
+    stored = models_root / "license_evidence" / details["evidence_reference"].rsplit("/", 1)[-1]
+    assert stored.read_bytes() == document
+
+
+def test_license_evidence_upload_rejects_invalid_signature_and_unknown_version(model_api, tmp_path: Path) -> None:
+    app, _, _, private_key = model_api
+    imported = _request(app, _model_zip(tmp_path / "bad-evidence-model.zip", private_key))
+    assert imported.status_code == 201
+
+    async def send(path: str, body: bytes, content_type: str):
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            return await client.post(
+                path,
+                content=body,
+                headers={**AUTH_HEADERS, "Content-Type": content_type},
+            )
+
+    invalid = asyncio.run(send(
+        "/api/v1/models/vehicle-detector/1.0.0/license-evidence/document",
+        b"not really a PDF",
+        "application/pdf",
+    ))
+    assert invalid.status_code == 415
+    missing = asyncio.run(send(
+        "/api/v1/models/vehicle-detector/9.9.9/license-evidence/document",
+        b"%PDF-1.7\nfixture\n",
+        "application/pdf",
+    ))
+    assert missing.status_code == 404
