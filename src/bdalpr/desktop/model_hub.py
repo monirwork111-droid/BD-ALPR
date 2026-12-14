@@ -149,9 +149,9 @@ def create_model_hub_page(parent=None):
                 self._status.setText(f"Publisher {publisher_id} key {key_id} is already trusted.")
                 return
             message = (
-                f"Publisher: {publisher_id}\\n"
-                f"Algorithm: Ed25519\\n"
-                f"SHA-256 key fingerprint: {key_id}\\n\\n"
+                f"Publisher: {publisher_id}\n"
+                f"Algorithm: Ed25519\n"
+                f"SHA-256 key fingerprint: {key_id}\n\n"
                 "Compare this complete fingerprint with the publisher's fingerprint obtained through an independent trusted channel. "
                 "Trust this key only if they match."
             )
