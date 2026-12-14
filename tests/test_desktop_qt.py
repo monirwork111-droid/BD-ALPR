@@ -290,7 +290,8 @@ def test_model_hub_page_lists_versions_and_confirms_activation(monkeypatch) -> N
     application = QApplication.instance() or QApplication([])
     calls = []
     monkeypatch.setattr(LocalApiClient, "list_model_versions", lambda self, package: {
-        "package_id": package, "active_version": "1.0.0", "publisher_authenticated": False,
+        "package_id": package, "active_version": "1.0.0", "publisher_authenticated": True,
+            "publisher_id": "test-publisher",
         "versions": [
             {"version": "1.0.0", "file_hashes": {"weights.onnx": "a" * 64}, "integrity_verified": True},
             {"version": "1.1.0", "file_hashes": {"weights.onnx": "b" * 64}, "integrity_verified": True},
@@ -356,6 +357,6 @@ def test_model_hub_import_button_uses_background_api_worker(tmp_path, monkeypatc
     assert calls == [str(package)]
     assert page._package_id.text() == "vehicle-detector"
     assert "version 1.0.0" in page._status.text()
-    assert "publisher is not authenticated" in page._status.text().lower()
+    assert "publisher signature verified" in page._status.text().lower()
     assert button.isEnabled()
     page.close()
