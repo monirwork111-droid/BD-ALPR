@@ -137,3 +137,10 @@ All notable project changes are recorded here. This project is under active deve
 - This milestone validates the first frame only; it does not scan every frame, provide malware scanning or perform ALPR inference.
 - New tests await successful runner-backed CI; no test pass is claimed.
 
+
+## 2026-12-15 — Windows source-verification workflow
+
+- Added `.github/workflows/windows-ci.yml` for Windows x64 source verification before packaging.
+- The workflow runs the eight-case read-only Windows acceptance-policy self-test, installs Windows test dependencies, runs the full test suite and Ruff, and uploads probe/commit diagnostics even on failure.
+- Added `docs/WINDOWS_CI.md` and requirement `WIN-CI-001` with traceability.
+- No CI pass is claimed until GitHub allocates a Windows runner and exposes step-level evidence.
