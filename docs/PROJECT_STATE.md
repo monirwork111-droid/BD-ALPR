@@ -241,3 +241,10 @@
 
 - The retried attempts for runs `49306247982` (Windows CI) and `49306247916` (EXE/MSI release) have now completed as failures. All five CI jobs and the installer job again report `steps=null` and `logs_url=null`; direct log retrieval returned GitHub `BlobNotFound`.
 - These are runner/log availability failures with no executable test/build evidence. Source correctness and installer results remain unknown; do not classify them as code failures or passes.
+
+## 2026-12-15 — Windows CI workflow milestone
+
+- Added a dedicated Windows x64 source-verification workflow at `.github/workflows/windows-ci.yml`.
+- It is intentionally read-only with respect to host services, drivers, firewall and security settings.
+- It runs the acceptance-policy self-test, full pytest suite, Ruff and always-uploaded diagnostics.
+- Current-source runner execution is still pending; no test or release pass is claimed from workflow definition alone.
