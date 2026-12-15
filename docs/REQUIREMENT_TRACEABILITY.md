@@ -96,3 +96,5 @@ A requirement may be marked TESTED only after its test has run successfully and 
 
 
 | STOR-VIDEO-RESOURCE-002 | src/bdalpr/storage/video_sampling.py | tests/test_video_sampling.py: frame cleanup success and encoder-failure paths | Decoded Pillow images are closed in a finally block immediately after PNG encoding, including when encoding raises. Source and regression tests committed; Windows runner execution pending. | IN PROGRESS |
+
+| WIN-CI-001 | .github/workflows/windows-ci.yml; docs/WINDOWS_CI.md | Windows CI workflow: acceptance-policy self-test, pytest, Ruff and always-uploaded diagnostics | Workflow added in current source; runner-backed execution and resulting logs are pending. No pass claim is made until a run allocates a Windows runner and exposes step evidence. | IN PROGRESS |
