@@ -66,3 +66,6 @@ Statuses: NOT STARTED, IN PROGRESS, IMPLEMENTED, TESTED, BLOCKED, NOT APPLICABLE
 
 ## Traceability
 Track each requirement through implementation path, test case, test result, evidence, and status in REQUIREMENT_TRACEABILITY.md.
+
+## Windows CI and verification
+- WIN-CI-001: Run a Windows x64 source-verification workflow that executes the read-only acceptance-policy self-test, the repository test suite and Ruff, and uploads diagnostic evidence without modifying host security or service state.
