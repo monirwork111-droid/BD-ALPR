@@ -1,0 +1,79 @@
+name: Windows CI
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "pyproject.toml"
+      - "scripts/windows_acceptance_probe.ps1"
+      - ".github/workflows/windows-ci.yml"
+  pull_request:
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "pyproject.toml"
+      - "scripts/windows_acceptance_probe.ps1"
+      - ".github/workflows/windows-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  verify-source:
+    name: Verify source on Windows x64
+    runs-on: windows-2022
+    timeout-minutes: 30
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTHONUTF8: "1"
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Validate acceptance policy self-test
+        shell: pwsh
+        run: |
+          $output = & .\scripts\windows_acceptance_probe.ps1 -SelfTest
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $result = ($output -join "`n") | ConvertFrom-Json
+          if (-not $result.passed -or @($result.cases).Count -ne 8) {
+            throw "Windows acceptance policy self-test did not pass all 8 cases."
+          }
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          architecture: "x64"
+      - name: Install test dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[desktop,dev,backend,inference,security]"
+      - name: Run source tests
+        shell: pwsh
+        run: |
+          python -m pytest
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Run Ruff
+        shell: pwsh
+        run: |
+          python -m ruff check .
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Collect Windows verification context
+        if: always()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force ci-diagnostics | Out-Null
+          & .\scripts\windows_acceptance_probe.ps1 | Set-Content ci-diagnostics/windows-probe.json
+          python --version | Set-Content ci-diagnostics/python-version.txt
+          git rev-parse HEAD | Set-Content ci-diagnostics/commit.txt
+      - name: Upload Windows verification context
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bd-alpr-windows-ci-diagnostics
+          path: ci-diagnostics/*
+          if-no-files-found: error
+          retention-days: 14
