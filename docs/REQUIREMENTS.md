@@ -11,6 +11,7 @@ Statuses: NOT STARTED, IN PROGRESS, IMPLEMENTED, TESTED, BLOCKED, NOT APPLICABLE
 - WIN-PACK-006: Verify fresh installation and application launch on clean Windows 10 and Windows 11 x64 systems.
 - WIN-PACK-007: Sign installers only when an authorized code-signing identity is available.
 - WIN-ACC-001: Provide a read-only Windows acceptance probe that records OS/build, x64 architecture, memory, free space, and optional installed-version evidence without changing system state.
+- WIN-PACK-008: The local Windows packaging script must reject ARM64 and 32-bit hosts and run only on AMD64/x64, matching the Windows x64 release target.
 
 ## Windows desktop shell
 - DESKTOP-001: Provide a launchable Windows desktop shell with startup/shutdown lifecycle, host health summary, navigation, settings/log integration and explicit feature readiness states. The initial shell must not imply that unimplemented ALPR features are operational.
@@ -20,7 +21,7 @@ Statuses: NOT STARTED, IN PROGRESS, IMPLEMENTED, TESTED, BLOCKED, NOT APPLICABLE
 - CORE-002: BD-ALPR is the first application hosted by the platform.
 - CORE-003: Preserve original inputs and complete processing/audit history.
 - CORE-004: Every pipeline stage exposes output, status, metrics, warnings, model version, and processing time where applicable.
-- CORE-005: Failed or uncertain upstream stages must not be represented as successful downstream results.
+- CORE-005: Failed or uncertain upstream stages must not be represented as successful downstream stages.
 
 ## Environment and compute
 - ENV-001: Detect OS, architecture, CPU, RAM, GPU/VRAM, drivers, storage, and free space; the parent requirement remains IN PROGRESS until all supported-platform probes and runtime checks are complete.
