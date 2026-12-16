@@ -248,3 +248,11 @@
 - It is intentionally read-only with respect to host services, drivers, firewall and security settings.
 - It runs the acceptance-policy self-test, full pytest suite, Ruff and always-uploaded diagnostics.
 - Current-source runner execution is still pending; no test or release pass is claimed from workflow definition alone.
+
+
+## 2026-12-16 — Windows x64 packaging host guard
+
+- Inspected latest main before editing: prior head was `c01fcf20f49f4cfd82c8fc554173cd5ad0a696a1`; the branch was clean of concurrent changes during this update.
+- Updated `scripts/package_windows.ps1` to require `PROCESSOR_ARCHITECTURE=AMD64`; ARM64 and 32-bit hosts now fail before version checks, test execution or packaging.
+- Added `WIN-PACK-008` to requirements and traceability. Exact source commit: `b48265db33f3ab1939008bbca2fd82c1cf2a42aa`; requirements commit: `8631532fc96a1db5f00627e2d1575d41f367c26f`; traceability commit: `10cb655a08b82ec605504690b41bfbfac8f61ecd`.
+- Native PowerShell AMD64/ARM64/x86 execution and the full test suite were not run in this automation environment. The current WSL2 host is not a substitute for native Windows validation. Status remains IN PROGRESS.
