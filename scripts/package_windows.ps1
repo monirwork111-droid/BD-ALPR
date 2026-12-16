@@ -9,8 +9,8 @@ $env:APP_VERSION = $Version
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
-if ($env:PROCESSOR_ARCHITECTURE -notin @("AMD64", "ARM64")) {
-    throw "The Windows release build must run on a 64-bit Windows host."
+if ($env:PROCESSOR_ARCHITECTURE -ne "AMD64") {
+    throw "The Windows release build must run on an AMD64 (x64) Windows host. ARM64 and 32-bit hosts are not supported for this release."
 }
 python -c "import os, bdalpr; assert bdalpr.__version__ == os.environ['APP_VERSION'], f'version mismatch: {bdalpr.__version__}'"
 if ($LASTEXITCODE -ne 0) { throw "Application and package versions do not match." }
@@ -59,4 +59,4 @@ foreach ($artifact in @($setup, $msi)) {
 Get-FileHash $setup,$msi -Algorithm SHA256 |
     ForEach-Object { "$($_.Hash)  $($_.Path | Split-Path -Leaf)" } |
     Set-Content "$root/dist/installer/SHA256SUMS.txt"
-Write-Host "Windows EXE and MSI artifacts were built and startup-smoke-tested."
+Write-Host "Windows x64 EXE and MSI artifacts were built from the same application payload and startup-smoke-tested."
