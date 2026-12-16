@@ -144,3 +144,9 @@ All notable project changes are recorded here. This project is under active deve
 - The workflow runs the eight-case read-only Windows acceptance-policy self-test, installs Windows test dependencies, runs the full test suite and Ruff, and uploads probe/commit diagnostics even on failure.
 - Added `docs/WINDOWS_CI.md` and requirement `WIN-CI-001` with traceability.
 - No CI pass is claimed until GitHub allocates a Windows runner and exposes step-level evidence.
+
+
+## 2026-12-16 — Windows x64 packaging host guard
+
+- Corrected the local PowerShell packaging preflight to accept only AMD64/x64 Windows hosts. ARM64 and 32-bit hosts are rejected because the release target and installer payload are x64.
+- Added requirement WIN-PACK-008 and traceability. Native Windows execution of the host-architecture matrix is still pending; no test pass is claimed.
