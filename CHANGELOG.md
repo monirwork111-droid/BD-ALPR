@@ -1,3 +1,7 @@
+
+## 2026-12-17 — Windows CI failure diagnostics
+- Updated the Windows source workflow to save pytest JUnit XML, Ruff JSON output and explicit exit codes in the always-uploaded diagnostics artifact. This improves failure triage; it does not claim the latest source tests or release build passed.
+
 # Changelog
 
 ## 2026-12-14 — CI retry outcome
