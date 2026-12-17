@@ -51,16 +51,26 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[desktop,dev,backend,inference,security]"
-      - name: Run source tests
+      - name: Prepare test diagnostics
         shell: pwsh
         run: |
-          python -m pytest
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Run Ruff
+          New-Item -ItemType Directory -Force ci-diagnostics | Out-Null
+      - name: Run source tests and capture reports
         shell: pwsh
         run: |
-          python -m ruff check .
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m pytest --junitxml=ci-diagnostics/pytest-junit.xml
+          $pytestExit = $LASTEXITCODE
+          if ($pytestExit -eq 0) {
+            "pytest_exit_code=0" | Set-Content ci-diagnostics/test-summary.txt
+          } else {
+            "pytest_exit_code=$pytestExit" | Set-Content ci-diagnostics/test-summary.txt
+          }
+          python -m ruff check . --output-format=json | Set-Content ci-diagnostics/ruff-report.json
+          $ruffExit = $LASTEXITCODE
+          "ruff_exit_code=$ruffExit" | Add-Content ci-diagnostics/test-summary.txt
+          if ($pytestExit -ne 0 -or $ruffExit -ne 0) {
+            throw "Source tests or Ruff failed; inspect uploaded ci-diagnostics reports."
+          }
       - name: Collect Windows verification context
         if: always()
         shell: pwsh
