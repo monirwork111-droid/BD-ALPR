@@ -1,3 +1,10 @@
+
+## 2026-12-17 — Windows CI diagnostics capture
+- Inspected latest main, Windows CI workflow, acceptance probe and packaging script. Release workflow run 49810096235 allocated Windows Server 2022 and passed checkout, 8-case acceptance-policy self-test, Python/.NET setup, Inno Setup setup and dependency installation; its project tests/lint step failed, and build/installer steps were skipped. Job metadata exposes no downloadable logs, so the failure cause is unknown.
+- Updated Windows CI to retain pytest JUnit XML, Ruff JSON report and explicit exit-code summary in the always-uploaded diagnostics artifact. Requirement WIN-CI-002 added. This is a diagnostic improvement only; its own CI run is pending.
+- No native Windows 10/11 client test or new EXE/MSI artifact was produced. Existing successful 0.1.0 installer evidence remains historical and does not represent the complete ALPR product.
+- Latest source/document commit for this run: 6ca6eb6f50b474b6c30392c79b6dddca6523f360.
+
 # Project State
 
 **Project:** BD-ALPR Autonomous Learning AI  
