@@ -271,3 +271,14 @@
 - Windows source workflow steps show acceptance-policy self-test and dependency installation succeeded, core tests succeeded in its separate job, Qt GUI smoke failed on both windows-2022 and windows-2025, and Ruff failed in the source verification job. The diagnostics artifact's pytest JUnit and Ruff JSON are available for further targeted triage.
 - PostgreSQL job connected successfully, but lint failed. No new EXE/MSI release artifact or native Windows 10/11 acceptance was produced.
 - Immediate engineering follow-up: inspect exact pytest JUnit failure details and Qt abort diagnostics, correct Ruff's 46 findings, rerun CI, then proceed to remaining product milestones. Full 14-module trained inference, dataset/training/review/controlled-learning product and production accuracy remain incomplete.
+
+
+## 2026-12-18 — Additional image and recognition logic source implementation
+
+- Added `src/bdalpr/alpr/image_stages.py`: bounded Pillow image decoding, uncalibrated image-quality heuristics (resolution, luminance, contrast and edge sharpness), conservative auto-contrast/contrast/sharpness derivative creation with source/output SHA-256 and transform metadata, and normalized four-corner perspective rectification. The original image bytes are never overwritten. Corner detection itself is not implemented by this utility.
+- Added `tests/test_image_stages.py` covering quality output, derivative integrity, rectification success and invalid geometry/parameter rejection. Tests have not yet been run.
+- Added `src/bdalpr/alpr/recognition_logic.py`: strict OCR hypothesis contract, whitespace/dash-only normalization, observed-string ranking with independent-module agreement, disagreement/low-confidence review routing, frame-level temporal vote/consensus, and a fail-closed final decision policy. It does not invent OCR characters or perform OCR inference.
+- Auto-accept is blocked unless the caller explicitly marks confidence scores calibrated, all 14 upstream stage statuses are complete, plate validation accepted, confidence/quality pass policy and no review flags remain.
+- Added `tests/test_recognition_logic.py` for fusion, disagreement, temporal consensus, incomplete evidence, calibration gate and malformed confidence. Tests have not yet been run.
+- Commits: `0d3f14b7c5cb71708d4b02acd1bdf1689bc30261`, `d2438051c7390d76ed8f3a3e2dc936f5330a2ed3`, `43e6df9562c39ecca3160cfcf216321c074a6196`, `658120f049359fbb6fff32bc59a169ae6e62dcd9`, `3628d972d7c11b324f8137f9935302422f17c714`, `d4ada1460fa2e2cc7a61d191c8c8cb5c8b91bc89`.
+- These are classical image-processing and evidence-policy utilities, not trained AI modules; they are not yet wired into the default API pipeline. No new tests, end-to-end inference, accuracy or EXE/MSI build is verified in this coding turn.
