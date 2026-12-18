@@ -6,7 +6,14 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from time import perf_counter
 
-from bdalpr.alpr.validation import (
+from bdalpr.alpr.image_stages import assess_image_quality, enhance_plate_image, rectify_plate_image
+from bdalpr.alpr.recognition_logic import (
+    OcrHypothesis,
+    combine_temporal_observations,
+    decide_recognition,
+    fuse_ocr_hypotheses,
+)
+\nfrom bdalpr.alpr.validation import (
     BangladeshPlateValidator,
     PlateValidationStatus,
     build_official_2022_validator,
