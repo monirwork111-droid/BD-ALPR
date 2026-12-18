@@ -74,3 +74,21 @@ def test_vehicle_tracking_handler_consumes_provided_frame_detections():
     assert result.status is StageStatus.COMPLETED
     assert result.metrics["unique_track_count"] == 1
     assert result.data["learned_reidentification"] is False
+
+
+def test_character_detection_stage_returns_reviewable_regions_not_ai_claims():
+    from bdalpr.pipeline.contracts import StageDefinition
+    from PIL import Image, ImageDraw
+    import io
+    image = Image.new("L", (320, 100), 245)
+    draw = ImageDraw.Draw(image)
+    for x in (50, 100, 150):
+        draw.rectangle((x, 25, x + 12, 75), fill=20)
+    stream = io.BytesIO()
+    image.save(stream, "PNG")
+    handler = build_default_registry().handler_for("character_detection")
+    result = handler(StageDefinition("character_detection", "Character Detection", 7),
+                     PipelineContext("plate-001", {"plate_crop_bytes": stream.getvalue()}), {})
+    assert result.status is StageStatus.COMPLETED
+    assert result.metrics["region_count"] == 3
+    assert result.data["learned_detector"] is False
