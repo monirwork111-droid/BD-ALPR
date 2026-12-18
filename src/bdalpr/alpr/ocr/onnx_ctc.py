@@ -142,7 +142,7 @@ class OnnxCtcOcr:
         self.model_path = model_path
         self.config = config
         self.session = session or _load_onnx_session(model_path)
-        self.model_sha256 = hashlib.sha256(model_path.read_bytes()).hexdigest()
+        digest = hashlib.sha256()\n        with model_path.open("rb") as model_stream:\n            for chunk in iter(lambda: model_stream.read(1024 * 1024), b""):\n                digest.update(chunk)\n        self.model_sha256 = digest.hexdigest()
         inputs = self.session.get_inputs()
         outputs = self.session.get_outputs()
         if not inputs or not outputs:
