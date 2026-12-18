@@ -56,3 +56,21 @@ def test_optional_onnx_ocr_engines_register_as_independent_stage_handlers():
     })
     assert registry.handler_for("bangla_ocr") is not None
     assert registry.handler_for("digit_ocr") is not None
+
+
+def test_vehicle_tracking_handler_consumes_provided_frame_detections():
+    registry = build_default_registry()
+    handler = registry.handler_for("vehicle_tracking")
+    from bdalpr.pipeline.contracts import StageDefinition
+    stage = StageDefinition("vehicle_tracking", "Vehicle Tracking", 1)
+    result = handler(stage, PipelineContext("video-001", {
+        "frame_vehicle_detections": [
+            [{"label": "car", "confidence": 0.9, "x": 0.1, "y": 0.1,
+              "width": 0.2, "height": 0.2}],
+            [{"label": "car", "confidence": 0.91, "x": 0.12, "y": 0.1,
+              "width": 0.2, "height": 0.2}],
+        ],
+    }), {})
+    assert result.status is StageStatus.COMPLETED
+    assert result.metrics["unique_track_count"] == 1
+    assert result.data["learned_reidentification"] is False
