@@ -78,7 +78,7 @@ def test_sampling_is_deterministic_and_includes_index_timestamp_hash(monkeypatch
     source.seek(4)
 
     first = sample_video_frames(
-        source, "video/x-msvideo", frame_stride=2, max_decoded_frames=8
+        source, "video/x-msvideo", frame_stride=2, max_decoded_frames=8, max_sampled_frames=4
     )
 
     assert [frame.frame_index for frame in first] == [0, 2, 4, 6]
@@ -94,7 +94,7 @@ def test_sampling_is_deterministic_and_includes_index_timestamp_hash(monkeypatch
     second_container = FakeContainer(frames)
     install_av(monkeypatch, second_container)
     second = sample_video_frames(
-        video_source(), "video/x-msvideo", frame_stride=2, max_decoded_frames=8
+        video_source(), "video/x-msvideo", frame_stride=2, max_decoded_frames=8, max_sampled_frames=4
     )
     assert [(f.frame_index, f.sha256) for f in first] == [
         (f.frame_index, f.sha256) for f in second
