@@ -295,9 +295,16 @@ def test_publisher_key_client_inspects_and_trusts_only_confirmed_fingerprint(mon
     assert calls[1][2]["confirmed"] is True
 
 
-def test_publisher_key_client_rejects_oversized_or_non_ascii_key() -> None:
+def test_publisher_key_client_rejects_oversized_or_non_ascii_key(monkeypatch) -> None:
     client = LocalApiClient(token="q" * 40)
+    calls = []
+    monkeypatch.setattr(
+        client,
+        "_request",
+        lambda *args, **kwargs: calls.append((args, kwargs)),
+    )
     with pytest.raises(LocalApiError, match="16 KiB"):
         client.inspect_publisher_key("publisher-one", b"x" * (16 * 1024 + 1))
     with pytest.raises(LocalApiError, match="ASCII PEM"):
         client.trust_publisher_key("publisher-one", b"\\xff", "a" * 64)
+    assert calls == []
