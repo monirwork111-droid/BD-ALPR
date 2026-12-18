@@ -154,3 +154,11 @@ All notable project changes are recorded here. This project is under active deve
 
 - Corrected the local PowerShell packaging preflight to accept only AMD64/x64 Windows hosts. ARM64 and 32-bit hosts are rejected because the release target and installer payload are x64.
 - Added requirement WIN-PACK-008 and traceability. Native Windows execution of the host-architecture matrix is still pending; no test pass is claimed.
+
+
+## 2026-12-18 — Windows CI failure evidence review
+
+- Retrieved job logs for failed Windows release run 49810096235 (job 153464573598). Runner allocation, checkout, acceptance-policy self-test, Python/.NET/Inno Setup preparation and dependency installation succeeded.
+- Pytest collected 324 tests. The log shows a failure in `tests/test_bangladesh_plate_validation.py` and one in `tests/test_desktop_api_client.py`, followed by a fatal Python abort in `tests/test_desktop_qt.py::test_model_hub_import_button_uses_background_api_worker` (line 356). The process exited 1; downstream packaging, installer lifecycle and artifact steps were skipped.
+- Full assertion tracebacks were not present in the fetched log segment, so the two assertion root causes remain unknown. This run is failure evidence only, not a passing test or release.
+- Added WIN-CI-003 to require actionable failure/crash diagnostics and to keep packaging blocked on failed tests. No application code fix is claimed.
