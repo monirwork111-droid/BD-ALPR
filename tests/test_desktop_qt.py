@@ -5,6 +5,19 @@ import pytest
 from bdalpr.desktop.window import MainWindow
 
 
+_QT_APPLICATION = None
+
+
+def _application():
+    """Keep one QApplication alive for the full Qt test module."""
+    global _QT_APPLICATION
+    from PySide6.QtWidgets import QApplication
+
+    if _QT_APPLICATION is None:
+        _QT_APPLICATION = QApplication([])
+    return _QT_APPLICATION
+
+
 def test_qt_desktop_window_creates_navigation_and_honest_placeholders(tmp_path, monkeypatch) -> None:
     pytest.importorskip("PySide6")
     from PySide6.QtWidgets import (
@@ -53,7 +66,7 @@ def test_qt_desktop_window_creates_navigation_and_honest_placeholders(tmp_path, 
         return inventory
 
     monkeypatch.setattr(diagnostics, "get_windows_prerequisites", fake_inventory)
-    application = QApplication.instance() or QApplication([])
+    application = _application()
     window = MainWindow(paths=app_paths)
     tabs = window.findChild(QTabWidget)
 
