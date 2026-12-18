@@ -302,6 +302,7 @@ class VehicleDetectionService:
                 "visualization": visualization.to_dict(),
             },
             warnings=(
-                (self.device.fallback_reason,) if self.device.fallback_reason else ()
-            ) + (("No vehicle detections; human review required.",) if not detections else ()),
+                (("No vehicle detections; human review required.",) if not detections else ())
+                + ((self.device.fallback_reason,) if self.device.fallback_reason else ())
+            ),
         )
