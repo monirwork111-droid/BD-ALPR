@@ -300,3 +300,11 @@
 - Registered the vehicle tracking handler in the default 14-stage registry. It consumes upstream/provided frame detections and exposes track IDs, frame references, IoU association and unique-track metrics; it does not generate vehicle detections itself.
 - Added `tests/test_vehicle_tracking.py` and expanded `tests/test_pipeline_wired_handlers.py` for box validation, matching behavior, class mismatch and handler evidence. Tests have not been run.
 - Commits: `122d7f254be606cde649bac70dba4140990032cb`, `0227634f0b951bca1a18ec9501fc4889f879706e`, `022ed497a696c20f204eb71f280ee0702737e1e3`, `cbf34920a8b235432d241724dc44a59aae5bd635`.
+
+
+## 2026-12-18 — Character region proposal stage
+
+- Added `src/bdalpr/alpr/character_segmentation.py`: safe plate-crop decode, bounded threshold-based foreground segmentation, connected-component filtering, left-to-right region ordering, normalized box geometry and individual PNG crop outputs. This is a classical proposal algorithm, not a trained Bangla character detector; challenging plate fonts/layouts require human review.
+- Registered the `character_detection` pipeline handler. It consumes an explicit plate crop, returns component geometry and base64 crop evidence, and labels the method as non-learned. Empty segmentation is a review outcome, not fabricated character detections.
+- Added `tests/test_character_segmentation.py` and extended pipeline handler tests. Tests have not been run.
+- Commits: `372782afed4a60f18bee86a5755242fdd906ff4c`, `f1a5d814d36ad1b762e2ea27349f242a08424cff`, `2b7701ddff74d97c40292364e4165e9f01475bfd`, `84455b122844f5d57f129180ba9ae6df2913be50`.
