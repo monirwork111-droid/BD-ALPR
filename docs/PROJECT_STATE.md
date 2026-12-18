@@ -308,3 +308,10 @@
 - Registered the `character_detection` pipeline handler. It consumes an explicit plate crop, returns component geometry and base64 crop evidence, and labels the method as non-learned. Empty segmentation is a review outcome, not fabricated character detections.
 - Added `tests/test_character_segmentation.py` and extended pipeline handler tests. Tests have not been run.
 - Commits: `372782afed4a60f18bee86a5755242fdd906ff4c`, `f1a5d814d36ad1b762e2ea27349f242a08424cff`, `2b7701ddff74d97c40292364e4165e9f01475bfd`, `84455b122844f5d57f129180ba9ae6df2913be50`.
+
+
+## 2026-12-18 — Manifest-driven ONNX Plate Detection adapter
+
+- Added `src/bdalpr/alpr/plate_detection_onnx.py`: safe bounded image decoding, configurable ONNX tensor names/input dimensions/output layout, confidence threshold, class-aware NMS, normalized plate boxes, bounded detection count, model SHA-256 and runtime/provider provenance. Model confidence is explicitly uncalibrated.
+- Added `tests/test_plate_detection_onnx.py` with fake ONNX sessions and synthetic tensors for box scaling, NMS, thresholds, malformed output, model/manifest and input-size rejection. Tests are authored but not executed in this coding pass.
+- This is an inference adapter only. It does not ship trained weights, auto-register the plate detection stage or demonstrate Bangladesh plate localization accuracy; a vetted compatible model package and calibration/evaluation are still required.
