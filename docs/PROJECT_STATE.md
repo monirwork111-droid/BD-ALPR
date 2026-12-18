@@ -270,3 +270,9 @@
 - Updated `scripts/package_windows.ps1` to require `PROCESSOR_ARCHITECTURE=AMD64`; ARM64 and 32-bit hosts now fail before version checks, test execution or packaging.
 - Added `WIN-PACK-008` to requirements and traceability. Exact source commit: `b48265db33f3ab1939008bbca2fd82c1cf2a42aa`; requirements commit: `8631532fc96a1db5f00627e2d1575d41f367c26f`; traceability commit: `10cb655a08b82ec605504690b41bfbfac8f61ecd`.
 - Native PowerShell AMD64/ARM64/x86 execution and the full test suite were not run in this automation environment. The current WSL2 host is not a substitute for native Windows validation. Status remains IN PROGRESS.
+
+
+## 2026-12-18 — CI publisher-key test fixture correction
+- Inspected uploaded diagnostics artifact 17182422293 from Windows CI run 50197312279. Core suite reported 315 passed, 1 failed, 8 skipped; the sole failure was the non-ASCII publisher-key regression test, whose fixture passed the literal ASCII bytes `\\xff` rather than a non-ASCII byte to `trust_publisher_key`.
+- Corrected the test fixture to pass byte 0xFF, so it now exercises the intended ASCII decode rejection without changing production behavior. Commit: `5a2c9c64f3b5059946c12326da580cfae5c9b052`.
+- A fresh runner-backed CI result for this correction is not yet available. Ruff remains 46 findings; Qt smoke still aborts in its Model Hub import-worker test; PostgreSQL lint is failing. No full product or installer readiness claim.
