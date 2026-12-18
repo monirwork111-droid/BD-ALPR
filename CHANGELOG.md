@@ -165,3 +165,12 @@ All notable project changes are recorded here. This project is under active deve
 
 - Corrected the local PowerShell packaging preflight to accept only AMD64/x64 Windows hosts. ARM64 and 32-bit hosts are rejected because the release target and installer payload are x64.
 - Added requirement WIN-PACK-008 and traceability. Native Windows execution of the host-architecture matrix is still pending; no test pass is claimed.
+
+
+## 2026-12-18 — fresh Windows CI verification for PR #6
+- Runs `50196679197` (existing Windows CI) and `50196679019` (split-test diagnostics workflow) executed on Windows Server 2022/2025; both failed with real source/test findings, not runner allocation failures.
+- Core tests on both runners: 310 passed, 6 failed, 8 skipped. Failures: desktop publisher-key client test unexpectedly attempts a live local API call; three YOLOX ONNX adapter tests return one detection where fixtures expect two; vehicle-detection empty-result warning is replaced by the CUDA fallback warning; video-sampling test parameters violate the new max-sampled/max-decoded-frame constraint.
+- Qt desktop test process aborts fatally on both runners. The one-QApplication change did not resolve the worker/Qt crash.
+- Ruff reported 46 findings, mainly import sorting plus additional style/type-rule issues. PostgreSQL job connected successfully but lint step failed.
+- Split workflow uploaded diagnostics and confirms test/report separation works. All source tests, Qt smoke, lint and release packaging remain failing/unverified; no EXE/MSI rebuild or native Windows 10/11 acceptance is claimed.
+- PR #6 remains open. Next implementation should fix these reproducible failures and rerun the same Windows matrix before merging.
