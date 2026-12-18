@@ -7,6 +7,7 @@ on:
     paths:
       - "src/**"
       - "tests/**"
+      - "docs/**"
       - "pyproject.toml"
       - "scripts/windows_acceptance_probe.ps1"
       - ".github/workflows/windows-ci.yml"
