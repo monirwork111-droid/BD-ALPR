@@ -306,5 +306,5 @@ def test_publisher_key_client_rejects_oversized_or_non_ascii_key(monkeypatch) ->
     with pytest.raises(LocalApiError, match="16 KiB"):
         client.inspect_publisher_key("publisher-one", b"x" * (16 * 1024 + 1))
     with pytest.raises(LocalApiError, match="ASCII PEM"):
-        client.trust_publisher_key("publisher-one", b"\\xff", "a" * 64)
+        client.trust_publisher_key("publisher-one", b"\xff", "a" * 64)
     assert calls == []
