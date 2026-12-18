@@ -72,3 +72,5 @@ Track each requirement through implementation path, test case, test result, evid
 - WIN-CI-001: Run a Windows x64 source-verification workflow that executes the read-only acceptance-policy self-test, the repository test suite and Ruff, and uploads diagnostic evidence without modifying host security or service state.
 
 - WIN-CI-002: Windows CI must retain a JUnit test report, Ruff JSON report and explicit exit-code summary in its always-uploaded diagnostics artifact, including when tests or lint fail.
+
+- WIN-CI-003: Windows source verification must retain actionable diagnostics for assertion failures and native Qt test-process crashes, and must not proceed to packaging after a failed test run.
