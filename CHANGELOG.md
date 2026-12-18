@@ -174,3 +174,11 @@ All notable project changes are recorded here. This project is under active deve
 - Ruff reported 46 findings, mainly import sorting plus additional style/type-rule issues. PostgreSQL job connected successfully but lint step failed.
 - Split workflow uploaded diagnostics and confirms test/report separation works. All source tests, Qt smoke, lint and release packaging remain failing/unverified; no EXE/MSI rebuild or native Windows 10/11 acceptance is claimed.
 - PR #6 remains open. Next implementation should fix these reproducible failures and rerun the same Windows matrix before merging.
+
+
+## 2026-12-18 — follow-up fixes from Windows CI test evidence
+- Fixed the publisher-key invalid-input test to assert local rejection without making an unintended HTTP request.
+- Corrected the YOLOX test tensor fixture: the bus detection box was placed partly outside the letterboxed image, so the adapter correctly clipped it away; fixture now places it in visible image space.
+- Reconciled deterministic video-sampling test limits (`max_sampled_frames` must not exceed `max_decoded_frames`).
+- Prioritized the empty-detection human-review warning ahead of CUDA fallback messaging so the primary safety condition remains visible.
+- These fixes are committed to the PR branch; fresh Windows CI is required to confirm the failures are resolved. Qt crash and Ruff findings remain open, and the app still has no full trained 14-module ALPR stack.
