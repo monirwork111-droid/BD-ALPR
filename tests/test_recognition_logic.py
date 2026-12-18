@@ -84,4 +84,12 @@ def test_final_decision_accepts_only_threshold_passing_complete_inputs():
 def test_invalid_ocr_hypothesis_confidence_rejected():
     with pytest.raises(RecognitionLogicError):
         OcrHypothesis("text", float("nan"), "bangla_ocr")
-\n\ndef test_final_decision_does_not_auto_accept_uncalibrated_scores():\n    result = decide_recognition(\n        plate_text="PLATE-1234", confidence=0.99, quality=0.95,\n        validation_status="accepted", upstream_statuses=["completed"] * 14,\n    )\n    assert result.status is DecisionStatus.NEED_REVIEW\n    assert "confidence_not_calibrated" in result.reasons\n
+
+
+def test_final_decision_does_not_auto_accept_uncalibrated_scores():
+    result = decide_recognition(
+        plate_text="PLATE-1234", confidence=0.99, quality=0.95,
+        validation_status="accepted", upstream_statuses=["completed"] * 14,
+    )
+    assert result.status is DecisionStatus.NEED_REVIEW
+    assert "confidence_not_calibrated" in result.reasons
