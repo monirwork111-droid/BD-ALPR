@@ -315,3 +315,13 @@
 - Added `src/bdalpr/alpr/plate_detection_onnx.py`: safe bounded image decoding, configurable ONNX tensor names/input dimensions/output layout, confidence threshold, class-aware NMS, normalized plate boxes, bounded detection count, model SHA-256 and runtime/provider provenance. Model confidence is explicitly uncalibrated.
 - Added `tests/test_plate_detection_onnx.py` with fake ONNX sessions and synthetic tensors for box scaling, NMS, thresholds, malformed output, model/manifest and input-size rejection. Tests are authored but not executed in this coding pass.
 - This is an inference adapter only. It does not ship trained weights, auto-register the plate detection stage or demonstrate Bangladesh plate localization accuracy; a vetted compatible model package and calibration/evaluation are still required.
+
+
+## 2026-12-18 — Plate detection adapter and pipeline wiring repair
+
+- Added `src/bdalpr/alpr/plate_detection_onnx.py` with manifest-declared ONNX input/output contract, bounded image decode, normalized plate boxes, score filtering, class-aware NMS, model hash and runtime/provider provenance. Confidence remains uncalibrated and no weights are bundled.
+- Reworked `src/bdalpr/pipeline/registry.py` to repair malformed literal newline escapes and register available classical handlers, optional plate detector, optional separate CTC OCR engines, tracking, OCR fusion, rule validation, temporal evidence and fail-closed final decision. Vehicle Detection and Corner Detection remain absent without their own model/adapters.
+- Fixed literal escaped newline sequences in `src/bdalpr/alpr/ocr/onnx_ctc.py` that made its Python source syntactically invalid; this is a source correction, not test evidence.
+- Updated pipeline integration tests and added `tests/test_plate_detection_onnx.py` for fake-session model output, normalized geometry, NMS, malformed tensors, manifest limits and safe image size handling.
+- Commits: adapter `3839d18f3145099e10157ebdf1f96dbd98f6bf22`; adapter tests `da1a10f2e3eb31ead87191e8a049734ef68d2d8a`; pipeline registry `15a762433b68e65d853756642a5c3505539457eb`; OCR source correction `cbb2d913d30f7d16ad4ac53ee6f97472fa645619`; integration tests `73ec4ee763408612682d649f6c27e2b8df6a659b`.
+- Tests were not executed in this coding pass. No trained plate/vehicle/corner/character/OCR weights, end-to-end ALPR run, accuracy claim or new Windows EXE/MSI is established.
