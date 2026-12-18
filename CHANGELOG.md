@@ -1,4 +1,15 @@
 
+## 2026-12-18 — CI failure diagnostics and plate digit-script handling
+- Fixed mixed Bengali/ASCII digit review handling by using the existing classifier for series and serial fields; uncertain mixed-script input is no longer eligible for auto-accept.
+- Retained one QApplication instance across the Qt test module to reduce GUI worker test lifecycle instability.
+- Split Windows CI core and Qt tests into separate processes, retain independent JUnit reports and exit codes, and evaluate all checks in a final step so failure diagnostics can still upload.
+- Verification status: source and workflow changes are committed on an open PR branch; fresh runner-backed Windows CI, Ruff, EXE/MSI build and native Windows 10/11 acceptance are pending. No pass is claimed.
+
+## 2026-12-18 — Windows test-log triage and mixed-script validation fix
+- Retrieved the full Windows Server 2022 job log for release run 49810096235: 324 tests collected; one failure in Bangladesh plate validation and one in the desktop API client; then a fatal PySide6 abort in the Model Hub background-worker Qt test. Ruff and installer build steps did not run. The log did not emit the assertion traceback before the Qt abort.
+- Fixed Bangladesh plate validation to use its existing digit-script classifier for series and serial fields, so mixed Bengali/ASCII digit strings are flagged for human review and cannot be auto-accepted. Existing regression test: `test_mixed_digit_scripts_are_never_auto_accepted`.
+- Source commit: `3d11c8b6db574d70096df4494f5bba96dc7cb301`; documentation commit: `eeaa6c224b63e1893f9f813f1604e4d457358756`. This fix has not yet passed Windows CI; the API-client failure and Qt fatal abort remain open.
+
 ## 2026-12-17 — Windows CI failure diagnostics
 - Updated the Windows source workflow to save pytest JUnit XML, Ruff JSON output and explicit exit codes in the always-uploaded diagnostics artifact. This improves failure triage; it does not claim the latest source tests or release build passed.
 
@@ -154,3 +165,20 @@ All notable project changes are recorded here. This project is under active deve
 
 - Corrected the local PowerShell packaging preflight to accept only AMD64/x64 Windows hosts. ARM64 and 32-bit hosts are rejected because the release target and installer payload are x64.
 - Added requirement WIN-PACK-008 and traceability. Native Windows execution of the host-architecture matrix is still pending; no test pass is claimed.
+
+
+## 2026-12-18 — fresh Windows CI verification for PR #6
+- Runs `50196679197` (existing Windows CI) and `50196679019` (split-test diagnostics workflow) executed on Windows Server 2022/2025; both failed with real source/test findings, not runner allocation failures.
+- Core tests on both runners: 310 passed, 6 failed, 8 skipped. Failures: desktop publisher-key client test unexpectedly attempts a live local API call; three YOLOX ONNX adapter tests return one detection where fixtures expect two; vehicle-detection empty-result warning is replaced by the CUDA fallback warning; video-sampling test parameters violate the new max-sampled/max-decoded-frame constraint.
+- Qt desktop test process aborts fatally on both runners. The one-QApplication change did not resolve the worker/Qt crash.
+- Ruff reported 46 findings, mainly import sorting plus additional style/type-rule issues. PostgreSQL job connected successfully but lint step failed.
+- Split workflow uploaded diagnostics and confirms test/report separation works. All source tests, Qt smoke, lint and release packaging remain failing/unverified; no EXE/MSI rebuild or native Windows 10/11 acceptance is claimed.
+- PR #6 remains open. Next implementation should fix these reproducible failures and rerun the same Windows matrix before merging.
+
+
+## 2026-12-18 — follow-up fixes from Windows CI test evidence
+- Fixed the publisher-key invalid-input test to assert local rejection without making an unintended HTTP request.
+- Corrected the YOLOX test tensor fixture: the bus detection box was placed partly outside the letterboxed image, so the adapter correctly clipped it away; fixture now places it in visible image space.
+- Reconciled deterministic video-sampling test limits (`max_sampled_frames` must not exceed `max_decoded_frames`).
+- Prioritized the empty-detection human-review warning ahead of CUDA fallback messaging so the primary safety condition remains visible.
+- These fixes are committed to the PR branch; fresh Windows CI is required to confirm the failures are resolved. Qt crash and Ruff findings remain open, and the app still has no full trained 14-module ALPR stack.

@@ -111,10 +111,8 @@ class BangladeshPlateValidator:
         if len(series_ascii) != 2 or len(serial_ascii) != 4:
             return _rejected_result("series must be two digits and serial must be four digits.")
 
-        if series_text == series_ascii:
-            warnings.append("western_series_digits")
-        if serial_text == serial_ascii:
-            warnings.append("western_serial_digits")
+        warnings.extend(_digit_script_warnings(series_text, "series"))
+        warnings.extend(_digit_script_warnings(serial_text, "serial"))
         if not 1 <= int(series_ascii) <= 99:
             return _rejected_result("series number must be between 01 and 99.")
         if 1 <= int(series_ascii) <= 10:

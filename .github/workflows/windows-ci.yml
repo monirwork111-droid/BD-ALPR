@@ -7,6 +7,7 @@ on:
     paths:
       - "src/**"
       - "tests/**"
+      - "docs/**"
       - "pyproject.toml"
       - "scripts/windows_acceptance_probe.ps1"
       - ".github/workflows/windows-ci.yml"
@@ -55,21 +56,29 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force ci-diagnostics | Out-Null
-      - name: Run source tests and capture reports
+      - name: Run core tests and capture report
         shell: pwsh
         run: |
-          python -m pytest --junitxml=ci-diagnostics/pytest-junit.xml
-          $pytestExit = $LASTEXITCODE
-          if ($pytestExit -eq 0) {
-            "pytest_exit_code=0" | Set-Content ci-diagnostics/test-summary.txt
-          } else {
-            "pytest_exit_code=$pytestExit" | Set-Content ci-diagnostics/test-summary.txt
-          }
+          python -m pytest --ignore=tests/test_desktop_qt.py --junitxml=ci-diagnostics/core-pytest-junit.xml
+          $coreExit = $LASTEXITCODE
+          "core_pytest_exit_code=$coreExit" | Set-Content ci-diagnostics/test-summary.txt
+          exit 0
+      - name: Run Qt GUI tests in an isolated process
+        shell: pwsh
+        run: |
+          python -m pytest tests/test_desktop_qt.py --junitxml=ci-diagnostics/qt-pytest-junit.xml
+          $qtExit = $LASTEXITCODE
+          "qt_pytest_exit_code=$qtExit" | Add-Content ci-diagnostics/test-summary.txt
+          exit 0
+      - name: Run Ruff and summarize verification
+        shell: pwsh
+        run: |
           python -m ruff check . --output-format=json | Set-Content ci-diagnostics/ruff-report.json
           $ruffExit = $LASTEXITCODE
           "ruff_exit_code=$ruffExit" | Add-Content ci-diagnostics/test-summary.txt
-          if ($pytestExit -ne 0 -or $ruffExit -ne 0) {
-            throw "Source tests or Ruff failed; inspect uploaded ci-diagnostics reports."
+          $summary = Get-Content ci-diagnostics/test-summary.txt
+          if ($summary -notcontains "core_pytest_exit_code=0" -or $summary -notcontains "qt_pytest_exit_code=0" -or $ruffExit -ne 0) {
+            throw "Core tests, Qt GUI tests or Ruff failed; inspect uploaded ci-diagnostics reports."
           }
       - name: Collect Windows verification context
         if: always()
