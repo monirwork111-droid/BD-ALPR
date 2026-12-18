@@ -7,7 +7,7 @@ from dataclasses import replace
 from time import perf_counter
 
 from bdalpr.alpr.image_stages import assess_image_quality, enhance_plate_image, rectify_plate_image
-from bdalpr.alpr.recognition_logic import (
+from bdalpr.alpr.ocr.onnx_ctc import OnnxCtcOcr\nfrom bdalpr.alpr.recognition_logic import (
     OcrHypothesis,
     combine_temporal_observations,
     decide_recognition,
