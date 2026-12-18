@@ -41,3 +41,18 @@ def test_runner_never_reports_full_alpr_completion_without_model_handlers():
     assert report.by_stage["bangla_ocr"].status is StageStatus.NOT_IMPLEMENTED
     assert report.by_stage["digit_ocr"].status is StageStatus.NOT_IMPLEMENTED
     assert report.by_stage["final_decision"].status is not StageStatus.COMPLETED
+
+
+def test_optional_onnx_ocr_engines_register_as_independent_stage_handlers():
+    class FakeOcrEngine:
+        def predict(self, crop_bytes):
+            from bdalpr.alpr.ocr.onnx_ctc import OcrPrediction
+            assert crop_bytes == b"crop"
+            return OcrPrediction("ঢাকা", 0.88, 4, "test-model", "a" * 64)
+
+    registry = build_default_registry(ocr_engines={
+        "bangla_ocr": FakeOcrEngine(),
+        "digit_ocr": FakeOcrEngine(),
+    })
+    assert registry.handler_for("bangla_ocr") is not None
+    assert registry.handler_for("digit_ocr") is not None
