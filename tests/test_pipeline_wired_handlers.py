@@ -1,0 +1,43 @@
+"""Integration tests for wired classical/evidence-policy pipeline handlers."""
+from __future__ import annotations
+
+import io
+
+from PIL import Image
+
+from bdalpr.pipeline.contracts import PipelineContext, StageStatus
+from bdalpr.pipeline.registry import build_default_registry, PipelineRunner
+
+
+def _png() -> bytes:
+    image = Image.new("RGB", (480, 160), (100, 130, 160))
+    output = io.BytesIO()
+    image.save(output, "PNG")
+    return output.getvalue()
+
+
+def test_default_registry_registers_only_concrete_rule_and_classical_handlers():
+    registry = build_default_registry()
+    assert len(registry.stages) == 14
+    assert registry.handler_for("image_quality") is not None
+    assert registry.handler_for("image_enhancement") is not None
+    assert registry.handler_for("plate_rectification") is not None
+    assert registry.handler_for("ocr_fusion") is not None
+    assert registry.handler_for("temporal_recognition") is not None
+    assert registry.handler_for("final_decision") is not None
+    assert registry.handler_for("bangladesh_plate_validation") is not None
+    # Neural inference modules remain honestly unregistered until actual model adapters exist.
+    assert registry.handler_for("bangla_ocr") is None
+    assert registry.handler_for("digit_ocr") is None
+    assert registry.handler_for("character_detection") is None
+
+
+def test_runner_never_reports_full_alpr_completion_without_model_handlers():
+    report = PipelineRunner(build_default_registry()).run(
+        PipelineContext("asset-001", {"image_bytes": _png()})
+    )
+    assert report.status is not StageStatus.COMPLETED
+    assert report.not_implemented_count > 0
+    assert report.by_stage["bangla_ocr"].status is StageStatus.NOT_IMPLEMENTED
+    assert report.by_stage["digit_ocr"].status is StageStatus.NOT_IMPLEMENTED
+    assert report.by_stage["final_decision"].status is not StageStatus.COMPLETED
