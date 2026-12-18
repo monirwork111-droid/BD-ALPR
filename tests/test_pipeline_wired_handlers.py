@@ -29,7 +29,7 @@ def test_default_registry_registers_only_concrete_rule_and_classical_handlers():
     # Neural inference modules remain honestly unregistered until actual model adapters exist.
     assert registry.handler_for("bangla_ocr") is None
     assert registry.handler_for("digit_ocr") is None
-    assert registry.handler_for("character_detection") is None
+    assert registry.handler_for("character_detection") is not None
 
 
 def test_runner_never_reports_full_alpr_completion_without_model_handlers():
@@ -92,3 +92,22 @@ def test_character_detection_stage_returns_reviewable_regions_not_ai_claims():
     assert result.status is StageStatus.COMPLETED
     assert result.metrics["region_count"] == 3
     assert result.data["learned_detector"] is False
+
+
+def test_optional_plate_detector_registers_independent_plate_stage():
+    from bdalpr.alpr.plate_detection_onnx import PlateDetectionReport, PlateDetection
+
+    class FakePlateDetector:
+        def predict(self, image_bytes):
+            assert image_bytes == b"frame-bytes"
+            return PlateDetectionReport((PlateDetection("plate", 0.9, 0.1, 0.2, 0.4, 0.1),),
+                "plate-model", "v1", "a" * 64, "onnxruntime", "CPUExecutionProvider")
+
+    registry = build_default_registry(plate_detector=FakePlateDetector())
+    handler = registry.handler_for("plate_detection")
+    from bdalpr.pipeline.contracts import StageDefinition
+    result = handler(StageDefinition("plate_detection", "Plate Detection", 2),
+        PipelineContext("asset-1", {"image_bytes": b"frame-bytes"}), {})
+    assert result.status is StageStatus.COMPLETED
+    assert result.data["detections"][0]["label"] == "plate"
+    assert result.data["confidence_calibrated"] is False
