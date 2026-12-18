@@ -263,3 +263,11 @@
 - Updated `scripts/package_windows.ps1` to require `PROCESSOR_ARCHITECTURE=AMD64`; ARM64 and 32-bit hosts now fail before version checks, test execution or packaging.
 - Added `WIN-PACK-008` to requirements and traceability. Exact source commit: `b48265db33f3ab1939008bbca2fd82c1cf2a42aa`; requirements commit: `8631532fc96a1db5f00627e2d1575d41f367c26f`; traceability commit: `10cb655a08b82ec605504690b41bfbfac8f61ecd`.
 - Native PowerShell AMD64/ARM64/x86 execution and the full test suite were not run in this automation environment. The current WSL2 host is not a substitute for native Windows validation. Status remains IN PROGRESS.
+
+
+## 2026-12-18 — Latest PR #6 CI diagnostics (commit f266e19b4eaecf4bcbce347d4227295f622c7ea3)
+- Windows CI run 50197312320 and focused workflow run 50197312279 completed with failure; this time jobs did allocate Windows runners and diagnostics were uploaded.
+- Diagnostics artifact 17182422293 was downloaded and inspected. Reported exit codes: core pytest 1, Qt pytest 3, Ruff 1. Thus the current source is not verified green; the earlier fixes did not clear all test failures.
+- Windows source workflow steps show acceptance-policy self-test and dependency installation succeeded, core tests succeeded in its separate job, Qt GUI smoke failed on both windows-2022 and windows-2025, and Ruff failed in the source verification job. The diagnostics artifact's pytest JUnit and Ruff JSON are available for further targeted triage.
+- PostgreSQL job connected successfully, but lint failed. No new EXE/MSI release artifact or native Windows 10/11 acceptance was produced.
+- Immediate engineering follow-up: inspect exact pytest JUnit failure details and Qt abort diagnostics, correct Ruff's 46 findings, rerun CI, then proceed to remaining product milestones. Full 14-module trained inference, dataset/training/review/controlled-learning product and production accuracy remain incomplete.
