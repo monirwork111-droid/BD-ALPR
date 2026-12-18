@@ -1,4 +1,9 @@
 
+## 2026-12-18 — Windows test-log triage and mixed-script validation fix
+- Retrieved the full Windows Server 2022 job log for release run 49810096235: 324 tests collected; one failure in Bangladesh plate validation and one in the desktop API client; then a fatal PySide6 abort in the Model Hub background-worker Qt test. Ruff and installer build steps did not run. The log did not emit the assertion traceback before the Qt abort.
+- Fixed Bangladesh plate validation to use its existing digit-script classifier for series and serial fields, so mixed Bengali/ASCII digit strings are flagged for human review and cannot be auto-accepted. Existing regression test: `test_mixed_digit_scripts_are_never_auto_accepted`.
+- Source commit: `3d11c8b6db574d70096df4494f5bba96dc7cb301`; documentation commit: `eeaa6c224b63e1893f9f813f1604e4d457358756`. This fix has not yet passed Windows CI; the API-client failure and Qt fatal abort remain open.
+
 ## 2026-12-17 — Windows CI failure diagnostics
 - Updated the Windows source workflow to save pytest JUnit XML, Ruff JSON output and explicit exit codes in the always-uploaded diagnostics artifact. This improves failure triage; it does not claim the latest source tests or release build passed.
 
