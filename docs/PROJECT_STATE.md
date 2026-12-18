@@ -292,3 +292,11 @@
 - Added `tests/test_onnx_ctc_ocr.py` and expanded `tests/test_pipeline_wired_handlers.py` to cover CTC decoding, tensor preprocessing contract, model provenance, config/output rejection and explicit stage registration. Tests have not been run in this coding pass.
 - Commits: `5f8a8327b9be276b7399aedbafe5b40654119942`, `7e10e4406bb8c1b646fa80cb5fb9b403b5961549`, `2149f3859c7618f62bf2a76d15aa6c3a64dd4011`, `df598be1a2a55046875ac2301492b5847d7ceae8`, `7ccc2aa7879b22843461d4b857be56dd13b6ea4e`, `febf5b6367c16eb05a469ba54a9af30ce94f7dde`, `211cd75e775dd1ba3d4234d2f957b887fa8c8e79`, `08501180469a219d58709471397270ffa7b0d6e7`.
 - The default pipeline still cannot complete end-to-end ALPR: vehicle tracking, plate detection, corner detection, character detection and trained OCR weights are not supplied/registered by default. The OCR adapter requires actual compatible model packages and exact charset metadata. No end-to-end accuracy, test pass, or new Windows installer is claimed.
+
+
+## 2026-12-18 — Vehicle tracking implementation
+
+- Added `src/bdalpr/alpr/tracking.py`: normalized detection-box validation, IoU calculation, deterministic greedy one-to-one class-aware association, stable track IDs across nearby frames and bounded short-gap reuse. This is classical IoU tracking, not learned re-identification and not robust long-occlusion identity tracking.
+- Registered the vehicle tracking handler in the default 14-stage registry. It consumes upstream/provided frame detections and exposes track IDs, frame references, IoU association and unique-track metrics; it does not generate vehicle detections itself.
+- Added `tests/test_vehicle_tracking.py` and expanded `tests/test_pipeline_wired_handlers.py` for box validation, matching behavior, class mismatch and handler evidence. Tests have not been run.
+- Commits: `122d7f254be606cde649bac70dba4140990032cb`, `0227634f0b951bca1a18ec9501fc4889f879706e`, `022ed497a696c20f204eb71f280ee0702737e1e3`, `cbf34920a8b235432d241724dc44a59aae5bd635`.
