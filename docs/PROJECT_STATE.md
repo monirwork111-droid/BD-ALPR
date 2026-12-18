@@ -282,3 +282,13 @@
 - Added `tests/test_recognition_logic.py` for fusion, disagreement, temporal consensus, incomplete evidence, calibration gate and malformed confidence. Tests have not yet been run.
 - Commits: `0d3f14b7c5cb71708d4b02acd1bdf1689bc30261`, `d2438051c7390d76ed8f3a3e2dc936f5330a2ed3`, `43e6df9562c39ecca3160cfcf216321c074a6196`, `658120f049359fbb6fff32bc59a169ae6e62dcd9`, `3628d972d7c11b324f8137f9935302422f17c714`, `d4ada1460fa2e2cc7a61d191c8c8cb5c8b91bc89`.
 - These are classical image-processing and evidence-policy utilities, not trained AI modules; they are not yet wired into the default API pipeline. No new tests, end-to-end inference, accuracy or EXE/MSI build is verified in this coding turn.
+
+
+## 2026-12-18 — Pipeline wiring and ONNX CTC OCR runtime
+
+- Registered classical image-quality, image-enhancement, corner-driven plate rectification, OCR-fusion, temporal-consensus, and evidence-gated final-decision handlers in `src/bdalpr/pipeline/registry.py`. Handler execution still depends on valid input metadata and upstream stages completing; missing/weak evidence routes to review.
+- Added optional separate `bangla_ocr` and `digit_ocr` handler registration when independently loaded model adapters are supplied. No fake default model or placeholder prediction is registered.
+- Added `src/bdalpr/alpr/ocr/onnx_ctc.py`: lazy ONNX Runtime CPU session loading, safe image decode/preprocessing, configurable model input dimensions/normalization/charset/blank index, CTC greedy repeat/blank decoding, output shape and finite-value checks, model SHA-256 provenance and explicit uncalibrated confidence output. It supports runtime inference only; it does not contain trained Bangla or digit OCR weights, model-specific validation, or accuracy calibration.
+- Added `tests/test_onnx_ctc_ocr.py` and expanded `tests/test_pipeline_wired_handlers.py` to cover CTC decoding, tensor preprocessing contract, model provenance, config/output rejection and explicit stage registration. Tests have not been run in this coding pass.
+- Commits: `5f8a8327b9be276b7399aedbafe5b40654119942`, `7e10e4406bb8c1b646fa80cb5fb9b403b5961549`, `2149f3859c7618f62bf2a76d15aa6c3a64dd4011`, `df598be1a2a55046875ac2301492b5847d7ceae8`, `7ccc2aa7879b22843461d4b857be56dd13b6ea4e`, `febf5b6367c16eb05a469ba54a9af30ce94f7dde`, `211cd75e775dd1ba3d4234d2f957b887fa8c8e79`, `08501180469a219d58709471397270ffa7b0d6e7`.
+- The default pipeline still cannot complete end-to-end ALPR: vehicle tracking, plate detection, corner detection, character detection and trained OCR weights are not supplied/registered by default. The OCR adapter requires actual compatible model packages and exact charset metadata. No end-to-end accuracy, test pass, or new Windows installer is claimed.
