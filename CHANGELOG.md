@@ -1,4 +1,10 @@
 
+## 2026-12-18 — CI failure diagnostics and plate digit-script handling
+- Fixed mixed Bengali/ASCII digit review handling by using the existing classifier for series and serial fields; uncertain mixed-script input is no longer eligible for auto-accept.
+- Retained one QApplication instance across the Qt test module to reduce GUI worker test lifecycle instability.
+- Split Windows CI core and Qt tests into separate processes, retain independent JUnit reports and exit codes, and evaluate all checks in a final step so failure diagnostics can still upload.
+- Verification status: source and workflow changes are committed on an open PR branch; fresh runner-backed Windows CI, Ruff, EXE/MSI build and native Windows 10/11 acceptance are pending. No pass is claimed.
+
 ## 2026-12-18 — Windows test-log triage and mixed-script validation fix
 - Retrieved the full Windows Server 2022 job log for release run 49810096235: 324 tests collected; one failure in Bangladesh plate validation and one in the desktop API client; then a fatal PySide6 abort in the Model Hub background-worker Qt test. Ruff and installer build steps did not run. The log did not emit the assertion traceback before the Qt abort.
 - Fixed Bangladesh plate validation to use its existing digit-script classifier for series and serial fields, so mixed Bengali/ASCII digit strings are flagged for human review and cannot be auto-accepted. Existing regression test: `test_mixed_digit_scripts_are_never_auto_accepted`.
