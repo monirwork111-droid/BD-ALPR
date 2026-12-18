@@ -325,3 +325,11 @@
 - Updated pipeline integration tests and added `tests/test_plate_detection_onnx.py` for fake-session model output, normalized geometry, NMS, malformed tensors, manifest limits and safe image size handling.
 - Commits: adapter `3839d18f3145099e10157ebdf1f96dbd98f6bf22`; adapter tests `da1a10f2e3eb31ead87191e8a049734ef68d2d8a`; pipeline registry `15a762433b68e65d853756642a5c3505539457eb`; OCR source correction `cbb2d913d30f7d16ad4ac53ee6f97472fa645619`; integration tests `73ec4ee763408612682d649f6c27e2b8df6a659b`.
 - Tests were not executed in this coding pass. No trained plate/vehicle/corner/character/OCR weights, end-to-end ALPR run, accuracy claim or new Windows EXE/MSI is established.
+
+
+## 2026-12-18 — Windows release CI failure analysis
+
+- Inspected current `main` source state before this documentation-only milestone; recent main includes new ONNX plate detector adapter and pipeline registry wiring, with authored tests explicitly not yet executed in their coding pass.
+- Retrieved full available job logs for Windows release run 49810096235, job 153464573598. Setup and dependency install succeeded. Pytest collected 324 tests; two tests are marked failed (`test_bangladesh_plate_validation.py`, `test_desktop_api_client.py`) and Python then fatally aborted in `tests/test_desktop_qt.py::test_model_hub_import_button_uses_background_api_worker` at line 356. Exit code 1; app build, EXE/MSI lifecycle and artifacts skipped.
+- Assertion-level tracebacks were not present in fetched log, so root causes remain unresolved. Added WIN-CI-003 to improve actionable failure/crash evidence and maintain the packaging gate.
+- This run updated documentation only. No tests rerun, source defect fix, installer build, clean Windows 10/11 acceptance, trained model or accuracy achievement is claimed.
