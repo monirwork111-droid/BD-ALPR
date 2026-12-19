@@ -74,3 +74,5 @@ Track each requirement through implementation path, test case, test result, evid
 - WIN-CI-002: Windows CI must retain a JUnit test report, Ruff JSON report and explicit exit-code summary in its always-uploaded diagnostics artifact, including when tests or lint fail.
 
 - WIN-CI-003: Windows source verification must retain actionable diagnostics for assertion failures and native Qt test-process crashes, and must not proceed to packaging after a failed test run.
+
+- WIN-CI-004: Windows CI must retain pytest and Ruff console output with Python faulthandler enabled, in addition to structured reports, so native Qt process aborts and assertion tracebacks remain diagnosable from uploaded artifacts.
