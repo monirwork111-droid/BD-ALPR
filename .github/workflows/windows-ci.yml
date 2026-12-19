@@ -58,15 +58,18 @@ jobs:
       - name: Run source tests and capture reports
         shell: pwsh
         run: |
-          python -m pytest --junitxml=ci-diagnostics/pytest-junit.xml
+          $pytestOutput = & python -X faulthandler -m pytest --junitxml=ci-diagnostics/pytest-junit.xml 2>&1
           $pytestExit = $LASTEXITCODE
+          $pytestOutput | Out-File -FilePath ci-diagnostics/pytest-console.log -Encoding utf8
           if ($pytestExit -eq 0) {
             "pytest_exit_code=0" | Set-Content ci-diagnostics/test-summary.txt
           } else {
             "pytest_exit_code=$pytestExit" | Set-Content ci-diagnostics/test-summary.txt
           }
-          python -m ruff check . --output-format=json | Set-Content ci-diagnostics/ruff-report.json
+          $ruffOutput = & python -m ruff check . --output-format=json 2>&1
           $ruffExit = $LASTEXITCODE
+          $ruffOutput | Out-File -FilePath ci-diagnostics/ruff-report.json -Encoding utf8
+          $ruffOutput | Out-File -FilePath ci-diagnostics/ruff-console.log -Encoding utf8
           "ruff_exit_code=$ruffExit" | Add-Content ci-diagnostics/test-summary.txt
           if ($pytestExit -ne 0 -or $ruffExit -ne 0) {
             throw "Source tests or Ruff failed; inspect uploaded ci-diagnostics reports."
