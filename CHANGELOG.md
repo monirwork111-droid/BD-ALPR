@@ -1,4 +1,7 @@
 
+## 2026-12-19 — Windows CI console crash diagnostics
+- Windows source verification now runs pytest with Python faulthandler enabled and saves pytest/Ruff console output alongside structured reports and exit codes. This aims to preserve assertion tracebacks and native Qt crash details in the always-uploaded artifact. Workflow execution is pending; no tests or installers are claimed passed.
+
 ## 2026-12-17 — Windows CI failure diagnostics
 - Updated the Windows source workflow to save pytest JUnit XML, Ruff JSON output and explicit exit codes in the always-uploaded diagnostics artifact. This improves failure triage; it does not claim the latest source tests or release build passed.
 
