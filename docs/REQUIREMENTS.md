@@ -76,3 +76,6 @@ Track each requirement through implementation path, test case, test result, evid
 - WIN-CI-003: Windows source verification must retain actionable diagnostics for assertion failures and native Qt test-process crashes, and must not proceed to packaging after a failed test run.
 
 - WIN-CI-004: Windows CI must retain pytest and Ruff console output with Python faulthandler enabled, in addition to structured reports, so native Qt process aborts and assertion tracebacks remain diagnosable from uploaded artifacts.
+
+## Current Windows CI evidence (2026-12-20)
+- Run 50493951217 / artifact 17312291918 verifies the diagnostics workflow uploads logs, but reports pytest exit 3 (363 collected, two assertion failures and Qt fatal abort) and Ruff exit 1. WIN-CI-002/003/004 remain IN PROGRESS; this is not a passing source-verification run. Packaging remains gated.
