@@ -165,3 +165,8 @@ All notable project changes are recorded here. This project is under active deve
 - Pytest collected 324 tests. The log shows a failure in `tests/test_bangladesh_plate_validation.py` and one in `tests/test_desktop_api_client.py`, followed by a fatal Python abort in `tests/test_desktop_qt.py::test_model_hub_import_button_uses_background_api_worker` (line 356). The process exited 1; downstream packaging, installer lifecycle and artifact steps were skipped.
 - Full assertion tracebacks were not present in the fetched log segment, so the two assertion root causes remain unknown. This run is failure evidence only, not a passing test or release.
 - Added WIN-CI-003 to require actionable failure/crash diagnostics and to keep packaging blocked on failed tests. No application code fix is claimed.
+
+## 2026-12-20 — Windows CI diagnostics artifact review
+- Inspected diagnostics artifact for run 50493951217/job 155802508084 at tested commit 8bbebc6339f2556da76c926bf70fec75ce4056c. Pytest collected 363 tests, failed in Bangladesh plate validation and desktop API client, then fatally aborted at tests/test_desktop_qt.py:356 in the Model Hub background-worker test (exit 3). JUnit XML was not produced after fatal abort.
+- Ruff exited 1; its JSON report contains multiple lint findings. Assertion root tracebacks remain unavailable. No source fix, test pass or installer pass is claimed.
+- Windows Server 2022 x64 probe passed architecture/free-space/read-only checks but correctly rejected Windows 10/11 client-family acceptance. Native client tests remain pending.
