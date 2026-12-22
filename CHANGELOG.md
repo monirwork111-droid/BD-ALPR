@@ -170,3 +170,6 @@ All notable project changes are recorded here. This project is under active deve
 - Inspected diagnostics artifact for run 50493951217/job 155802508084 at tested commit 8bbebc6339f2556da76c926bf70fec75ce4056c. Pytest collected 363 tests, failed in Bangladesh plate validation and desktop API client, then fatally aborted at tests/test_desktop_qt.py:356 in the Model Hub background-worker test (exit 3). JUnit XML was not produced after fatal abort.
 - Ruff exited 1; its JSON report contains multiple lint findings. Assertion root tracebacks remain unavailable. No source fix, test pass or installer pass is claimed.
 - Windows Server 2022 x64 probe passed architecture/free-space/read-only checks but correctly rejected Windows 10/11 client-family acceptance. Native client tests remain pending.
+
+## 2026-12-22 — Isolated Windows core and Qt test diagnostics
+- Split source verification into separate non-Qt and Qt pytest processes, each with independent console output and JUnit report, and persist each exit code across GitHub Actions steps. Ruff remains part of the final verification gate; any core, Qt or lint failure blocks packaging. Workflow execution and report artifacts are pending; no tests or installers are claimed passed.
