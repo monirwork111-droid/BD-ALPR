@@ -79,3 +79,5 @@ Track each requirement through implementation path, test case, test result, evid
 
 ## Current Windows CI evidence (2026-12-20)
 - Run 50493951217 / artifact 17312291918 verifies the diagnostics workflow uploads logs, but reports pytest exit 3 (363 collected, two assertion failures and Qt fatal abort) and Ruff exit 1. WIN-CI-002/003/004 remain IN PROGRESS; this is not a passing source-verification run. Packaging remains gated.
+
+- WIN-CI-005: Windows CI must run non-Qt tests and Qt GUI tests in separate processes, retain independent console/JUnit diagnostics and exit codes, and still fail the overall source-verification gate if either suite fails.
