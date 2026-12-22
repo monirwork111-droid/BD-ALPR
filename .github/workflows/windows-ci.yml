@@ -55,23 +55,29 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force ci-diagnostics | Out-Null
-      - name: Run source tests and capture reports
+      - name: Run non-Qt source tests and capture report
         shell: pwsh
         run: |
-          $pytestOutput = & python -X faulthandler -m pytest --junitxml=ci-diagnostics/pytest-junit.xml 2>&1
-          $pytestExit = $LASTEXITCODE
-          $pytestOutput | Out-File -FilePath ci-diagnostics/pytest-console.log -Encoding utf8
-          if ($pytestExit -eq 0) {
-            "pytest_exit_code=0" | Set-Content ci-diagnostics/test-summary.txt
-          } else {
-            "pytest_exit_code=$pytestExit" | Set-Content ci-diagnostics/test-summary.txt
-          }
+          $coreOutput = & python -X faulthandler -m pytest --ignore=tests/test_desktop_qt.py --junitxml=ci-diagnostics/pytest-core-junit.xml 2>&1
+          $coreExit = $LASTEXITCODE
+          $coreOutput | Out-File -FilePath ci-diagnostics/pytest-core-console.log -Encoding utf8
+          "pytest_core_exit_code=$coreExit" | Set-Content ci-diagnostics/test-summary.txt
+      - name: Run Qt tests in isolated process and capture report
+        shell: pwsh
+        run: |
+          $qtOutput = & python -X faulthandler -m pytest tests/test_desktop_qt.py --junitxml=ci-diagnostics/pytest-qt-junit.xml 2>&1
+          $qtExit = $LASTEXITCODE
+          $qtOutput | Out-File -FilePath ci-diagnostics/pytest-qt-console.log -Encoding utf8
+          "pytest_qt_exit_code=$qtExit" | Add-Content ci-diagnostics/test-summary.txt
+      - name: Run Ruff and enforce verification gate
+        shell: pwsh
+        run: |
           $ruffOutput = & python -m ruff check . --output-format=json 2>&1
           $ruffExit = $LASTEXITCODE
           $ruffOutput | Out-File -FilePath ci-diagnostics/ruff-report.json -Encoding utf8
           $ruffOutput | Out-File -FilePath ci-diagnostics/ruff-console.log -Encoding utf8
           "ruff_exit_code=$ruffExit" | Add-Content ci-diagnostics/test-summary.txt
-          if ($pytestExit -ne 0 -or $ruffExit -ne 0) {
+          if ($coreExit -ne 0 -or $qtExit -ne 0 -or $ruffExit -ne 0) {
             throw "Source tests or Ruff failed; inspect uploaded ci-diagnostics reports."
           }
       - name: Collect Windows verification context
