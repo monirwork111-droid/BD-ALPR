@@ -56,20 +56,27 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force ci-diagnostics | Out-Null
       - name: Run non-Qt source tests and capture report
+        id: core-tests
         shell: pwsh
         run: |
           $coreOutput = & python -X faulthandler -m pytest --ignore=tests/test_desktop_qt.py --junitxml=ci-diagnostics/pytest-core-junit.xml 2>&1
           $coreExit = $LASTEXITCODE
           $coreOutput | Out-File -FilePath ci-diagnostics/pytest-core-console.log -Encoding utf8
           "pytest_core_exit_code=$coreExit" | Set-Content ci-diagnostics/test-summary.txt
+          "exit_code=$coreExit" | Add-Content $env:GITHUB_OUTPUT
       - name: Run Qt tests in isolated process and capture report
+        id: qt-tests
         shell: pwsh
         run: |
           $qtOutput = & python -X faulthandler -m pytest tests/test_desktop_qt.py --junitxml=ci-diagnostics/pytest-qt-junit.xml 2>&1
           $qtExit = $LASTEXITCODE
           $qtOutput | Out-File -FilePath ci-diagnostics/pytest-qt-console.log -Encoding utf8
           "pytest_qt_exit_code=$qtExit" | Add-Content ci-diagnostics/test-summary.txt
+          "exit_code=$qtExit" | Add-Content $env:GITHUB_OUTPUT
       - name: Run Ruff and enforce verification gate
+        env:
+          CORE_EXIT: ${{ steps.core-tests.outputs.exit_code }}
+          QT_EXIT: ${{ steps.qt-tests.outputs.exit_code }}
         shell: pwsh
         run: |
           $ruffOutput = & python -m ruff check . --output-format=json 2>&1
@@ -77,7 +84,7 @@ jobs:
           $ruffOutput | Out-File -FilePath ci-diagnostics/ruff-report.json -Encoding utf8
           $ruffOutput | Out-File -FilePath ci-diagnostics/ruff-console.log -Encoding utf8
           "ruff_exit_code=$ruffExit" | Add-Content ci-diagnostics/test-summary.txt
-          if ($coreExit -ne 0 -or $qtExit -ne 0 -or $ruffExit -ne 0) {
+          if ($env:CORE_EXIT -ne "0" -or $env:QT_EXIT -ne "0" -or $ruffExit -ne 0) {
             throw "Source tests or Ruff failed; inspect uploaded ci-diagnostics reports."
           }
       - name: Collect Windows verification context
