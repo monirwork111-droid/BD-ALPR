@@ -178,14 +178,16 @@ def decide_recognition(
     validation_status: str,
     upstream_statuses: Sequence[str],
     review_required: bool = False,
+    confidence_calibrated: bool = False,
     acceptance_threshold: float = 0.95,
     minimum_quality: float = 0.70,
     policy_version: str = "conservative-v1",
 ) -> FinalDecision:
     """Fail closed: accept only complete successful evidence and calibrated inputs.
 
-    Scores are treated as calibrated only when the caller explicitly marks them
-    in metadata upstream; this function only enforces policy thresholds.
+    Raw model scores are not probabilities. Callers must explicitly set
+    confidence_calibrated only when a calibration artifact/version has been
+    validated for the deployed model and data domain.
     """
     if not 0 <= acceptance_threshold <= 1 or not 0 <= minimum_quality <= 1:
         raise ValueError("Decision thresholds must be between 0 and 1.")
@@ -201,6 +203,8 @@ def decide_recognition(
     incomplete = [status for status in upstream_statuses if status != "completed"]
     if incomplete:
         reasons.append("upstream_incomplete")
+    if not confidence_calibrated:
+        reasons.append("confidence_not_calibrated")
     if confidence is not None and confidence < acceptance_threshold:
         reasons.append("below_acceptance_threshold")
     if quality is not None and quality < minimum_quality:
