@@ -77,6 +77,7 @@ def test_final_decision_accepts_only_threshold_passing_complete_inputs():
         quality=0.91,
         validation_status="accepted",
         upstream_statuses=["completed"] * 14,
+        confidence_calibrated=True,
     )
     assert result.status is DecisionStatus.ACCEPTED
 
