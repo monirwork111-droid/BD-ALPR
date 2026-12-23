@@ -50,6 +50,7 @@ Statuses: NOT STARTED, IN PROGRESS, IMPLEMENTED, TESTED, BLOCKED, NOT APPLICABLE
 - ALPR-003: Route uncertain, conflicting, unsupported, or poor-quality results to human review.
 - ALPR-004: Preserve historical and non-standard Bangladesh plate formats as explicit validation cases.
 - ALPR-005: Evaluate full-plate exact match and false auto-accept rate on leakage-controlled test data.
+- ALPR-006: Final automatic acceptance must require an explicit, validated confidence-calibration flag; raw model scores alone must route to human review.
 
 ## Human review and learning
 - LEARN-001: Human decisions: Approve, Correct, Reject, Need Review.
