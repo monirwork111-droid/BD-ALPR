@@ -17,3 +17,9 @@
 - Updated `.github/workflows/windows-ci.yml` to execute tests excluding `tests/test_desktop_qt.py` in one process and Qt tests in a separate process. Each gets independent JUnit and console artifacts; their exit codes are persisted through step outputs, then combined with Ruff into a hard gate. Always-upload diagnostics retain evidence after failures.
 - Added WIN-CI-005 and updated traceability/changelog. Workflow source is committed; the resulting GitHub runner execution and artifact evidence are pending. No local Windows tests, new installer, or clean Windows 10/11 acceptance were performed.
 - Windows EXE/MSI remains the only active release target. Packaging stays blocked until source tests and Ruff pass.
+
+
+## 2026-12-23 — Final Decision calibration guard
+- Inspected latest main and Windows CI run 51065011671/job 157670723778 artifact 17549792579. Core pytest reported 14 failed, 341 passed, 2 skipped. Among the failures, `test_final_decision_does_not_auto_accept_uncalibrated_scores` demonstrated a safety-policy defect: confidence 0.99 with no calibration evidence was auto-accepted.
+- Updated `decide_recognition` to require explicit `confidence_calibrated=True`; default is false and adds `confidence_not_calibrated`, routing the result to NEED_REVIEW. Updated the threshold-passing acceptance test to explicitly indicate calibrated input. Added ALPR-006 and traceability.
+- Source and test changes committed to main. No local execution performed on the constrained Ubuntu 26.04 WSL2 host; targeted/full Windows CI verification pending. Other 13 failures, Qt suite, Ruff and installer packaging remain unresolved/not reached. No EXE/MSI or clean Windows 10/11 acceptance claimed.
