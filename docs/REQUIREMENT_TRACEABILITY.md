@@ -14,3 +14,5 @@
 | WIN-CI-004 | .github/workflows/windows-ci.yml: pytest faulthandler and pytest/Ruff console logs | Windows runner assertion failure and native Qt abort | Artifact 17312291918 includes pytest-console.log, ruff-console.log, ruff-report.json, test-summary.txt, commit.txt and Windows probe. Upload succeeded; tests and Ruff failed. | IN PROGRESS |
 
 | WIN-CI-005 | `.github/workflows/windows-ci.yml`: separate non-Qt and Qt pytest steps with per-suite JUnit/console artifacts and persisted exit-code gate | Windows CI run with both suites and intentional failure capture | Workflow source updated; runner execution and report artifacts pending. | IN PROGRESS |
+
+| ALPR-006 | `src/bdalpr/alpr/recognition_logic.py:decide_recognition` requires `confidence_calibrated=True` before automatic acceptance; default is fail-closed | `tests/test_recognition_logic.py::test_final_decision_does_not_auto_accept_uncalibrated_scores` and `test_final_decision_accepts_only_threshold_passing_complete_inputs` | Source fix and test update committed; targeted Windows CI rerun pending. | IN PROGRESS |
