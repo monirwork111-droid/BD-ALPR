@@ -173,3 +173,6 @@ All notable project changes are recorded here. This project is under active deve
 
 ## 2026-12-22 — Isolated Windows core and Qt test diagnostics
 - Split source verification into separate non-Qt and Qt pytest processes, each with independent console output and JUnit report, and persist each exit code across GitHub Actions steps. Ruff remains part of the final verification gate; any core, Qt or lint failure blocks packaging. Workflow execution and report artifacts are pending; no tests or installers are claimed passed.
+
+## 2026-12-23 — Fail closed on uncalibrated recognition confidence
+- Final Decision now adds `confidence_not_calibrated` and requires human review unless the caller explicitly confirms a validated calibration state. Added calibrated acceptance to the passing-policy test. This is a policy guard only; no calibration artifact, production model calibration or accuracy result is claimed. CI verification pending.
