@@ -1,3 +1,6 @@
+## 2026-12-24 — Mixed-script plate digit review guard
+- Windows CI run 51348402412 / core job 158637357756 exposed a real validator defect: mixed Bengali/ASCII digits in series and serial fields were normalized to ASCII but the existing `_digit_script_warnings` helper was never called, allowing auto-accept. Applied the helper to both fields; existing regression test expects `REVIEW_REQUIRED` and field-specific warnings. Source committed as 912ce82. Windows CI rerun pending; no test pass or installer success claimed.
+
 
 ## 2026-12-19 — Windows CI console crash diagnostics
 - Windows source verification now runs pytest with Python faulthandler enabled and saves pytest/Ruff console output alongside structured reports and exit codes. This aims to preserve assertion tracebacks and native Qt crash details in the always-uploaded artifact. Workflow execution is pending; no tests or installers are claimed passed.
