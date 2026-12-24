@@ -102,6 +102,8 @@ class BangladeshPlateValidator:
         if "-" not in second:
             return _review_result("second line does not contain the series/serial separator.")
         series_text, serial_text = (part.strip() for part in second.rsplit("-", 1))
+        warnings.extend(_digit_script_warnings(series_text, "series"))
+        warnings.extend(_digit_script_warnings(serial_text, "serial"))
         series_ascii = series_text.translate(_BANGLA_TO_ASCII)
         serial_ascii = serial_text.translate(_BANGLA_TO_ASCII)
         if not _ASCII_DIGITS.fullmatch(series_ascii):
