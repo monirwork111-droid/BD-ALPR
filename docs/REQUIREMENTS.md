@@ -84,3 +84,6 @@ Track each requirement through implementation path, test case, test result, evid
 - WIN-CI-005: Windows CI must run non-Qt tests and Qt GUI tests in separate processes, retain independent console/JUnit diagnostics and exit codes, and still fail the overall source-verification gate if either suite fails.
 
 - ALPR-007: Mixed Bengali and ASCII digits within a plate's series or serial field must trigger human review and must never be auto-accepted.
+
+## Windows test fixture integrity
+- WIN-CI-006: Security validation tests for invalid publisher-key encodings must use representative invalid byte sequences, assert local rejection before network access, and not accidentally test an ASCII-escaped placeholder.
