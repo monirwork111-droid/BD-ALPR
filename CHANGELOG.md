@@ -179,3 +179,6 @@ All notable project changes are recorded here. This project is under active deve
 
 ## 2026-12-23 — Fail closed on uncalibrated recognition confidence
 - Final Decision now adds `confidence_not_calibrated` and requires human review unless the caller explicitly confirms a validated calibration state. Added calibrated acceptance to the passing-policy test. This is a policy guard only; no calibration artifact, production model calibration or accuracy result is claimed. CI verification pending.
+
+## 2026-12-25 — Correct publisher-key non-ASCII regression fixture
+- Inspected latest main and downloaded Windows CI diagnostics artifact 17770672643 from run 51593953326, tested commit 912ce82. The publisher-key test supplied literal ASCII `\\xff` rather than byte `0xFF`, so the intended decode failure was never exercised and the test attempted a network call. Corrected fixture to `b"\\xff"` (single Python escape, byte value 255). This is a test-fixture correction, not an API implementation change. CI rerun pending; no test pass claimed.
