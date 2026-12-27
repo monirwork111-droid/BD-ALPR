@@ -47,6 +47,7 @@ jobs:
           python-version: "3.11"
           architecture: "x64"
       - name: Install test dependencies
+        id: install-dependencies
         shell: pwsh
         run: |
           python -m pip install --upgrade pip
@@ -65,6 +66,7 @@ jobs:
           "pytest_core_exit_code=$coreExit" | Set-Content ci-diagnostics/test-summary.txt
           "exit_code=$coreExit" | Add-Content $env:GITHUB_OUTPUT
       - name: Run Qt tests in isolated process and capture report
+        if: always() && steps.install-dependencies.outcome == 'success'
         id: qt-tests
         shell: pwsh
         run: |
@@ -74,6 +76,7 @@ jobs:
           "pytest_qt_exit_code=$qtExit" | Add-Content ci-diagnostics/test-summary.txt
           "exit_code=$qtExit" | Add-Content $env:GITHUB_OUTPUT
       - name: Run Ruff and enforce verification gate
+        if: always() && steps.install-dependencies.outcome == 'success'
         env:
           CORE_EXIT: ${{ steps.core-tests.outputs.exit_code }}
           QT_EXIT: ${{ steps.qt-tests.outputs.exit_code }}
