@@ -182,3 +182,9 @@ All notable project changes are recorded here. This project is under active deve
 
 ## 2026-12-25 — Correct publisher-key non-ASCII regression fixture
 - Inspected latest main and downloaded Windows CI diagnostics artifact 17770672643 from run 51593953326, tested commit 912ce82. The publisher-key test supplied literal ASCII `\\xff` rather than byte `0xFF`, so the intended decode failure was never exercised and the test attempted a network call. Corrected fixture to `b"\\xff"` (single Python escape, byte value 255). This is a test-fixture correction, not an API implementation change. CI rerun pending; no test pass claimed.
+
+
+## 2026-12-27 — Continue Windows diagnostics after core test failures
+- Inspected current main, requirements, traceability, project state, CI/release workflows and read-only acceptance probe. Latest prior CI run 51794584129 failed in the non-Qt core suite; Qt tests and Ruff were skipped by GitHub Actions default step conditions despite the workflow intending separate diagnostics.
+- Updated `.github/workflows/windows-ci.yml`: dependency installation has an explicit step id; Qt test and Ruff/gate steps now use `if: always()` conditioned on successful dependency installation. This preserves the setup-failure boundary while collecting Qt and Ruff evidence after core test failures. The final gate still fails if core, Qt or Ruff fails.
+- Added WIN-CI-007 and traceability. Source workflow change committed as 992d40c324a558d551ee6432d1d502f9f5e5d185. No local Windows execution, new CI artifact, test pass, installer or clean Windows 10/11 acceptance is claimed.
