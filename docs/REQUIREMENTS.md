@@ -87,3 +87,5 @@ Track each requirement through implementation path, test case, test result, evid
 
 ## Windows test fixture integrity
 - WIN-CI-006: Security validation tests for invalid publisher-key encodings must use representative invalid byte sequences, assert local rejection before network access, and not accidentally test an ASCII-escaped placeholder.
+
+- WIN-CI-007: After successful dependency setup, Windows CI must run the isolated Qt suite and Ruff even if core pytest fails, retain their independent diagnostics, and combine all exit codes into the final failure gate. If dependency setup fails, these dependent checks may be skipped with the setup failure preserved.
