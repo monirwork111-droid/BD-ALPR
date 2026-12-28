@@ -188,3 +188,11 @@ All notable project changes are recorded here. This project is under active deve
 - Inspected current main, requirements, traceability, project state, CI/release workflows and read-only acceptance probe. Latest prior CI run 51794584129 failed in the non-Qt core suite; Qt tests and Ruff were skipped by GitHub Actions default step conditions despite the workflow intending separate diagnostics.
 - Updated `.github/workflows/windows-ci.yml`: dependency installation has an explicit step id; Qt test and Ruff/gate steps now use `if: always()` conditioned on successful dependency installation. This preserves the setup-failure boundary while collecting Qt and Ruff evidence after core test failures. The final gate still fails if core, Qt or Ruff fails.
 - Added WIN-CI-007 and traceability. Source workflow change committed as 992d40c324a558d551ee6432d1d502f9f5e5d185. No local Windows execution, new CI artifact, test pass, installer or clean Windows 10/11 acceptance is claimed.
+
+
+## 2026-12-28 — Windows CI diagnostics verified after core and Qt failure
+- Inspected latest main before the run: documentation commit 706f0f9c15fa488b7ddcb9e4b9266bccdc33bfbe. Retrieved Windows CI run 52114984475 / job 161146400172 and downloaded artifact 17977339560; ZIP SHA-256 `e4dab863b24339096781912079683921e82db04aa563bd176586ff230630fee0`.
+- Verified independent execution: core pytest exit 1; isolated Qt suite exit 3 with fatal abort at tests/test_desktop_qt.py:356; Ruff ran and exited 1; diagnostics upload succeeded with 9 files. Core result: 11 failed, 344 passed, 2 skipped. Ruff JSON contains 67 findings.
+- Core failures include empty-token OCR charset validation, YOLOX decoding/NMS (3), duplicate vehicle_tracking registration (2), unimplemented-stage status, ONNX plate detection decoding/NMS (2), empty vehicle detection warning, and video sampling bound default. No source defect changed in this run; root causes need targeted inspection and fixes.
+- Windows probe evidence: Windows Server 2022 Datacenter x64, 15.99 GiB RAM, 78.17 GiB free on C:. x64/free-space/read-only checks passed; supported Windows 10/11 client-family check correctly rejected Server. This is not Windows 10/11 client acceptance.
+- Workflow diagnostics milestone verified, source verification remains failed, packaging not reached. No EXE/MSI artifacts or final release claimed.
