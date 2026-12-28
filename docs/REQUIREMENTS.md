@@ -89,3 +89,8 @@ Track each requirement through implementation path, test case, test result, evid
 - WIN-CI-006: Security validation tests for invalid publisher-key encodings must use representative invalid byte sequences, assert local rejection before network access, and not accidentally test an ASCII-escaped placeholder.
 
 - WIN-CI-007: After successful dependency setup, Windows CI must run the isolated Qt suite and Ruff even if core pytest fails, retain their independent diagnostics, and combine all exit codes into the final failure gate. If dependency setup fails, these dependent checks may be skipped with the setup failure preserved.
+
+
+## Windows CI diagnostics verification (2026-12-28)
+- WIN-CI-008: After core pytest fails, CI must still execute isolated Qt tests and Ruff, preserve separate console/report evidence, and upload a diagnostics artifact even when the Qt process aborts. Workflow behavior must be verified from a real Windows runner artifact; source inspection alone is insufficient.
+- Run 52114984475 / artifact 17977339560 verifies the independent steps and artifact upload. Core pytest, Qt and Ruff all failed; this requirement is verified as diagnostics behavior only, not source acceptance.
