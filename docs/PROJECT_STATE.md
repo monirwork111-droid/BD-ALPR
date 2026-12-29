@@ -1,3 +1,9 @@
+## 2026-12-29 — Adapt default video sampling to caller decode budget
+- Inspected current main and latest documented state before editing: `9bb7f8fbe6fe72a03d4418d712d5ad50783af68`. Fetched Windows CI run 52114984475 diagnostics artifact 17977339560 and verified prior result: core pytest 11 failed, 344 passed, 2 skipped; isolated Qt exit 3 fatal abort at tests/test_desktop_qt.py:356; Ruff exit 1 with 67 findings; diagnostics upload succeeded. Windows Server 2022 x64 probe is not Windows 10/11 client acceptance.
+- Targeted the recorded video sampling bound failure. In `src/bdalpr/storage/video_sampling.py`, omitted `max_sampled_frames` now resolves to `min(DEFAULT_MAX_SAMPLED_FRAMES, max_decoded_frames)`, so lowering the decode budget alone no longer triggers a default-parameter conflict. Explicit invalid or over-budget limits still fail closed.
+- Added `tests/test_video_sampling.py::test_default_sample_limit_adapts_to_smaller_decode_budget`; existing explicit-limit rejection test remains. Source commit `57ac3f674350f8945d636647d7d883175da7e2dd`; regression test commit `efd62d30fdd8cd30a516f88f4a758c2fc2197e10`.
+- Added INGEST-003 and updated traceability/changelog. No tests run locally on constrained Ubuntu 26.04 WSL2; source and regression test await Windows CI. No installer generated. EXE/MSI and clean Windows 10/11 acceptance remain blocked by source/Qt/Ruff failures.
+
 
 ## 2026-12-19 — Windows CI console evidence capture
 - Inspected current main source and latest documented CI failure. Windows release run 49810096235/job 153464573598 executed 324 tests; plate validation and desktop API client each reported a failure, and Qt process aborted at the Model Hub background API worker test. Pytest/Ruff step failed; PyInstaller and EXE/MSI packaging/lifecycle steps skipped. Job metadata does not expose full assertion tracebacks or downloadable logs.
