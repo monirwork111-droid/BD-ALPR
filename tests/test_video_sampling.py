@@ -213,3 +213,15 @@ def test_sampling_closes_pillow_frame_when_png_encoding_fails(monkeypatch) -> No
 
     assert image.closed
     assert container.closed
+
+
+def test_default_sample_limit_adapts_to_smaller_decode_budget(monkeypatch) -> None:
+    container = FakeContainer([FakeFrame(i) for i in range(20)])
+    install_av(monkeypatch, container)
+
+    result = sample_video_frames(
+        video_source(), "video/x-msvideo", frame_stride=1, max_decoded_frames=10
+    )
+
+    assert len(result) == 10
+    assert container.decoded == 10
