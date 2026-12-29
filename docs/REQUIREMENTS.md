@@ -94,3 +94,7 @@ Track each requirement through implementation path, test case, test result, evid
 ## Windows CI diagnostics verification (2026-12-28)
 - WIN-CI-008: After core pytest fails, CI must still execute isolated Qt tests and Ruff, preserve separate console/report evidence, and upload a diagnostics artifact even when the Qt process aborts. Workflow behavior must be verified from a real Windows runner artifact; source inspection alone is insufficient.
 - Run 52114984475 / artifact 17977339560 verifies the independent steps and artifact upload. Core pytest, Qt and Ruff all failed; this requirement is verified as diagnostics behavior only, not source acceptance.
+
+
+## Bounded video sampling
+- INGEST-003: When the caller lowers `max_decoded_frames` without specifying `max_sampled_frames`, the sampler must automatically cap its default sample count to the decode budget. Explicit sample limits above the decode budget remain invalid.
