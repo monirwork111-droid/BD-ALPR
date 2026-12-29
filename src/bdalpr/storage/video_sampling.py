@@ -55,7 +55,7 @@ def sample_video_frames(
     *,
     frame_stride: int = DEFAULT_FRAME_STRIDE,
     max_decoded_frames: int = DEFAULT_MAX_DECODED_FRAMES,
-    max_sampled_frames: int = DEFAULT_MAX_SAMPLED_FRAMES,
+    max_sampled_frames: int | None = None,
     max_pixels: int = MAX_IMAGE_PIXELS,
     max_total_output_bytes: int = DEFAULT_MAX_TOTAL_OUTPUT_BYTES,
 ) -> tuple[SampledVideoFrame, ...]:
@@ -70,13 +70,16 @@ def sample_video_frames(
     for name, value in (
         ("frame_stride", frame_stride),
         ("max_decoded_frames", max_decoded_frames),
-        ("max_sampled_frames", max_sampled_frames),
         ("max_pixels", max_pixels),
         ("max_total_output_bytes", max_total_output_bytes),
     ):
         if type(value) is not int or value <= 0:
             raise ValueError(f"{name} must be a positive integer.")
-    if max_sampled_frames > max_decoded_frames:
+    if max_sampled_frames is None:
+        max_sampled_frames = min(DEFAULT_MAX_SAMPLED_FRAMES, max_decoded_frames)
+    elif type(max_sampled_frames) is not int or max_sampled_frames <= 0:
+        raise ValueError("max_sampled_frames must be a positive integer.")
+    elif max_sampled_frames > max_decoded_frames:
         raise ValueError("max_sampled_frames cannot exceed max_decoded_frames.")
 
     try:
