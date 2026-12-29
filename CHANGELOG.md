@@ -1,3 +1,8 @@
+## 2026-12-29 — Adapt default video sampling to configured decode budget
+- Inspected current main and latest Windows CI evidence before editing. Run 52114984475 / artifact 17977339560 reported 11 failed, 344 passed, 2 skipped in core pytest; Qt exited 3 with fatal abort at tests/test_desktop_qt.py:356; Ruff exited 1 with 67 findings. Packaging was not reached.
+- Fixed `src/bdalpr/storage/video_sampling.py`: when `max_sampled_frames` is omitted, its default now adapts to `min(DEFAULT_MAX_SAMPLED_FRAMES, max_decoded_frames)`. Explicit non-positive or over-budget sample limits still raise `ValueError`.
+- Added regression test `test_default_sample_limit_adapts_to_smaller_decode_budget`. This addresses the recorded sampling-bound failure without relaxing explicit caller validation. No local tests run on constrained WSL2; Windows CI verification pending. No installer or release acceptance claimed.
+
 ## 2026-12-24 — Mixed-script plate digit review guard
 - Windows CI run 51348402412 / core job 158637357756 exposed a real validator defect: mixed Bengali/ASCII digits in series and serial fields were normalized to ASCII but the existing `_digit_script_warnings` helper was never called, allowing auto-accept. Applied the helper to both fields; existing regression test expects `REVIEW_REQUIRED` and field-specific warnings. Source committed as 912ce82. Windows CI rerun pending; no test pass or installer success claimed.
 
