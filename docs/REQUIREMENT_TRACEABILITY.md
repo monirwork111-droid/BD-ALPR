@@ -25,3 +25,6 @@
 
 
 | WIN-CI-007 / WIN-CI-008 | `.github/workflows/windows-ci.yml`: Qt and Ruff execute after core failure if dependencies succeeded; diagnostics uploaded after failures/crash | Windows CI run 52114984475, job 161146400172; inspect artifact 17977339560 | Verified: core exit 1, Qt exit 3 (fatal abort at tests/test_desktop_qt.py:356), Ruff exit 1; 9 diagnostic files uploaded, SHA-256 ZIP `e4dab863b24339096781912079683921e82db04aa563bd176586ff230630fee0`. Core pytest: 11 failed, 344 passed, 2 skipped. 67 Ruff findings. Workflow diagnostics behavior passed; source verification failed. | IN PROGRESS |
+
+
+| INGEST-003 | `src/bdalpr/storage/video_sampling.py`: omitted sample limit defaults to `min(DEFAULT_MAX_SAMPLED_FRAMES, max_decoded_frames)`; explicit invalid limits still reject | `tests/test_video_sampling.py::test_default_sample_limit_adapts_to_smaller_decode_budget` and `test_sampling_rejects_invalid_limits` | Source/test committed 2026-12-29; not run locally due constrained WSL2; Windows CI evidence pending. | IN PROGRESS |
