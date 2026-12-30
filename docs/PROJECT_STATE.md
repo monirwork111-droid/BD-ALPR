@@ -70,3 +70,9 @@
 - Updated `scripts/windows_acceptance_probe.ps1` to require caption Windows 10/11, architecture X64, and `Win32_OperatingSystem.ProductType=1` workstation. Server/domain-controller product types fail even if a misleading caption is supplied. Probe reports `os_product_type`; policy self-test now covers 9 cases.
 - Source commit `f44fc6883baef9e24d18260e88d465e266575971`. Added WIN-ACC-002 and traceability/changelog. GitHub CI is not yet verified for this commit; local WSL2 cannot execute native PowerShell/Windows acceptance. No tests, installer or release pass claimed.
 - Next: verify the self-test and full CI on a real Windows runner; continue one source failure at a time only after diagnostics. EXE/MSI remains blocked by existing pytest/Qt/Ruff failures. Clean Windows 10/11 client tests, offline install, upgrade/repair/uninstall and shared payload checks remain pending.
+
+
+## 2026-12-30 — Synchronize release workflow acceptance self-test count
+- Following source commit `f44fc6883baef9e24d18260e88d465e266575971`, inspected actual Windows CI/release run jobs. Windows CI run `52760566078` passed the 9-case acceptance-policy self-test and dependency setup is still in progress. Release run `52760566000` failed specifically at acceptance-policy validation because `.github/workflows/windows-release.yml` still expected 8 cases; all Python/.NET/Inno/dependency/test/PyInstaller/EXE/MSI/lifecycle steps skipped.
+- Updated release workflow count guard to 9; commit `37df8472b735ebd145f355b7319ebe6df71dbe0d`. This corrects the workflow mismatch introduced by the expanded probe test matrix. Corrected run evidence pending.
+- Windows CI result is still running. No source test pass, installer build, upgrade/repair/uninstall verification, offline installation or clean Windows 10/11 acceptance is claimed. The Server 2022 runner only validates the self-test policy.
