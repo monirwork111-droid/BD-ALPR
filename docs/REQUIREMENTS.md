@@ -98,3 +98,7 @@ Track each requirement through implementation path, test case, test result, evid
 
 ## Bounded video sampling
 - INGEST-003: When the caller lowers `max_decoded_frames` without specifying `max_sampled_frames`, the sampler must automatically cap its default sample count to the decode budget. Explicit sample limits above the decode budget remain invalid.
+
+
+## Windows host-family probe hardening (2026-12-30)
+- WIN-ACC-002: The read-only Windows acceptance probe must require both a Windows 10/11 caption and Win32_OperatingSystem ProductType=1 (workstation), plus X64 process architecture. Windows Server/domain-controller product types must be rejected even if a test caption resembles a client OS. The probe must report ProductType and remain read-only. Native runner execution and actual Windows 10/11 client acceptance are required before marking TESTED.
