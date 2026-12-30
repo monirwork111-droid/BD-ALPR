@@ -10,30 +10,35 @@ $ErrorActionPreference = "Stop"
 function Test-SupportedWindowsPlatform {
   param(
     [string]$OsCaption,
-    [string]$Architecture
+    [string]$Architecture,
+    [int]$ProductType
   )
   $supportedOs = $OsCaption -match '^(?:Microsoft\s+)?Windows\s+(?:10|11)(?:\s|$)'
   $supportedArchitecture = $Architecture -eq "X64"
-  return ($supportedOs -and $supportedArchitecture)
+  # Win32_OperatingSystem.ProductType: 1 = workstation, 2 = domain controller, 3 = server.
+  $workstation = $ProductType -eq 1
+  return ($supportedOs -and $supportedArchitecture -and $workstation)
 }
 
 if ($SelfTest) {
   $cases = @(
-    @{ caption = "Microsoft Windows 10 Pro"; architecture = "X64"; expected = $true },
-    @{ caption = "Microsoft Windows 11 Pro"; architecture = "X64"; expected = $true },
-    @{ caption = "Windows 10 Enterprise"; architecture = "X64"; expected = $true },
-    @{ caption = "Microsoft Windows Server 2022"; architecture = "X64"; expected = $false },
-    @{ caption = "Microsoft Windows Server 2025"; architecture = "X64"; expected = $false },
-    @{ caption = "Microsoft Windows 11 Pro"; architecture = "Arm64"; expected = $false },
-    @{ caption = "Microsoft Windows 10 Pro"; architecture = "X86"; expected = $false },
-    @{ caption = "Unknown Operating System"; architecture = "X64"; expected = $false }
+    @{ caption = "Microsoft Windows 10 Pro"; architecture = "X64"; product_type = 1; expected = $true },
+    @{ caption = "Microsoft Windows 11 Pro"; architecture = "X64"; product_type = 1; expected = $true },
+    @{ caption = "Windows 10 Enterprise"; architecture = "X64"; product_type = 1; expected = $true },
+    @{ caption = "Microsoft Windows Server 2022"; architecture = "X64"; product_type = 3; expected = $false },
+    @{ caption = "Microsoft Windows Server 2025"; architecture = "X64"; product_type = 3; expected = $false },
+    @{ caption = "Microsoft Windows 11 Pro"; architecture = "Arm64"; product_type = 1; expected = $false },
+    @{ caption = "Microsoft Windows 10 Pro"; architecture = "X86"; product_type = 1; expected = $false },
+    @{ caption = "Microsoft Windows 11 Pro"; architecture = "X64"; product_type = 2; expected = $false },
+    @{ caption = "Unknown Operating System"; architecture = "X64"; product_type = 1; expected = $false }
   )
   $results = @(
     foreach ($case in $cases) {
-      $actual = Test-SupportedWindowsPlatform -OsCaption $case.caption -Architecture $case.architecture
+      $actual = Test-SupportedWindowsPlatform -OsCaption $case.caption -Architecture $case.architecture -ProductType $case.product_type
       [pscustomobject]@{
         os_caption = $case.caption
         architecture = $case.architecture
+        product_type = $case.product_type
         expected = $case.expected
         actual = $actual
         passed = ($actual -eq $case.expected)
@@ -72,6 +77,7 @@ $result = [ordered]@{
   os_caption = $os.Caption
   os_version = $os.Version
   os_build = $os.BuildNumber
+  os_product_type = $os.ProductType
   architecture = $arch
   total_memory_gib = [math]::Round($cs.TotalPhysicalMemory / 1GB, 2)
   system_drive_free_gib = [math]::Round($disk.FreeSpace / 1GB, 2)
@@ -95,8 +101,8 @@ $result.bd_alpr_uninstall_entries = @($entries)
 
 $result.checks += [pscustomobject]@{
   name = "supported_windows_family"
-  passed = (Test-SupportedWindowsPlatform -OsCaption $os.Caption -Architecture $arch)
-  detail = $os.Caption
+  passed = (Test-SupportedWindowsPlatform -OsCaption $os.Caption -Architecture $arch -ProductType $os.ProductType)
+  detail = "$($os.Caption); ProductType=$($os.ProductType)"
 }
 $result.checks += [pscustomobject]@{
   name = "x64_process_architecture"
