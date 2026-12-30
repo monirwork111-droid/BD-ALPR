@@ -28,3 +28,5 @@
 
 
 | INGEST-003 | `src/bdalpr/storage/video_sampling.py`: omitted sample limit defaults to `min(DEFAULT_MAX_SAMPLED_FRAMES, max_decoded_frames)`; explicit invalid limits still reject | `tests/test_video_sampling.py::test_default_sample_limit_adapts_to_smaller_decode_budget` and `test_sampling_rejects_invalid_limits` | Source/test committed 2026-12-29; not run locally due constrained WSL2; Windows CI evidence pending. | IN PROGRESS |
+
+| WIN-ACC-002 | `scripts/windows_acceptance_probe.ps1::Test-SupportedWindowsPlatform` checks Windows 10/11 caption, X64 architecture and CIM `ProductType=1`; JSON probe reports `os_product_type`. Self-test now includes workstation, Server 2022/2025, domain-controller, ARM64, x86 and unknown-caption cases. | Windows CI self-test (9 policy cases) plus native Windows 10/11 acceptance probe | Source committed 2026-12-30; PowerShell/Windows execution and actual client acceptance pending. | IN PROGRESS |
