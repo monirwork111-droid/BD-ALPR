@@ -210,3 +210,9 @@ All notable project changes are recorded here. This project is under active deve
 ## 2026-12-30 — Synchronize release workflow with expanded Windows probe self-test
 - New Windows CI run `52760566078` passed the acceptance-policy self-test after the probe expanded to 9 cases. Release run `52760566000` failed at its preflight because `.github/workflows/windows-release.yml` still required exactly 8 cases; all dependency/test/packaging steps were skipped.
 - Corrected the release workflow expected case count from 8 to 9 in commit `37df8472b735ebd145f355b7319ebe6df71dbe0d`. This is a workflow consistency correction, not an installer build. Corrected release rerun pending; no test suite, EXE/MSI, or clean Windows 10/11 client acceptance claimed.
+
+
+## 2026-12-31 — Synchronize Windows CI acceptance policy case count
+- Inspected latest `main` (documentation commit `2893d9909c8d305fb5ad6067794de8b63b888202`), probe, CI/release workflows and project state before editing. The probe and release workflow expected 9 policy cases, but Windows CI still expected 8, so a source push would fail CI preflight before tests.
+- Updated `.github/workflows/windows-ci.yml` to expect 9 cases and describe the 9-case self-test. Workflow commit `384aa349ddde962590b183406e9299434b121478`.
+- This is a workflow consistency fix only. No native test run was executed in this turn; Windows CI, pytest/Qt/Ruff, PyInstaller, EXE/MSI, lifecycle and clean Windows 10/11 client acceptance remain unverified.
