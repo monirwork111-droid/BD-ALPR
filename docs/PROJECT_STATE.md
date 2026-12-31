@@ -76,3 +76,10 @@
 - Following source commit `f44fc6883baef9e24d18260e88d465e266575971`, inspected actual Windows CI/release run jobs. Windows CI run `52760566078` passed the 9-case acceptance-policy self-test and dependency setup is still in progress. Release run `52760566000` failed specifically at acceptance-policy validation because `.github/workflows/windows-release.yml` still expected 8 cases; all Python/.NET/Inno/dependency/test/PyInstaller/EXE/MSI/lifecycle steps skipped.
 - Updated release workflow count guard to 9; commit `37df8472b735ebd145f355b7319ebe6df71dbe0d`. This corrects the workflow mismatch introduced by the expanded probe test matrix. Corrected run evidence pending.
 - Windows CI result is still running. No source test pass, installer build, upgrade/repair/uninstall verification, offline installation or clean Windows 10/11 acceptance is claimed. The Server 2022 runner only validates the self-test policy.
+
+
+## 2026-12-31 — Windows CI self-test count mismatch corrected
+- Inspected current `main` before editing: latest commit `2893d9909c8d305fb5ad6067794de8b63b888202` (2026-12-30). Repository is public, default branch `main`; private-repository assumption does not match GitHub metadata.
+- Probe self-test contains 9 cases. Release workflow already checks 9, but `.github/workflows/windows-ci.yml` still checked 8. Updated CI guard to 9 in commit `384aa349ddde962590b183406e9299434b121478`.
+- No local test executed (Ubuntu 26.04 WSL2 constrained host); no Windows runner result fetched after this commit yet. Source test suite remains previously failing (11 failed/344 passed/2 skipped), isolated Qt fatal abort at `tests/test_desktop_qt.py:356`, Ruff exit 1/67 findings. No EXE/MSI or clean Windows 10/11 client acceptance is claimed.
+- Next: verify the corrected CI/release preflight on a Windows runner; then fix one evidence-backed source failure at a time. Windows x64 EXE/MSI remains the only active release target.
