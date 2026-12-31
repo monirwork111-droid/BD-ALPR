@@ -35,3 +35,5 @@
 
 
 | WIN-ACC-003 | `.github/workflows/windows-ci.yml` and `.github/workflows/windows-release.yml`: both self-test count guards match the 9 cases in `scripts/windows_acceptance_probe.ps1` | Windows CI and release preflight run after workflow correction | CI workflow mismatch discovered by current-main inspection; CI guard corrected in commit `384aa349ddde962590b183406e9299434b121478`. Corrected runner results pending; no release acceptance claimed. | IN PROGRESS |
+
+| WIN-ACC-003 | `.github/workflows/windows-ci.yml`: `@($result.cases).Count -ne 9` guard matches the 9 probe cases | Windows CI run after commit `3088276efd2db4f0257751d6d3dd6f6afc734928` | First workflow edit changed the message but left numeric guard at 8; subsequent source inspection caught and corrected this exact mismatch. Runner verification pending. | IN PROGRESS |
