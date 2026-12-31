@@ -102,3 +102,7 @@ Track each requirement through implementation path, test case, test result, evid
 
 ## Windows host-family probe hardening (2026-12-30)
 - WIN-ACC-002: The read-only Windows acceptance probe must require both a Windows 10/11 caption and Win32_OperatingSystem ProductType=1 (workstation), plus X64 process architecture. Windows Server/domain-controller product types must be rejected even if a test caption resembles a client OS. The probe must report ProductType and remain read-only. Native runner execution and actual Windows 10/11 client acceptance are required before marking TESTED.
+
+
+## Windows acceptance self-test synchronization (2026-12-31)
+- WIN-ACC-003: The Windows CI and Windows EXE/MSI release workflows must enforce the same expected self-test case count as `scripts/windows_acceptance_probe.ps1`; a mismatch must fail visibly rather than silently skipping acceptance policy. CI and release workflow count guards were corrected to 9 after the probe expanded to 9 cases. Native runner verification for this correction is pending.
