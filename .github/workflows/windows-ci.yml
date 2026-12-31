@@ -39,7 +39,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $result = ($output -join "`n") | ConvertFrom-Json
           if (-not $result.passed -or @($result.cases).Count -ne 8) {
-            throw "Windows acceptance policy self-test did not pass all 8 cases."
+            throw "Windows acceptance policy self-test did not pass all 9 cases."
           }
       - name: Set up Python
         uses: actions/setup-python@v5
