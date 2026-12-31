@@ -83,3 +83,7 @@
 - Probe self-test contains 9 cases. Release workflow already checks 9, but `.github/workflows/windows-ci.yml` still checked 8. Updated CI guard to 9 in commit `384aa349ddde962590b183406e9299434b121478`.
 - No local test executed (Ubuntu 26.04 WSL2 constrained host); no Windows runner result fetched after this commit yet. Source test suite remains previously failing (11 failed/344 passed/2 skipped), isolated Qt fatal abort at `tests/test_desktop_qt.py:356`, Ruff exit 1/67 findings. No EXE/MSI or clean Windows 10/11 client acceptance is claimed.
 - Next: verify the corrected CI/release preflight on a Windows runner; then fix one evidence-backed source failure at a time. Windows x64 EXE/MSI remains the only active release target.
+
+## 2026-12-31 — Final numeric guard correction
+- Source review after commit `384aa349ddde962590b183406e9299434b121478` found the initial workflow edit changed only the message text; the numeric case-count condition still required 8. Fixed `@($result.cases).Count -ne 9` in commit `3088276efd2db4f0257751d6d3dd6f6afc734928`.
+- Current CI probe case count and release preflight expected count are both intended to be 9. Need verify latest `main` workflow content and obtain a Windows Actions run for this commit. No tests, packaging, EXE/MSI or Windows 10/11 acceptance pass claimed.
