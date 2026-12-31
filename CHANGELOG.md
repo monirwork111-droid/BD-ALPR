@@ -216,3 +216,7 @@ All notable project changes are recorded here. This project is under active deve
 - Inspected latest `main` (documentation commit `2893d9909c8d305fb5ad6067794de8b63b888202`), probe, CI/release workflows and project state before editing. The probe and release workflow expected 9 policy cases, but Windows CI still expected 8, so a source push would fail CI preflight before tests.
 - Updated `.github/workflows/windows-ci.yml` to expect 9 cases and describe the 9-case self-test. Workflow commit `384aa349ddde962590b183406e9299434b121478`.
 - This is a workflow consistency fix only. No native test run was executed in this turn; Windows CI, pytest/Qt/Ruff, PyInstaller, EXE/MSI, lifecycle and clean Windows 10/11 client acceptance remain unverified.
+
+## 2026-12-31 — Correct CI self-test numeric guard after source review
+- Follow-up inspection of the committed workflow found the initial edit changed the failure message to 9 but left the actual `@($result.cases).Count -ne 8` comparison unchanged. Corrected the numeric guard itself to 9 in `.github/workflows/windows-ci.yml`, commit `3088276efd2db4f0257751d6d3dd6f6afc734928`.
+- The earlier commit `384aa349ddde962590b183406e9299434b121478` is superseded by this exact guard correction. No runner execution or tests are claimed yet.
