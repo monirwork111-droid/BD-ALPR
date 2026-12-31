@@ -38,7 +38,7 @@ jobs:
           $output = & .\scripts\windows_acceptance_probe.ps1 -SelfTest
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $result = ($output -join "`n") | ConvertFrom-Json
-          if (-not $result.passed -or @($result.cases).Count -ne 8) {
+          if (-not $result.passed -or @($result.cases).Count -ne 9) {
             throw "Windows acceptance policy self-test did not pass all 9 cases."
           }
       - name: Set up Python
