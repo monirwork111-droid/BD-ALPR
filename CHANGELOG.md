@@ -220,3 +220,8 @@ All notable project changes are recorded here. This project is under active deve
 ## 2026-12-31 — Correct CI self-test numeric guard after source review
 - Follow-up inspection of the committed workflow found the initial edit changed the failure message to 9 but left the actual `@($result.cases).Count -ne 8` comparison unchanged. Corrected the numeric guard itself to 9 in `.github/workflows/windows-ci.yml`, commit `3088276efd2db4f0257751d6d3dd6f6afc734928`.
 - The earlier commit `384aa349ddde962590b183406e9299434b121478` is superseded by this exact guard correction. No runner execution or tests are claimed yet.
+
+## 2027-01-01 — Target two Ruff findings in temporal OCR consensus
+- Inspected current main source and Windows CI run 52974890906. Downloaded diagnostics artifact 18334340759 (SHA-256 `75718b727cf015b6bbe58cfbd8803416ac969c31bac8baf5268d2fbadd106026`): core pytest 10 failed, 346 passed, 2 skipped; Qt exited 3 with fatal abort at `tests/test_desktop_qt.py:356`; Ruff reported 67 findings.
+- Updated `src/bdalpr/alpr/recognition_logic.py`: moved `Sequence` to `collections.abc` and replaced sorting all temporal vote counts with `max()`, preserving the original vote-count and lexical tie-break key. Source commit `77f4be571bbdee30a5783da285e736902e1b05b2`.
+- No local tests run on constrained Ubuntu 26.04 WSL2. Targeted test and Windows CI verification are pending; the remaining Ruff findings and other source/Qt failures are not claimed fixed. No EXE/MSI build or Windows 10/11 client acceptance claimed.
