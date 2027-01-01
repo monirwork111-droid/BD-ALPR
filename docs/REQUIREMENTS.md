@@ -108,3 +108,6 @@ Track each requirement through implementation path, test case, test result, evid
 - WIN-ACC-003: The Windows CI and Windows EXE/MSI release workflows must enforce the same expected self-test case count as `scripts/windows_acceptance_probe.ps1`; a mismatch must fail visibly rather than silently skipping acceptance policy. CI and release workflow count guards were corrected to 9 after the probe expanded to 9 cases. Native runner verification for this correction is pending.
 
 - WIN-ACC-003 correction note (2026-12-31): CI self-test must compare the parsed case array count to 9, not merely update the failure message. Guard corrected in commit `3088276efd2db4f0257751d6d3dd6f6afc734928`; runner evidence pending.
+
+## Windows lint verification
+- WIN-CI-009: New or modified Python source files must satisfy the repository Ruff rules; changes to performance-oriented lint findings must preserve deterministic behavior and tie-breaking semantics.
