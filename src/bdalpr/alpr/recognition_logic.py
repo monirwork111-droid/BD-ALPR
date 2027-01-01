@@ -11,7 +11,7 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Sequence
+from collections.abc import Sequence
 
 
 class RecognitionLogicError(ValueError):
@@ -135,7 +135,7 @@ def combine_temporal_observations(
         return TemporalConsensus(None, 0, 0, 0.0, True, "no_frame_observations")
     normalized = [normalize_plate_text(item.text) for item in hypotheses]
     counts = Counter(normalized)
-    winner, votes = sorted(counts.items(), key=lambda pair: (pair[1], pair[0]), reverse=True)[0]
+    winner, votes = max(counts.items(), key=lambda pair: (pair[1], pair[0]))
     agreement = votes / len(normalized)
     winning_confidence = sum(
         item.confidence for item, text in zip(hypotheses, normalized, strict=True) if text == winner
