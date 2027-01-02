@@ -111,3 +111,6 @@ Track each requirement through implementation path, test case, test result, evid
 
 ## Windows lint verification
 - WIN-CI-009: New or modified Python source files must satisfy the repository Ruff rules; changes to performance-oriented lint findings must preserve deterministic behavior and tie-breaking semantics.
+
+## Temporal OCR regression coverage (2027-01-02)
+- WIN-CI-010: Temporal OCR consensus must retain deterministic lexical tie-breaking when candidate vote counts are equal; regression coverage must verify the selected candidate and that disagreement still requires human review.
