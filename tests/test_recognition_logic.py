@@ -94,3 +94,13 @@ def test_final_decision_does_not_auto_accept_uncalibrated_scores():
     )
     assert result.status is DecisionStatus.NEED_REVIEW
     assert "confidence_not_calibrated" in result.reasons
+
+def test_temporal_consensus_tie_break_is_deterministic():
+    result = combine_temporal_observations([
+        OcrHypothesis("PLATE-1234", 0.92, "ocr_full_plate", "frame-1"),
+        OcrHypothesis("PLATE-1235", 0.94, "ocr_full_plate", "frame-2"),
+    ])
+    # Equal vote counts retain the established lexical tie-break.
+    assert result.selected_text == "PLATE-1235"
+    assert result.review_required is True
+    assert result.reason == "frame_disagreement"
