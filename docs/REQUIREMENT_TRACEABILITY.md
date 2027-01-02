@@ -39,3 +39,6 @@
 | WIN-ACC-003 | `.github/workflows/windows-ci.yml`: `@($result.cases).Count -ne 9` guard matches the 9 probe cases | Windows CI run after commit `3088276efd2db4f0257751d6d3dd6f6afc734928` | First workflow edit changed the message but left numeric guard at 8; subsequent source inspection caught and corrected this exact mismatch. Runner verification pending. | IN PROGRESS |
 
 | WIN-CI-009 | `src/bdalpr/alpr/recognition_logic.py`: use `collections.abc.Sequence` and `max()` for temporal winner selection while retaining the existing (vote count, lexical text) tie-break | Existing `tests/test_recognition_logic.py` temporal consensus and conflict tests | Windows CI run 52974890906 / artifact 18334340759 at commit 3088276: Ruff reported 67 findings, including UP035 and FURB192 in this file. Correction committed as 77f4be5; targeted and full Windows rerun pending. No lint pass claimed. | IN PROGRESS |
+
+
+| WIN-CI-010 | `src/bdalpr/alpr/recognition_logic.py::combine_temporal_observations` retains vote-count then lexical tie-break; `tests/test_recognition_logic.py::test_temporal_consensus_tie_break_is_deterministic` | Windows source CI after 2027-01-02 test addition | Regression test committed; execution evidence pending. No CI/test pass claimed. | IN PROGRESS |
