@@ -95,3 +95,8 @@
 - One targeted lint correction in `src/bdalpr/alpr/recognition_logic.py`: import `Sequence` from `collections.abc`; replace `sorted(...)[0]` with `max(...)` using the same `(vote count, lexical text)` key. This preserves winner/tie-break behavior while addressing UP035 and FURB192. Source commit `77f4be571bbdee30a5783da285e736902e1b05b2`.
 - Added WIN-CI-009 and updated traceability/changelog. No local test run on constrained Ubuntu 26.04 WSL2; focused and full Windows CI rerun pending. Other 65 Ruff findings and all listed test/Qt failures remain unresolved. No installer, offline install, upgrade/repair/uninstall or clean Windows 10/11 client acceptance is claimed.
 - Next: inspect current Windows CI result for commit `77f4be5`; continue with one source/test failure at a time. Windows x64 EXE/MSI remains the only active release target.
+
+## 2027-01-02 — Temporal OCR deterministic tie-break regression
+- Re-inspected repository metadata and latest main before editing. The 2027-01-01 source change in `recognition_logic.py` replaced descending sort with `max()` using the same `(vote_count, lexical_text)` key.
+- Added `tests/test_recognition_logic.py::test_temporal_consensus_tie_break_is_deterministic` to explicitly protect lexical tie-breaking and confirm disagreement remains review-required. Test commit: recorded in GitHub history for this date.
+- Added WIN-CI-010 and updated traceability/changelog. No local tests run on the constrained WSL2 host; Windows CI execution is pending. Existing source, Qt and Ruff failures remain unresolved until new evidence proves otherwise. No EXE/MSI build or Windows 10/11 client acceptance claimed.
