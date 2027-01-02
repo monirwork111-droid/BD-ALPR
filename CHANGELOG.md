@@ -225,3 +225,7 @@ All notable project changes are recorded here. This project is under active deve
 - Inspected current main source and Windows CI run 52974890906. Downloaded diagnostics artifact 18334340759 (SHA-256 `75718b727cf015b6bbe58cfbd8803416ac969c31bac8baf5268d2fbadd106026`): core pytest 10 failed, 346 passed, 2 skipped; Qt exited 3 with fatal abort at `tests/test_desktop_qt.py:356`; Ruff reported 67 findings.
 - Updated `src/bdalpr/alpr/recognition_logic.py`: moved `Sequence` to `collections.abc` and replaced sorting all temporal vote counts with `max()`, preserving the original vote-count and lexical tie-break key. Source commit `77f4be571bbdee30a5783da285e736902e1b05b2`.
 - No local tests run on constrained Ubuntu 26.04 WSL2. Targeted test and Windows CI verification are pending; the remaining Ruff findings and other source/Qt failures are not claimed fixed. No EXE/MSI build or Windows 10/11 client acceptance claimed.
+
+## 2027-01-02 — Add deterministic temporal OCR tie-break regression
+- Added a focused test asserting that equal-vote temporal candidates retain the existing lexical winner and still route disagreement to review.
+- The preceding source change uses `max()` with the same `(vote_count, lexical_text)` key as the previous descending sort. Test execution is pending Windows CI; no test or release pass is claimed.
